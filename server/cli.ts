@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   });
 
   if (values.help) {
-    console.log(readFileSync(dataPath("help.txt", "utf-8")));
+    console.log(readFileSync(dataPath("help.txt"), "utf-8"));
     return;
   }
 
