@@ -19,7 +19,8 @@ export function setTokenRefresher(fn: () => Promise<string>): void {
   refreshToken = fn;
 }
 
-const BASE = "https://all.uddataplus.dk/skema/skema/";
+const HOST = "https://all.studieplus.dk";
+const BASE = `${HOST}/skema/skema/`;
 const ENDPOINT = BASE + "skemaservice";
 const DEFAULT_STRONG_NAME = "0E790BF304400AEF7F91A082938908F3";
 const UDATE_TYPE = "dk.uddata.gwt.comm.shared.UDate/2314285719";
@@ -128,7 +129,14 @@ async function post(
         `500 = strong name changed`,
     );
   }
-  return response.text();
+  const text = await response.text();
+  if (response.redirected && !text.startsWith("//")) {
+    throw new ScheduleError(
+      `Studie+ redirected the request to ${response.url} instead of answering it ` +
+        `(the address moved, or the session/headers were rejected).`,
+    );
+  }
+  return text;
 }
 
 /** Raw response with your own schedule for Monday..Sunday of the given week. */
@@ -195,6 +203,7 @@ export async function getTeacherWeek(
   onRaw?: RawHandler,
 ): Promise<{ days: Day[]; teacher: Teacher }> {
   const text = await fetchTeacherWeekText(cfg, teacherId, monday);
+  console.log(text);
   onRaw?.(text);
   const teacher = decodeTeacher(text);
   if (teacher === null) throw new ScheduleError("Invalid teacher ID");

@@ -4,12 +4,12 @@
 
 import CookieManager from "@preeternal/react-native-cookie-manager";
 
-export const START_URL = "https://all.uddataplus.dk/";
+export const START_URL = "https://all.studieplus.dk/";
+const STUDIE_HOST = "all.studieplus.dk";
+const SKEMA_URL = "https://all.studieplus.dk/skema/";
 export const DEFAULT_INSTNR = "281075"; // Aarhus Tech, same default as lib/login.ts
-const STUDIE_HOST = "all.uddataplus.dk";
 const OVERALL_TIMEOUT_MS = 90_000;
 const POLL_MS = 500;
-const SKEMA_URL = "https://all.uddataplus.dk/skema/";
 const SKEMA_SERVICE = "dk.uddata.services.interfaces.SkemaService";
 const CAPTURE_TIMEOUT_MS = 20_000;
 
