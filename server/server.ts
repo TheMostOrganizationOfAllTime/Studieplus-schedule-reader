@@ -66,6 +66,7 @@ async function startScheduler(): Promise<void> {
     }, delay);
   }
 
+  compileAllSchedules(cfg, new Date(), 2);
   scheduleNext();
 }
 
