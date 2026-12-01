@@ -7,6 +7,7 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 import { ScheduleError } from "./types.ts";
+import { HOST } from "./apiCore.ts";
 
 // ───────────────────────── paths & constants ─────────────────────────
 import { dataPath } from "./paths.ts";
@@ -14,7 +15,11 @@ const CONFIG_PATH = () => dataPath("config.json");
 const DEBUG_DIR = () => dataPath("debug");
 const LOG_FILE = () => dataPath("debug", "login.log");
 
-const START_URL = "https://all.uddataplus.dk/";
+const START_URL = `${HOST}/`;
+const STUDIE_HOST = new URL(HOST).hostname;
+const SKEMA_URL = `${HOST}/skema/`;
+const SKEMA_SERVICE = "dk.uddata.services.interfaces.SkemaService";
+const CAPTURE_TIMEOUT_MS = 20_000;
 const OVERALL_TIMEOUT_MS = 90_000;
 // Default cookies are for AARHUS TECH
 const DEFAULT_INSTNR = "281075";
@@ -173,6 +178,57 @@ async function waitForChange(
   log("waitForChange: nothing changed within 20s");
 }
 
+/**
+ * Opens /skema/ while logged in and reads strongName + permutation from the first schedule
+ * request the page makes (the same values a browser sends), then saves them to config.json.
+ * Never throws: if it fails, the login itself is still a success.
+ */
+async function captureGwtParams(
+  page: Page,
+  context: BrowserContext,
+  instnr: string,
+  verbose: boolean,
+): Promise<void> {
+  try {
+    // The Studie+ start page overwrites this cookie with its default school; /skema/ needs ours.
+    await context.addCookies([
+      {
+        name: "instnr",
+        value: instnr,
+        domain: STUDIE_HOST,
+        path: "/",
+        secure: true,
+        sameSite: "Lax" as const,
+      },
+    ]);
+
+    // GWT-RPC body: 7|0|<count>|<module base>|<strong name>|<service interface>|<method>|...
+    const isScheduleCall = (req: { postData(): string | null }) =>
+      req.postData()?.split("|")[5] === SKEMA_SERVICE;
+
+    // Start listening before navigating, so the request can't be missed.
+    const [request] = await Promise.all([
+      page.waitForRequest(isScheduleCall, { timeout: CAPTURE_TIMEOUT_MS }),
+      page.goto(SKEMA_URL, { waitUntil: "domcontentloaded" }),
+    ]);
+
+    const strongName = (request.postData() ?? "").split("|")[4] ?? "";
+    if (!/^[0-9A-Fa-f]{32}$/.test(strongName))
+      throw new Error(`unexpected strong name "${strongName}"`);
+    const permutation = (await request.allHeaders())["x-gwt-permutation"] ?? "";
+
+    saveConfig({ strongName: strongName, permutation });
+    if (verbose)
+      log(
+        `Saved strongName=${strongName} permutation=${permutation || "(none)"}`,
+      );
+  } catch (e) {
+    console.warn(
+      `Logged in, but could not read strongName/permutation from ${SKEMA_URL}: ${(e as Error).message}`,
+    );
+  }
+}
+
 // ───────────────────────── the login flow ─────────────────────────
 export async function login(
   opts: { headed?: boolean; slowMo?: number; log?: boolean } = {},
@@ -233,7 +289,7 @@ export async function login(
       {
         name: "instnr",
         value: instnr,
-        domain: "all.uddataplus.dk",
+        domain: STUDIE_HOST,
         path: "/",
         secure: true,
         sameSite: "Lax" as const,
@@ -258,6 +314,7 @@ export async function login(
         }
         saveConfig({ utoken: token.value });
         if (opts.log) log("Saved utoken to config.json");
+        await captureGwtParams(page, context, instnr, opts.log ?? false);
         return;
       }
 

@@ -19,7 +19,7 @@ export function setTokenRefresher(fn: () => Promise<string>): void {
   refreshToken = fn;
 }
 
-const HOST = "https://all.studieplus.dk";
+export const HOST = "https://all.studieplus.dk";
 const BASE = `${HOST}/skema/skema/`;
 const ENDPOINT = BASE + "skemaservice";
 const DEFAULT_STRONG_NAME = "0E790BF304400AEF7F91A082938908F3";
