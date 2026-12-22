@@ -1,0 +1,31 @@
+appId: com.themostorganizationofalltime.studiealarm
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: unset }
+- extendedWaitUntil: { visible: "Class server", timeout: 60000 }
+- takeScreenshot: 01-welcome
+- tapOn: "Class server"
+- tapOn: "http://192.168.1.5:3000"
+- inputText: "http://localhost:3999"
+- pressKey: Enter
+- tapOn: "Add a class"
+- inputText: "24htce"
+- pressKey: Enter
+- scrollUntilVisible: { element: "Continue", direction: DOWN }
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "Allow alarms", timeout: 20000 }
+- takeScreenshot: 02-permissions
+- tapOn: "Allow notifications"
+- tapOn: "Allow"
+- tapOn: "Allow alarms"
+- tapOn: "Allow"
+- waitForAnimationToEnd
+- takeScreenshot: 03-settings
+- tapOn: "Show my schedule"
+- waitForAnimationToEnd
+- takeScreenshot: 04-schedule
+- tapOn: "Biologi B.*"
+- waitForAnimationToEnd
+- takeScreenshot: 05-lesson
+- tapOn: "Close"

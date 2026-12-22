@@ -17,14 +17,14 @@ export function UniloginHost() {
   const [runId, setRunId] = useState(0);
 
   useEffect(() => {
-    attachLoginHost({
+    const previous = attachLoginHost({
       start: (j) => {
         setRunId((n) => n + 1); // a new key gives a fresh WebView for every job
         setJob(j);
       },
       stop: () => setJob(null),
     });
-    return () => void attachLoginHost(null);
+    return () => void attachLoginHost(previous);
   }, []);
 
   if (!job) return null;

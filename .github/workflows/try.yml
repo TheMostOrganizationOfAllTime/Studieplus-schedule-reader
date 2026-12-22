@@ -1,0 +1,46 @@
+name: Try on a simulator
+on:
+  pull_request:
+permissions:
+  contents: read
+env:
+  TZ: Europe/Copenhagen
+jobs:
+  try:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare
+        working-directory: clients/Android
+        run: |
+          sudo systemsetup -settimezone Europe/Copenhagen > /dev/null 2>&1 || true
+          xcrun simctl boot "iPhone 17" & 
+          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null &
+          npm ci > /dev/null
+          npx expo prebuild --platform ios | tail -20
+          wait
+      - name: Build
+        working-directory: clients/Android/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
+            -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build ONLY_ACTIVE_ARCH=YES \
+            | tee build.log | grep -E "error:|\*\* BUILD" || { tail -60 build.log; exit 1; }
+      - name: Try
+        working-directory: clients/Android/e2e
+        run: |
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1
+          node server.mjs > server.log & 
+          xcrun simctl bootstatus "iPhone 17"
+          xcrun simctl install booted ../ios/build/Build/Products/Release-iphonesimulator/StudieAlarm.app
+          xcrun simctl spawn booted log stream --level debug --predicate 'eventMessage CONTAINS "AlarmEngine" OR process == "AlarmWidgets"' > app.log 2>&1 &
+          bash try.sh || true
+          cat server.log; grep -v "^Filtering" app.log | cut -c1-300 | tail -60
+          for f in $(find . ~/.maestro/tests -name "*.png" -newer server.mjs | sort); do
+            sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg > /dev/null
+            echo "SHOT $(basename "$f" .png | tr ' ' '_') $(base64 -i /tmp/s.jpg)"
+          done

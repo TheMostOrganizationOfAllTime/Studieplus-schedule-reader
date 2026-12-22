@@ -1,0 +1,87 @@
+name: iOS app
+
+# Tests and builds the iPhone app. The IPA is attached to every run, and to the release when a tag like v1.0.0 is pushed.
+# It has no real signature: whoever installs it signs it with their own Apple ID, see the README.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TZ: Europe/Copenhagen
+
+jobs:
+  engine:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the native part
+        working-directory: clients/Android/modules/alarm-engine/ios/Core
+        run: swift test
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare the app
+        working-directory: clients/Android
+        run: |
+          npm ci
+          npx expo prebuild --platform ios
+
+      - name: Build the app
+        working-directory: clients/Android/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | grep -E "error:|warning: .*(AlarmEngine|AlarmWidgets)|\*\* BUILD|^The following|^\s\(" || { tail -60 build.log; exit 1; }
+
+      - name: Pack the IPA
+        working-directory: clients/Android/ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/StudieAlarm.app Payload/
+          app=Payload/StudieAlarm.app
+          # Only a placeholder signature, but it tells the tools that sign the app which permissions it needs.
+          find "$app/Frameworks" -maxdepth 1 -mindepth 1 -exec codesign --force --sign - {} \; 2>/dev/null || true
+          codesign --force --sign - --entitlements .targets/AlarmWidgets/generated.entitlements "$app/PlugIns/AlarmWidgets.appex"
+          codesign --force --sign - --entitlements StudieAlarm/StudieAlarm.entitlements "$app"
+          codesign --verify --deep "$app"
+          codesign --display --entitlements - "$app/PlugIns/AlarmWidgets.appex"
+          zip -qry "$GITHUB_WORKSPACE/studieplus-alarm.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/studieplus-alarm.ipa"; ls "$app"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studieplus-alarm-ios
+          path: studieplus-alarm.ipa
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [engine, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: studieplus-alarm-ios
+      - name: Add the IPA to the release that android.yml makes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; do sleep 30; done
+          gh release upload "$GITHUB_REF_NAME" studieplus-alarm.ipa --repo "$GITHUB_REPOSITORY"

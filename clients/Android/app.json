@@ -7,7 +7,30 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.themostorganizationofalltime.studiealarm",
+      "buildNumber": "2",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.themostorganizationofalltime.studiealarm"
+        ]
+      },
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "The app wakes you in time for your first lesson.",
+        "NSSupportsLiveActivities": true,
+        "NSLocalNetworkUsageDescription": "Needed if your schedule comes from a class server on your own network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "UIBackgroundModes": [
+          "fetch",
+          "processing"
+        ],
+        "BGTaskSchedulerPermittedIdentifiers": [
+          "com.themostorganizationofalltime.studiealarm.refresh",
+          "com.themostorganizationofalltime.studiealarm.night"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +48,16 @@
     },
     "plugins": [
       "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "26.0"
+          }
+        }
+      ],
+      "@bacons/apple-targets"
     ],
     "scheme": "studiealarm"
   }

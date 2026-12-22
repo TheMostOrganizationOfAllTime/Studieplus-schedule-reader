@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { useConfig } from "../config/ConfigContext";
 import { sync } from "../lib/sync";
 import type { ScheduleUpdateSettings } from "../types";
@@ -33,7 +33,11 @@ export function ScheduleUpdateSection() {
   return (
     <Section
       title="Schedule updates"
-      description="When the app looks for changes on its own. It also checks right before the homework notification."
+      description={
+        Platform.OS === "ios"
+          ? "When the app should look for changes on its own. The iPhone has the last word: it can be later, or not at all if you have swiped the app away. Opening the app always checks."
+          : "When the app looks for changes on its own. It also checks right before the homework notification."
+      }
     >
       <Segmented
         value={settings.mode}
