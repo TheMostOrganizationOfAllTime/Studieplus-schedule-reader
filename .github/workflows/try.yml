@@ -4,7 +4,7 @@ on:
 permissions:
   contents: read
 env:
-  TZ: Europe/Copenhagen
+  TZ: America/New_York
 jobs:
   try:
     strategy:
@@ -38,7 +38,7 @@ jobs:
       - name: Prepare
         working-directory: clients/Android
         run: |
-          sudo systemsetup -settimezone Europe/Copenhagen > /dev/null 2>&1 || true
+          sudo systemsetup -settimezone America/New_York > /dev/null 2>&1 || true
           xcrun simctl boot "iPhone 17" & 
           curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null &
           npm ci > /dev/null
