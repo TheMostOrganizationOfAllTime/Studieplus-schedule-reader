@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Lesson, type Day } from "../lib/types.ts";
+import { dayFromJSON, Lesson, type Day } from "../lib/types.ts";
 import { addDays, dateKey, dateToHhmm } from "../lib/times.ts";
 import {
   defaultDay,
@@ -134,4 +134,12 @@ test("overlapping lessons are placed side by side", () => {
     lesson(1, "08:00", "10:00"), lesson(1, "08:30", "09:00"), lesson(1, "09:00", "10:30"), lesson(1, "10:30", "11:00"),
   ]);
   assert.deepEqual(p.map((x) => [x.cluster, x.lane, x.lanes]), [[0, 0, 2], [0, 1, 2], [0, 1, 2], [1, 0, 1]]);
+});
+
+test("a day keeps its date when it was written in another time zone", () => {
+  const midnight = Date.parse("2026-12-23T00:00:00Z") + new Date(2026, 11, 23).getTimezoneOffset() * 60_000;
+  for (const hours of [-6, -1, 0, 1, 6]) {
+    const date = new Date(midnight + hours * 3_600_000).toISOString();
+    assert.equal(dateKey(dayFromJSON({ date, lessons: [] }).date), "2026-12-23");
+  }
 });

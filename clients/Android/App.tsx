@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Linking } from "react-native";
+import { AppState, KeyboardAvoidingView, Linking } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
@@ -49,17 +49,20 @@ function Main() {
   }, [ready]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }} edges={["top", "left", "right"]}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
-        {screen === "config" ? (
-          <ConfigScreen onClose={() => setScreen("schedule")} />
-        ) : (
-          <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
-        )}
-        <UniloginHost />
+    // The app is drawn behind the keyboard, so without this it covers the field you type in.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }} edges={["top", "left", "right"]}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
+          {screen === "config" ? (
+            <ConfigScreen onClose={() => setScreen("schedule")} />
+          ) : (
+            <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
+          )}
+          <UniloginHost />
+        </SafeAreaView>
+        <StatusBar style="light" />
       </SafeAreaView>
-      <StatusBar style="light" />
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
