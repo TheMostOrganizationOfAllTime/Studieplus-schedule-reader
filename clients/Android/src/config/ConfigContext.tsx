@@ -1,9 +1,9 @@
 import {
-  createContext, useCallback, useContext, useEffect, useState,
+  createContext, useContext, useEffect, useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Config } from "../types";
-import { loadConfig, saveConfig } from "./storage";
+import { initConfig, peekConfig, subscribeConfig, updateConfig } from "./store";
 
 interface ConfigContextValue {
   config: Config;
@@ -13,23 +13,12 @@ interface ConfigContextValue {
 const ConfigContext = createContext<ConfigContextValue | null>(null);
 
 export function ConfigProvider({ children }: { children: ReactNode }) {
-  const [config, setConfig] = useState<Config | null>(null);
-
-  useEffect(() => {
-    loadConfig().then(setConfig);
-  }, []);
-
-  useEffect(() => {
-    if (config) void saveConfig(config);
-  }, [config]);
-
-  const update = useCallback((patch: Partial<Config>) => {
-    setConfig((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
+  const config = useSyncExternalStore(subscribeConfig, peekConfig);
+  useEffect(() => void initConfig(), []);
 
   if (!config) return null; // still loading
   return (
-    <ConfigContext.Provider value={{ config, update }}>
+    <ConfigContext.Provider value={{ config, update: updateConfig }}>
       {children}
     </ConfigContext.Provider>
   );

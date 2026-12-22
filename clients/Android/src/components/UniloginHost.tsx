@@ -24,7 +24,7 @@ export function UniloginHost() {
       },
       stop: () => setJob(null),
     });
-    return () => attachLoginHost(null);
+    return () => void attachLoginHost(null);
   }, []);
 
   if (!job) return null;

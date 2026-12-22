@@ -158,8 +158,9 @@ export async function compileAllSchedules(
       const { days } = await getRoomWeek(cfg, id, monday);
 
       for (const day of days) {
-        // Skips any days that has already passed.
-        if (day.date < date) continue;
+        // Skips any days that has already passed. Today must be kept, since the
+        // schedule is recompiled in the morning if it changed overnight.
+        if (day.date < startOfDayOf(date)) continue;
 
         const key = dateKey(day.date);
 

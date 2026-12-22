@@ -1,0 +1,67 @@
+<!-- The outer view is needed: Android handles taps on the outermost view of a layout in a list differently. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content">
+
+  <LinearLayout
+    android:id="@+id/lesson"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/lesson_off"
+    android:orientation="vertical"
+    android:paddingStart="8dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lesson_time"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textColor="#7A8590"
+      android:textSize="11dp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/lesson_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:ellipsize="end"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textColor="#7A8590"
+      android:textSize="14dp"
+      android:textStyle="bold" />
+
+    <LinearLayout
+      android:id="@+id/lesson_bottom"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:orientation="horizontal">
+
+      <TextView
+        android:id="@+id/lesson_teachers"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="#7A8590"
+        android:textSize="13dp" />
+
+      <TextView
+        android:id="@+id/lesson_rooms"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="#7A8590"
+        android:textSize="13dp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

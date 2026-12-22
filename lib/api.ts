@@ -53,7 +53,7 @@ export function loadConfig(): Config {
     instnr: text("instnr"),
     utoken: text("utoken"),
     permutation: text("permutation"),
-    strongName: text("strong_name"),
+    strongName: text("strongName"),
     minRoomId: raw["minRoomId"] as number,
     maxRoomId: raw["maxRoomId"] as number,
     minTeacherId: raw["minTeacherId"] as number,

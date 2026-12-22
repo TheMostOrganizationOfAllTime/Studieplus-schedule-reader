@@ -1,0 +1,15 @@
+<resources>
+  <string name="widget_schedule_name">Schedule</string>
+  <string name="widget_schedule_description">Your lessons, one day at a time</string>
+  <string name="widget_skip_name">Not coming tomorrow</string>
+  <string name="widget_skip_description">Tap to turn off the alarm for the next school day, for example when you\'re sick. Tap again to undo. It turns itself back on.</string>
+
+  <dimen name="widget_hour">64dp</dimen>
+
+  <style name="AlarmEngineScreen" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/alarm_background</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+  <color name="alarm_background">#14293A</color>
+</resources>

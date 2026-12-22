@@ -1,31 +1,101 @@
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AppState, KeyboardAvoidingView, Linking } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { Header } from "./src/components/Header";
-import { ConfigProvider } from "./src/config/ConfigContext";
+import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
-import { ScheduleScreen } from "./src/screens/ScheduleScreen";
+import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
 import { UniloginHost } from "./src/components/UniloginHost";
+import { colors } from "./src/components/ui";
+import { replan, sync } from "./src/lib/sync";
+import { isSetUp } from "./src/types";
 
 type Screen = "config" | "schedule";
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("config");
-
   return (
     <SafeAreaProvider>
       <ConfigProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-          <Header
-            title={screen === "config" ? "Alarm settings" : "Tomorrow"}
-            icon={screen === "config" ? "eye-outline" : "settings-outline"}
-            onIconPress={() => setScreen(screen === "config" ? "schedule" : "config")}
-          />
-          {screen === "config" ? <ConfigScreen /> : <ScheduleScreen />}
-          <UniloginHost />
-        </SafeAreaView>
-        <StatusBar style="dark" />
+        <Main />
       </ConfigProvider>
     </SafeAreaProvider>
   );
+}
+
+function Main() {
+  const { config } = useConfig();
+  const ready = isSetUp(config);
+  // The settings are only the first thing you see while something necessary is missing.
+  const [screen, setScreen] = useState<Screen>(ready ? "schedule" : "config");
+  const [link, setLink] = useState<LessonLink | null>(null);
+  useKeepInStep();
+
+  // Also when the login stops working while the app is open.
+  useEffect(() => {
+    if (!ready) setScreen("config");
+  }, [ready]);
+
+  // A lesson that was tapped in the widget.
+  useEffect(() => {
+    const open = (url?: string | null) => {
+      const key = url?.match(/^studiealarm:\/\/lesson\?key=(.+)$/)?.[1];
+      if (!key) return;
+      setLink({ key: decodeURIComponent(key) });
+      setScreen((s) => (ready ? "schedule" : s));
+    };
+    void Linking.getInitialURL().then(open);
+    const sub = Linking.addEventListener("url", (e) => open(e.url));
+    return () => sub.remove();
+  }, [ready]);
+
+  return (
+    // The app is drawn behind the keyboard, so without this it covers the field you type in.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }} edges={["top", "left", "right"]}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
+          {screen === "config" ? (
+            <ConfigScreen onClose={() => setScreen("schedule")} />
+          ) : (
+            <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
+          )}
+          <UniloginHost />
+        </SafeAreaView>
+        <StatusBar style="light" />
+      </SafeAreaView>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Applies changed settings to the alarm, and fetches the schedule when it comes from somewhere new. */
+function useKeepInStep() {
+  const { config } = useConfig();
+  const ready = isSetUp(config);
+
+  useEffect(() => {
+    const timer = setTimeout(() => replan().catch(console.warn), 300);
+    return () => clearTimeout(timer);
+  }, [config]);
+
+  const source = !ready
+    ? null
+    : config.useLogin
+      ? `${config.instnr} ${config.username}`
+      : [config.url, ...config.classes].join(" ");
+  const previous = useRef(source);
+  useEffect(() => {
+    if (source === previous.current) return;
+    const timer = setTimeout(() => {
+      previous.current = source;
+      if (source !== null) sync().catch((e) => console.warn("Could not fetch the schedule", e));
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [source]);
+
+  // Times pass while the app is in the background, so what is planned next can have changed.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") replan().catch(console.warn);
+    });
+    return () => sub.remove();
+  }, []);
 }

@@ -1,29 +1,46 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "./ui";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, type IconName } from "./ui";
+
+interface HeaderAction {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}
 
 interface Props {
   title: string;
-  icon: "eye-outline" | "settings-outline";
-  onIconPress: () => void;
+  onBack?: () => void;
+  actions?: HeaderAction[];
 }
 
-export function Header({ title, icon, onIconPress }: Props) {
+export function Header({ title, onBack, actions = [] }: Props) {
+  const button = ({ icon, label, onPress }: HeaderAction) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={styles.button}
+    >
+      <Ionicons name={icon} size={24} color="#fff" />
+    </Pressable>
+  );
   return (
     <View style={styles.header}>
-      <Text style={styles.title}>{title}</Text>
-      <Pressable onPress={onIconPress} hitSlop={12}>
-        <Ionicons name={icon} size={26} color={colors.text} />
-      </Pressable>
+      {onBack && button({ icon: "arrow-back", label: "Back", onPress: onBack })}
+      <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      {actions.map(button)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 16, paddingVertical: 12, backgroundColor: colors.card,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56,
+    paddingHorizontal: 12, backgroundColor: colors.accent,
   },
-  title: { fontSize: 20, fontWeight: "700", color: colors.text },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", color: "#fff", marginLeft: 4 },
+  button: { padding: 6 },
 });

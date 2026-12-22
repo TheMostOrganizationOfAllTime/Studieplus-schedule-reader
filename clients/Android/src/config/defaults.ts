@@ -1,13 +1,15 @@
+import { DEFAULT_INSTNR } from "../lib/unilogin";
 import type { Config } from "../types";
 
 export const defaultConfig: Config = {
   enabled: true,
-  useLogin: false,
+  useLogin: true,
   username: "",
   password: "",
   utoken: null,
   strongName: "",
   permutation: "",
+  instnr: DEFAULT_INSTNR,
   url: "",
   classes: [],
   ignored: {
@@ -23,7 +25,29 @@ export const defaultConfig: Config = {
     subjects: [],
     teachers: [],
   },
+  skippedLessons: [],
+  prep: 30,
   base: 30,
   conditionalOffset: {},
-  scheduleUpdate: { mode: "times", interval: "3:00", times: ["16:00"] },
+  scheduleUpdate: {
+    mode: "times",
+    interval: "03:00",
+    times: ["16:00"],
+    checkBefore: 60,
+  },
+  alarm: {
+    sound: null,
+    vibrate: true,
+    fadeIn: 30,
+    snooze: 9,
+    ringFor: 10,
+    volume: null,
+  },
+  notifications: {
+    homework: { enabled: true, silent: true, target: "next", whenNone: false },
+    morning: { enabled: true, silent: true },
+    problems: { enabled: true, silent: true },
+  },
+  keepHistory: false,
+  scheduleView: "day",
 };

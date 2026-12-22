@@ -5,6 +5,8 @@
 import CookieManager from "@preeternal/react-native-cookie-manager";
 
 export const START_URL = "https://all.studieplus.dk/";
+/** The only sites the login may visit (and their subdomains). */
+export const ALLOWED_DOMAINS = ["uddataplus.dk", "unilogin.dk", "studieplus.dk"];
 const STUDIE_HOST = "all.studieplus.dk";
 const SKEMA_URL = "https://all.studieplus.dk/skema/";
 export const DEFAULT_INSTNR = "281075"; // Aarhus Tech, same default as lib/login.ts
@@ -53,7 +55,7 @@ export function isAllowedUrl(url: string): boolean {
       hostname === domain || hostname.endsWith("." + domain);
     return (
       protocol === "https:" &&
-      (under("uddataplus.dk") || under("unilogin.dk") || under("studieplus.dk"))
+      ALLOWED_DOMAINS.some(under)
     );
   } catch {
     return false;
@@ -235,8 +237,11 @@ let host: LoginHost | null = null;
 let finishCurrent: ((result: CredentialResult) => void) | null = null;
 let finishCapture: ((params: StudieParams | null) => void) | null = null;
 
-export function attachLoginHost(h: LoginHost | null): void {
+/** Returns the host that was attached before. */
+export function attachLoginHost(h: LoginHost | null): LoginHost | null {
+  const previous = host;
   host = h;
+  return previous;
 }
 
 /** Ends the running login attempt (if any) with a failure. */

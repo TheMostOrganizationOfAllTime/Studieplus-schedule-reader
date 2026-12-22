@@ -1,3 +1,5 @@
+import { startOfDayOf } from "./times.ts";
+
 /** One entry in the schedule. */
 export class Lesson {
   readonly start: Date;
@@ -55,8 +57,11 @@ export interface Day {
 
 // next to the Day interface
 export function dayFromJSON(d: { date: string; lessons: unknown[] }): Day {
+  // `date` is midnight where the JSON was written. If this device is in another time zone, that can
+  // be the day before, so go by the middle of the day.
+  const midday = new Date(new Date(d.date).getTime() + 12 * 3_600_000);
   return {
-    date: new Date(d.date),
+    date: startOfDayOf(midday),
     lessons: d.lessons.map((l) => Lesson.fromJSON(l as Record<string, any>)),
   };
 }

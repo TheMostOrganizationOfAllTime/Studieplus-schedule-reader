@@ -1,0 +1,70 @@
+name: Android app
+
+# Tests and builds the app. The APK is attached to every run, and to a release when a tag like v1.0.0 is pushed.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Europe/Copenhagen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Test the shared code
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm test
+
+      - name: Prepare the app
+        working-directory: clients/Android
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx expo prebuild --platform android --no-install
+
+      - name: Test the native part
+        working-directory: clients/Android/android
+        run: ./gradlew :alarm-engine:testDebugUnitTest --no-daemon
+
+      - name: Build the APK
+        working-directory: clients/Android/android
+        run: |
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a --no-daemon
+          mv app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/studieplus-alarm.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studieplus-alarm
+          path: studieplus-alarm.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: studieplus-alarm
+      - run: gh release create "$GITHUB_REF_NAME" studieplus-alarm.apk --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
