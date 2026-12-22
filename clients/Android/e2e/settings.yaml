@@ -25,5 +25,6 @@ appId: com.themostorganizationofalltime.studiealarm
 - tapOn: "Cancel"
 - scrollUntilVisible: { element: "Try the alarm", direction: DOWN, centerElement: true }
 - tapOn: "Try the alarm"
+- takeScreenshot: 16-ringing
 - extendedWaitUntil: { visible: "Snooze", timeout: 20000, optional: true }
 - takeScreenshot: 16-test-alarm

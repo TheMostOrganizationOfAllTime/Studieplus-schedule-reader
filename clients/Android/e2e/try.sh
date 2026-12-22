@@ -1,14 +1,16 @@
-flow() { echo "=== $1"; maestro test "$1.yaml" 2>&1; }
-shot() { xcrun simctl io booted screenshot "$1.png" > /dev/null 2>&1; }
-texts() { maestro hierarchy 2>/dev/null | grep -oE '"(accessibilityText|text)" : "[^"]+"' | sort -u | head -80; }
-flow try
-xcrun simctl openurl booted studiealarm://check
-sleep 5; shot 06-check; sleep 25; echo "=== check done"; date
-flow settings
-shot 17-after; texts
-flow snooze; shot 18-snoozed
-sleep 75; shot 19-again; texts
-flow widgets; texts
-until [ "$(date +%s)" -gt "$(cat alarm)" ]; do sleep 5; done
-sleep 8; shot 30-real; texts
-for i in 1 2 3; do sleep 30; shot "31-later-$i"; done
+# All flows in one session, because starting Maestro takes minutes on a slow machine. Pictures go to the log.
+show() {
+  sips -Z 900 -s format jpeg -s formatOptions 45 "$1" --out /tmp/s.jpg > /dev/null
+  echo "SHOT $(basename "$1" .png | tr ' ' '_') $(base64 -i /tmp/s.jpg)"
+}
+touch /tmp/before
+maestro test try.yaml check.yaml settings.yaml snooze.yaml widgets.yaml alarm.yaml 2>&1 &
+maestro=$!
+# A picture every half minute as well, in case Maestro gets stuck.
+for i in $(seq 10 89); do
+  sleep 30
+  kill -0 $maestro 2> /dev/null || break
+  perl -e 'alarm shift; exec @ARGV' 20 xcrun simctl io booted screenshot "/tmp/tick-$i.png" > /dev/null 2>&1
+done
+kill $maestro 2> /dev/null
+{ find . ~/.maestro/tests -name "*.png" -newer /tmp/before; ls /tmp/tick-*.png; } | sort | while read -r f; do show "$f"; done

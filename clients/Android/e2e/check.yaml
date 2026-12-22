@@ -1,0 +1,7 @@
+# Starts a background check with a link that only the trial build knows.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- openLink: studiealarm://check
+- tapOn: { text: "Open", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 06-check

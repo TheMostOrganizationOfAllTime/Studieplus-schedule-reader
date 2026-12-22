@@ -52,6 +52,7 @@ jobs:
             -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build ONLY_ACTIVE_ARCH=YES \
             | tee build.log | grep -E "error:|\*\* BUILD" || { tail -60 build.log; exit 1; }
       - name: Try
+        timeout-minutes: 60
         working-directory: clients/Android/e2e
         run: |
           export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1
@@ -60,8 +61,5 @@ jobs:
           xcrun simctl install booted ../ios/build/Build/Products/Release-iphonesimulator/StudieAlarm.app
           xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "AlarmEngine" OR (process == "StudieAlarm" AND eventMessage CONTAINS "javascript")' > app.log 2>&1 &
           bash try.sh || true
-          cat server.log; grep -v "^Filtering" app.log | cut -c1-300 | tail -60
-          for f in $(find . ~/.maestro/tests -name "*.png" -newer server.mjs | sort); do
-            sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg > /dev/null
-            echo "SHOT $(basename "$f" .png | tr ' ' '_') $(base64 -i /tmp/s.jpg)"
-          done
+          cat server.log; grep -v "^Filtering" app.log | cut -c1-300 | tail -80
+          kill $(jobs -p) || true

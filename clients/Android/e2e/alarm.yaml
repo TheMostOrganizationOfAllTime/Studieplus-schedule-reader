@@ -1,0 +1,6 @@
+# The real alarm, on the lock screen.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- pressKey: Lock
+- extendedWaitUntil: { visible: "Snooze", timeout: 900000 }
+- takeScreenshot: 30-alarm

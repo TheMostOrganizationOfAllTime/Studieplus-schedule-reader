@@ -1,8 +1,13 @@
-# Snoozes the alarm that rings, and goes to the home screen.
+# Snoozes the alarm that rings, looks at the countdown, and waits a minute for it to ring again.
 appId: com.themostorganizationofalltime.studiealarm
 ---
 - tapOn: "Snooze"
 - waitForAnimationToEnd
-- takeScreenshot: 18-tapped
+- takeScreenshot: 17-snoozed
 - pressKey: Home
 - waitForAnimationToEnd
+- takeScreenshot: 18-snoozed-home
+- extendedWaitUntil: { visible: "Snooze", timeout: 90000 }
+- takeScreenshot: 19-again
+- tapOn: { text: "(Stop|Close|slide to stop)", optional: true }
+- takeScreenshot: 19-stopped
