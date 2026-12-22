@@ -5,7 +5,9 @@ appId: com.themostorganizationofalltime.studiealarm
 - pressKey: Home
 - waitForAnimationToEnd
 - takeScreenshot: 20-home
-- longPressOn: { point: "50%,70%" }
+- longPressOn: "Health"
+- waitForAnimationToEnd
+- tapOn: "Edit Home Screen"
 - waitForAnimationToEnd
 - takeScreenshot: 21-edit
 - tapOn: "Edit"

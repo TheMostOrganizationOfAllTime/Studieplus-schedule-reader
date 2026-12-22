@@ -1,5 +1,5 @@
-// A stand-in class server, so the app can be tried without Studie+. Its first lesson starts in 90 minutes,
-// so with the default hour in the morning the alarm rings 30 minutes after the server was started.
+// A stand-in class server, so the app can be tried without Studie+. Its first lesson starts in 85 minutes,
+// so with the default hour in the morning the alarm rings 25 minutes after the server was started.
 import { createServer } from "node:http";
 
 const MINUTE = 60_000;
@@ -16,7 +16,7 @@ const lesson = (start, minutes, subject, level, room, teacher, extra = {}) => ({
   teachers: [teacher], classes: ["24htce"], note: "", homework: "", remark: "", eventId: ++id, ...extra,
 });
 
-const first = new Date(Math.ceil((started + 90 * MINUTE) / MINUTE) * MINUTE);
+const first = new Date(Math.ceil((started + 85 * MINUTE) / MINUTE) * MINUTE);
 const days = [
   { date: at(0, 0), lessons: [lesson(first, 90, "Biologi", "B", "D2221", "lsv", { homework: "Read page 12-20" })] },
   ...Array.from({ length: 9 }, (_, i) => ({

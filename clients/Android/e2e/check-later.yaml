@@ -1,0 +1,10 @@
+# A background check while the app was already running.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- launchApp: { stopApp: true }
+- waitForAnimationToEnd
+- openLink: studiealarm://check
+- tapOn: { text: "Open", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 27-check-later
+- assertVisible: "Settings"

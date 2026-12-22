@@ -1,0 +1,7 @@
+# A background check in an app that iOS just started, and then the user opens it.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- launchApp: { stopApp: true, arguments: { tryCheck: true } }
+- waitForAnimationToEnd
+- takeScreenshot: 26-check-first
+- assertVisible: "Settings"
