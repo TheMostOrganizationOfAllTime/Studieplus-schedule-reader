@@ -1,0 +1,76 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+  <!-- Cleartext: a class server on the local network usually has no https. The Unilogin password is only ever sent over https. -->
+  <application android:usesCleartextTraffic="true">
+
+    <!-- Direct boot aware, so the alarm still rings if the phone restarts at night and hasn't been unlocked. -->
+    <receiver android:name=".EngineReceiver" android:exported="false" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+
+    <service
+      android:name=".AlarmService"
+      android:exported="false"
+      android:directBootAware="true"
+      android:foregroundServiceType="systemExempted" />
+
+    <activity
+      android:name=".AlarmActivity"
+      android:directBootAware="true"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:launchMode="singleInstance"
+      android:showWhenLocked="true"
+      android:taskAffinity=""
+      android:theme="@style/AlarmEngineScreen"
+      android:turnScreenOn="true" />
+
+    <service
+      android:name=".ScheduleCheckService"
+      android:exported="false"
+      android:foregroundServiceType="shortService" />
+
+    <receiver
+      android:name=".ScheduleWidget"
+      android:description="@string/widget_schedule_description"
+      android:exported="false"
+      android:label="@string/widget_schedule_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_schedule" />
+    </receiver>
+    <service
+      android:name=".ScheduleWidgetService"
+      android:exported="false"
+      android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+    <receiver
+      android:name=".SkipWidget"
+      android:description="@string/widget_skip_description"
+      android:exported="false"
+      android:label="@string/widget_skip_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_skip" />
+    </receiver>
+  </application>
+</manifest>

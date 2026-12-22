@@ -1,6 +1,8 @@
+import { dayFromJSON, type Day } from "../../../../lib/types";
 import { LIST_NAMES, saveList, type Lists } from "../config/lists";
 
 const TIMEOUT_MS = 8000;
+const PRECISE_TIMEOUT_MS = 120_000;
 
 /** "192.168.1.5:3000/" -> "http://192.168.1.5:3000" */
 export function normalizeUrl(input: string): string {
@@ -9,9 +11,9 @@ export function normalizeUrl(input: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 
-async function get(url: string): Promise<Response> {
+async function get(url: string, timeout = TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     return await fetch(url, { signal: controller.signal });
   } finally {
@@ -53,4 +55,35 @@ export async function syncLists(baseUrl: string): Promise<Partial<Lists>> {
     }),
   );
   return saved;
+}
+
+/** The schedule of a set of classes: this week and the next, from today on. Days without lessons are left out. */
+export async function fetchClassSchedule(
+  baseUrl: string,
+  classes: string[],
+  precise: boolean,
+): Promise<Day[]> {
+  const root = normalizeUrl(baseUrl);
+  if (!root || classes.length === 0) throw new Error("No server or classes chosen");
+  const query = classes.map((c) => `class=${encodeURIComponent(c)}`).join("&");
+  // "newestSchedule" makes the server compare its copy with Studie+, which can take minutes. It is
+  // therefore only used right before the alarm. "student" just reads the copy.
+  if (precise) {
+    const newest = await getDays(`${root}/api/newestSchedule?${query}`, PRECISE_TIMEOUT_MS);
+    if (newest) return newest;
+  }
+  const stored = await getDays(`${root}/api/student?${query}`, TIMEOUT_MS);
+  if (!stored) throw new Error("Couldn't get the schedule from the server");
+  return stored;
+}
+
+async function getDays(url: string, timeout: number): Promise<Day[] | null> {
+  try {
+    const res = await get(url, timeout);
+    if (res.status !== 200) return null;
+    const data: unknown = await res.json();
+    return Array.isArray(data) ? data.map(dayFromJSON) : null;
+  } catch {
+    return null;
+  }
 }

@@ -14,8 +14,9 @@ export type ConfirmLoginResult =
 export async function confirmLogin(
   username: string,
   password: string,
+  instnr: string,
 ): Promise<ConfirmLoginResult> {
-  const result = await login(username, password);
+  const result = await login(username, password, instnr);
   if (result.ok) return result;
   return {
     ok: false,

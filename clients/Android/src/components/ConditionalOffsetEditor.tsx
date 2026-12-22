@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { describeCondition, describeOffset, encodeOffset, type Offset } from "../lib/offsets";
+import { describeCondition, describeOffset, encodeOffset, type Offset } from "../../../../lib/offsets";
 import { TimeField } from "./TimeField";
 import { IconButton, Segmented, colors, ui } from "./ui";
 

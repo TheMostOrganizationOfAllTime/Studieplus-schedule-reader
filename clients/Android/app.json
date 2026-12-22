@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Android",
-    "slug": "Android",
+    "name": "Studie+ Alarm",
+    "slug": "studieplus-alarm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,13 +11,14 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2c6a93",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.Android"
+      "package": "com.themostorganizationofalltime.studiealarm",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -25,6 +26,7 @@
     "plugins": [
       "expo-secure-store",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "scheme": "studiealarm"
   }
 }

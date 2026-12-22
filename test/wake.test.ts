@@ -1,0 +1,137 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Lesson, type Day } from "../lib/types.ts";
+import { addDays, dateKey, dateToHhmm } from "../lib/times.ts";
+import {
+  defaultDay,
+  ignoreReason,
+  lessonKey,
+  placeLessons,
+  planChecks,
+  planHomework,
+  planWakes,
+  specialCaseFor,
+  wakeTimeFor,
+  type WakeSettings,
+} from "../lib/wake.ts";
+
+const settings = (patch: Partial<WakeSettings> = {}): WakeSettings => ({
+  enabled: true,
+  ignored: { rooms: ["Virtuelt"], subjects: [], teachers: [] },
+  skippedLessons: [],
+  prep: 45,
+  base: 30,
+  conditionalOffset: {},
+  ...patch,
+});
+
+const monday = new Date(2026, 11, 7);
+
+function lesson(day: number, from: string, to: string, patch: Partial<Lesson> = {}): Lesson {
+  const at = (t: string) => {
+    const d = addDays(monday, day);
+    const [h, m] = t.split(":").map(Number);
+    d.setHours(h, m);
+    return d;
+  };
+  return Object.assign(new Lesson(at(from), at(to)), {
+    subject: "Biologi", level: "B", rooms: ["D2221"], teachers: ["lsv"], ...patch,
+  });
+}
+
+/** Two whole weeks with the given lessons in them. */
+const weeks = (...lessons: Lesson[]): Day[] =>
+  Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(monday, i);
+    return { date, lessons: lessons.filter((l) => dateKey(l.start) === dateKey(date)) };
+  });
+
+const hm = (ms: number) => dateToHhmm(new Date(ms));
+const at = (day: number, h: number, m = 0) =>
+  new Date(2026, 11, 7 + day, h, m);
+
+test("wakes you getting-ready time plus travel time before the first lesson", () => {
+  const plan = planWakes(weeks(lesson(1, "09:35", "10:35"), lesson(1, "08:15", "09:15")), settings(), at(0, 20));
+  assert.equal(plan.length, 1);
+  assert.equal(plan[0].date, "2026-12-08");
+  assert.equal(hm(plan[0].at), "07:00");
+  assert.equal(plan[0].text, "08:15 · D2221 · lsv");
+});
+
+test("skipped and ignored lessons don't count", () => {
+  const first = lesson(1, "08:15", "09:15");
+  const virtual = lesson(1, "09:35", "10:35", { rooms: ["virtuelt"] });
+  const third = lesson(1, "10:45", "11:45");
+  const s = settings({ skippedLessons: [lessonKey(first)] });
+  assert.equal(ignoreReason(first, s), "skip");
+  assert.equal(ignoreReason(virtual, s), "rule");
+  assert.equal(hm(planWakes(weeks(first, virtual, third), s, at(0, 20))[0].at), "09:30");
+});
+
+test("a lesson that is only partly virtual still counts", () => {
+  assert.equal(ignoreReason(lesson(1, "08:15", "09:15", { rooms: ["D1", "Virtuelt"] }), settings()), null);
+  assert.equal(ignoreReason(lesson(1, "08:15", "09:15", { rooms: [] }), settings()), null);
+});
+
+test("no alarms when turned off, without lessons, or once the first lesson has begun", () => {
+  const days = weeks(lesson(1, "08:15", "09:15"));
+  assert.equal(planWakes(days, settings({ enabled: false }), at(0, 20)).length, 0);
+  assert.equal(planWakes(weeks(), settings(), at(0, 20)).length, 0);
+  assert.equal(planWakes(days, settings(), at(1, 8, 30)).length, 0);
+  // Already past the wake-up time but not the lesson: kept, so a late change can still ring.
+  assert.equal(planWakes(days, settings(), at(1, 7, 30)).length, 1);
+});
+
+test("special cases: exact beats range, narrow beats wide", () => {
+  const cases = { "08:00-10:00": "before:90", "08:00-09:00": "at:06:30", "08:15": "before:50" };
+  assert.equal(specialCaseFor("08:15", cases), "before:50");
+  assert.equal(specialCaseFor("08:30", cases), "at:06:30");
+  assert.equal(specialCaseFor("09:35", cases), "before:90");
+  assert.equal(specialCaseFor("12:15", cases), null);
+  const s = settings({ conditionalOffset: cases });
+  assert.equal(dateToHhmm(wakeTimeFor(at(1, 8, 30), s)), "06:30");
+  assert.equal(dateToHhmm(wakeTimeFor(at(1, 9, 35), s)), "08:05");
+  // "Wake at 09:00" for a lesson at 08:00 is a mistake, so the normal time is used.
+  assert.equal(dateToHhmm(wakeTimeFor(at(1, 8), settings({ conditionalOffset: { "08:00": "at:09:00" } }))), "06:45");
+});
+
+test("the schedule opens on the current or next lesson's day", () => {
+  const days = weeks(lesson(0, "08:15", "09:15"), lesson(0, "14:30", "15:30"), lesson(7, "08:15", "09:15"));
+  assert.equal(dateKey(defaultDay(days, settings(), at(0, 15))), "2026-12-07");
+  assert.equal(dateKey(defaultDay(days, settings(), at(0, 15, 30))), "2026-12-14");
+  assert.equal(dateKey(defaultDay(days, settings(), at(9, 10))), "2026-12-16");
+});
+
+test("homework comes after the last lesson and is about the next school day", () => {
+  const days = weeks(
+    lesson(4, "08:15", "09:15"), lesson(4, "13:25", "14:25"),
+    lesson(7, "08:15", "09:15", { homework: "Læs\nkap. 1" }),
+    lesson(7, "09:35", "10:35", { homework: "Læs\nkap. 1" }),
+  );
+  const h = { target: "next" as const, whenNone: false };
+  const [n, ...rest] = planHomework(days, settings(), h, at(4, 10));
+  assert.equal(rest.length, 0);
+  assert.equal(hm(n.at), "14:25");
+  assert.equal(n.title, "Homework for Monday");
+  assert.equal(n.text, "Biologi B: Læs kap. 1");
+  assert.equal(planHomework(days, settings(), { ...h, target: "tomorrow" }, at(4, 10)).length, 0);
+  assert.equal(planHomework(days, settings(), { target: "tomorrow", whenNone: true }, at(4, 10))[0].title, "No homework for tomorrow");
+});
+
+test("the schedule is checked before waking, before the homework notification and at the chosen times", () => {
+  const days = weeks(lesson(1, "08:15", "09:15"));
+  const s = settings();
+  const now = at(0, 17);
+  const base = { times: ["16:00"], interval: "03:00", checkBefore: 60 };
+  const checks = planChecks(days, s, planWakes(days, s, now), { ...base, mode: "times" }, true, null, now);
+  assert.deepEqual(checks.slice(0, 3).map((c) => [c.reason, hm(c.at)]), [["wake", "06:00"], ["homework", "09:12"], ["routine", "16:00"]]);
+  const every = planChecks([], s, [], { ...base, mode: "interval" }, true, at(0, 16), now);
+  assert.equal(hm(every[0].at), "19:00");
+});
+
+test("overlapping lessons are placed side by side", () => {
+  const p = placeLessons([
+    lesson(1, "08:00", "10:00"), lesson(1, "08:30", "09:00"), lesson(1, "09:00", "10:30"), lesson(1, "10:30", "11:00"),
+  ]);
+  assert.deepEqual(p.map((x) => [x.cluster, x.lane, x.lanes]), [[0, 0, 2], [0, 1, 2], [0, 1, 2], [1, 0, 1]]);
+});

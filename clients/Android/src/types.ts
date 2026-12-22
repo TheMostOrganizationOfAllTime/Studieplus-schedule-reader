@@ -4,6 +4,26 @@ export interface ScheduleUpdateSettings {
   mode: UpdateMode;
   interval: string; // "HH:mm", used when mode is "interval"
   times: string[]; // ["HH:mm", ...], used when mode is "times"
+  checkBefore: number; // minutes before the alarm
+}
+
+export interface AlarmSettings {
+  /** null: the phone's default alarm sound. */
+  sound: { uri: string; title: string } | null;
+  vibrate: boolean;
+  /** Seconds until the alarm reaches full volume. 0 = right away. */
+  fadeIn: number;
+  /** Minutes. 0 = no snooze button. */
+  snooze: number;
+  /** Minutes before an unanswered alarm snoozes itself. */
+  ringFor: number;
+  /** Percent, or null to use the phone's alarm volume. */
+  volume: number | null;
+}
+
+export interface NotificationSettings {
+  enabled: boolean;
+  silent: boolean;
 }
 
 export interface Config {
@@ -14,6 +34,8 @@ export interface Config {
   utoken: string | null;
   strongName: string;
   permutation: string;
+  /** The school's number at Studie+. */
+  instnr: string;
   url: string;
   classes: string[];
   ignored: {
@@ -21,7 +43,26 @@ export interface Config {
     subjects: string[];
     teachers: string[];
   };
-  base: number; // minutes
+  /** Single lessons the user skips, see lessonKey in lib/wake.ts. */
+  skippedLessons: string[];
+  prep: number; // minutes from waking up to leaving
+  base: number; // minutes of travel
   conditionalOffset: Record<string, string>;
   scheduleUpdate: ScheduleUpdateSettings;
+  alarm: AlarmSettings;
+  notifications: {
+    homework: NotificationSettings & {
+      target: "next" | "tomorrow";
+      whenNone: boolean;
+    };
+    morning: NotificationSettings;
+    problems: NotificationSettings;
+  };
+  /** Class server only: keep days that have passed. */
+  keepHistory: boolean;
+  scheduleView: "day" | "week";
 }
+
+/** True once the app has what it needs to fetch a schedule. */
+export const isSetUp = (c: Config): boolean =>
+  c.useLogin ? !!c.utoken : c.url.trim() !== "" && c.classes.length > 0;

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useConfig } from "../config/ConfigContext";
-import { updateSchedule } from "../lib/updateSchedule";
+import { sync } from "../lib/sync";
 import type { ScheduleUpdateSettings } from "../types";
 import { TimeField } from "./TimeField";
 import { TimeListEditor } from "./TimeListEditor";
-import { Button, Section, Segmented, colors, ui } from "./ui";
+import { Button, Section, Segmented, Stepper, colors, ui } from "./ui";
 
 export function ScheduleUpdateSection() {
   const { config, update } = useConfig();
@@ -21,19 +21,8 @@ export function ScheduleUpdateSection() {
     setBusy(true);
     setStatus(null);
     try {
-      const result = await updateSchedule(config);
-      if (
-        result.utoken !== config.utoken ||
-        result.strongName !== config.strongName ||
-        result.permutation !== config.permutation
-      ) {
-        update({
-          utoken: result.utoken,
-          strongName: result.strongName,
-          permutation: result.permutation,
-        });
-      }
-      setStatus({ ok: true, text: `Updated ${result.files.length} weeks` });
+      await sync();
+      setStatus({ ok: true, text: "Updated this and next week" });
     } catch (e) {
       setStatus({ ok: false, text: e instanceof Error ? e.message : "Internal error" });
     } finally {
@@ -44,7 +33,7 @@ export function ScheduleUpdateSection() {
   return (
     <Section
       title="Schedule updates"
-      description="It also checks your schedule just before waking you"
+      description="When the app looks for changes on its own. It also checks right before the homework notification."
     >
       <Segmented
         value={settings.mode}
@@ -61,12 +50,21 @@ export function ScheduleUpdateSection() {
           <Text style={ui.label}>Update every (hh:mm)</Text>
           <TimeField
             value={settings.interval}
-            onChange={(interval) => interval !== "00:00" && set({ interval })}
+            onChange={(interval) => interval >= "00:15" && set({ interval })}
           />
         </View>
       )}
+      <Stepper
+        label="Last check before the alarm"
+        hint="If your first lesson was cancelled or moved, the alarm moves too"
+        value={settings.checkBefore}
+        onChange={(checkBefore) => set({ checkBefore })}
+        unit="min"
+        min={10}
+        max={240}
+      />
       <Button
-        title={busy ? "Updating…" : "Request update"}
+        title={busy ? "Updating…" : "Update now"}
         onPress={requestUpdate}
         disabled={busy}
       />

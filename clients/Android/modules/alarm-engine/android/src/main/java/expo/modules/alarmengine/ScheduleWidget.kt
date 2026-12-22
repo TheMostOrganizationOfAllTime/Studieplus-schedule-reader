@@ -1,0 +1,224 @@
+package expo.modules.alarmengine
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Paint
+import android.net.Uri
+import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
+import android.widget.RemoteViewsService
+import java.util.Calendar
+
+object WidgetDays {
+  /** The same rule as defaultDay in lib/wake.ts: the day of the current or next lesson, otherwise today. */
+  fun defaultDate(plan: Plan, now: Long): String =
+    plan.days.flatMap { it.lessons }
+      .filter { !it.ignored && it.end > now }
+      .minByOrNull { it.start }
+      ?.let { Dates.key(it.start) } ?: Dates.key(now)
+}
+
+/**
+ * One day of the schedule, drawn like the one in the app. The home screen keeps sideways swipes for itself,
+ * so arrows change the day. Up and down scrolls.
+ */
+class ScheduleWidget : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = update(context)
+
+  override fun onDeleted(context: Context, ids: IntArray) {
+    val store = Store(context)
+    ids.forEach { store.setWidgetDate(it, null) }
+  }
+
+  override fun onReceive(context: Context, intent: Intent) {
+    if (intent.action != ACTION_MOVE) return super.onReceive(context, intent)
+    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+    val by = intent.getIntExtra(EXTRA_BY, 0)
+    val store = Store(context)
+    store.setWidgetDate(id, if (by == 0) null else Dates.plusDays(shownDate(store, id), by))
+    update(context)
+  }
+
+  companion object {
+    private const val ACTION_MOVE = "expo.modules.alarmengine.MOVE_DAY"
+    private const val EXTRA_BY = "by"
+
+    fun shownDate(store: Store, id: Int): String =
+      store.widgetDate(id) ?: WidgetDays.defaultDate(store.plan, System.currentTimeMillis())
+
+    fun update(context: Context) {
+      val manager = AppWidgetManager.getInstance(context)
+      for (id in ids(context, manager)) {
+        manager.updateAppWidget(id, views(context, id))
+        @Suppress("DEPRECATION")
+        manager.notifyAppWidgetViewDataChanged(id, R.id.schedule_list)
+      }
+    }
+
+    fun backToDefaultDay(context: Context) {
+      val store = Store(context)
+      ids(context, AppWidgetManager.getInstance(context)).forEach { store.setWidgetDate(it, null) }
+    }
+
+    private fun ids(context: Context, manager: AppWidgetManager) =
+      manager.getAppWidgetIds(ComponentName(context, ScheduleWidget::class.java))
+
+    /** Everything except the lessons, which ScheduleWidgetService draws. */
+    @Suppress("DEPRECATION")
+    fun views(context: Context, id: Int): RemoteViews {
+      val store = Store(context)
+      val date = shownDate(store, id)
+      val day = store.plan.days.firstOrNull { it.date == date }
+      val skipped = store.skipDate == date
+      val views = RemoteViews(context.packageName, R.layout.widget_schedule)
+      views.setTextViewText(R.id.schedule_day, Dates.label(date) + if (skipped) " (not coming)" else "")
+      views.setOnClickPendingIntent(R.id.schedule_previous, move(context, id, -1))
+      views.setOnClickPendingIntent(R.id.schedule_next, move(context, id, 1))
+      views.setOnClickPendingIntent(R.id.schedule_day, move(context, id, 0))
+      views.setTextViewText(
+        R.id.schedule_empty, if (day?.known == true) "No lessons" else "Open the app to see this day"
+      )
+      views.setRemoteAdapter(
+        R.id.schedule_list,
+        Intent(context, ScheduleWidgetService::class.java)
+          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+          .setData(Uri.parse("widget://schedule/$id")) // Android tells adapters apart by this
+      )
+      views.setEmptyView(R.id.schedule_list, R.id.schedule_empty)
+      views.setPendingIntentTemplate(R.id.schedule_list, open(context, mutable = true))
+      views.setOnClickPendingIntent(R.id.schedule_empty, open(context, mutable = false))
+      return views
+    }
+
+    private fun move(context: Context, id: Int, by: Int): PendingIntent = PendingIntent.getBroadcast(
+      context, id * 3 + by + 1,
+      Intent(context, ScheduleWidget::class.java).setAction(ACTION_MOVE)
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(EXTRA_BY, by),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Mutable, because each lesson fills in its own link. */
+    private fun open(context: Context, mutable: Boolean): PendingIntent {
+      val intent = Intent(Intent.ACTION_VIEW).setComponent(Scheduler.openApp(context).component)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      val flag = when {
+        !mutable -> PendingIntent.FLAG_IMMUTABLE
+        Build.VERSION.SDK_INT >= 31 -> PendingIntent.FLAG_MUTABLE
+        else -> 0
+      }
+      return PendingIntent.getActivity(context, if (mutable) 1 else 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or flag)
+    }
+
+    fun background(kind: String?): Int = when (kind) {
+      "homework" -> R.drawable.lesson_homework
+      "note" -> R.drawable.lesson_note
+      else -> R.drawable.lesson_plain
+    }
+  }
+}
+
+class ScheduleWidgetService : RemoteViewsService() {
+  override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+    DayFactory(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
+}
+
+/** The list has a single, tall row with the whole day, which is what makes the day scroll. */
+class DayFactory(private val context: Context, private val id: Int) : RemoteViewsService.RemoteViewsFactory {
+  private var day: PlanDay? = null
+  private var skipped = false
+
+  override fun onDataSetChanged() {
+    val store = Store(context)
+    val date = ScheduleWidget.shownDate(store, id)
+    day = store.plan.days.firstOrNull { it.date == date }?.takeIf { it.lessons.isNotEmpty() }
+    skipped = store.skipDate == date
+  }
+
+  override fun getCount() = if (day == null) 0 else 1
+
+  override fun getViewAt(position: Int): RemoteViews {
+    val row = RemoteViews(context.packageName, R.layout.widget_day)
+    val lessons = day?.lessons ?: return row
+    row.removeAllViews(R.id.day_hours)
+    row.removeAllViews(R.id.day_lessons)
+
+    // Whole hours around the lessons.
+    val dayStart = Dates.startOf(day!!.date)
+    val firstHour = hourOf(lessons.minOf { it.start })
+    val lastHour = hourOf(lessons.maxOf { it.end } - 1) + 1
+    for (hour in firstHour until lastHour) {
+      val line = RemoteViews(context.packageName, R.layout.widget_hour)
+      line.setTextViewText(R.id.hour_text, "%02d:00".format(hour))
+      row.addView(R.id.day_hours, line)
+    }
+
+    val top = at(dayStart, firstHour)
+    var y = 0
+    for (cluster in lessons.groupBy { it.cluster }.toSortedMap().values) {
+      val start = cluster.minOf { it.start }
+      row.addView(R.id.day_lessons, gap(px(start - top) - y))
+      val lanes = RemoteViews(context.packageName, R.layout.widget_cluster)
+      lanes.removeAllViews(R.id.cluster)
+      for (lane in 0 until cluster.first().lanes) {
+        val column = RemoteViews(context.packageName, R.layout.widget_lane)
+        column.removeAllViews(R.id.lane)
+        var laneY = px(start - top)
+        for (lesson in cluster.filter { it.lane == lane }) {
+          column.addView(R.id.lane, gap(px(lesson.start - top) - laneY))
+          column.addView(R.id.lane, block(lesson))
+          laneY = px(lesson.end - top)
+        }
+        lanes.addView(R.id.cluster, column)
+      }
+      row.addView(R.id.day_lessons, lanes)
+      y = px(cluster.maxOf { it.end } - top)
+    }
+    return row
+  }
+
+  private fun block(lesson: PlanLesson): RemoteViews {
+    val off = lesson.ignored || skipped
+    val minutes = (lesson.end - lesson.start) / 60_000
+    val block = RemoteViews(
+      context.packageName, if (off) R.layout.widget_lesson_off else R.layout.widget_lesson
+    )
+    if (off) block.setInt(R.id.lesson_title, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
+    else block.setInt(R.id.lesson, "setBackgroundResource", ScheduleWidget.background(lesson.kind))
+    block.setInt(R.id.lesson, "setMinimumHeight", px(lesson.end - lesson.start))
+    block.setTextViewText(R.id.lesson_time, lesson.time)
+    block.setTextViewText(R.id.lesson_title, lesson.title)
+    block.setTextViewText(R.id.lesson_teachers, lesson.teachers)
+    block.setTextViewText(R.id.lesson_rooms, lesson.rooms)
+    block.setViewVisibility(R.id.lesson_time, if (minutes < 30) View.GONE else View.VISIBLE)
+    block.setViewVisibility(R.id.lesson_bottom, if (minutes < 45) View.GONE else View.VISIBLE)
+    block.setOnClickFillInIntent(
+      R.id.lesson, Intent().setData(Uri.parse("studiealarm://lesson?key=${Uri.encode(lesson.key)}"))
+    )
+    return block
+  }
+
+  private fun gap(height: Int) = RemoteViews(context.packageName, R.layout.widget_gap)
+    .apply { setInt(R.id.gap, "setMinimumHeight", height.coerceAtLeast(0)) }
+
+  private fun px(duration: Long): Int =
+    (duration / 3_600_000.0 * context.resources.getDimension(R.dimen.widget_hour)).toInt()
+
+  private fun hourOf(time: Long) = Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.HOUR_OF_DAY)
+
+  private fun at(dayStart: Long, hour: Int) = Calendar.getInstance().apply {
+    timeInMillis = dayStart
+    set(Calendar.HOUR_OF_DAY, hour)
+  }.timeInMillis
+
+  override fun getLoadingView(): RemoteViews? = null
+  override fun getViewTypeCount() = 1
+  override fun getItemId(position: Int) = position.toLong()
+  override fun hasStableIds() = true
+  override fun onCreate() = Unit
+  override fun onDestroy() = Unit
+}

@@ -6,7 +6,8 @@
   "description": "Reads your Studie+ schedule",
   "scripts": {
     "start": "tsx server/cli.ts",
-    "login": "tsx server/run-login.ts"
+    "login": "tsx server/run-login.ts",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "express": "^5.3.0",

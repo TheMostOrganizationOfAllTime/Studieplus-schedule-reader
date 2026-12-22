@@ -2,20 +2,21 @@
 
 import { File, Paths } from "expo-file-system";
 import { getWeek, setTokenRefresher } from "../../../../lib/apiCore";
-import { addDays, dateKey, mondayOf } from "../../../../lib/times";
+import { addDays, dateKey, mondayOf, startOfDayOf } from "../../../../lib/times";
 import {
   dayFromJSON,
   type Config as LibConfig,
   type Day,
 } from "../../../../lib/types";
+import { fetchClassSchedule } from "../api/server";
+import { getConfig, updateConfig } from "../config/store";
 import type { Config } from "../types";
-import { DEFAULT_INSTNR, login, loginFailureMessage } from "./unilogin";
+import { login, loginFailureMessage } from "./unilogin";
 
-export interface UpdateResult {
-  files: string[];
-  utoken: string;
-  strongName: string;
-  permutation: string;
+export interface StoredWeek {
+  updatedAt: Date;
+  /** Days that are missing here are unknown. A day without lessons is there with an empty list. */
+  days: Day[];
 }
 
 /** "schedule_2026-11-09.json": one file per week, named after that week's Monday. */
@@ -25,12 +26,17 @@ export const weekFileName = (monday: Date) =>
 const weekFile = (monday: Date) =>
   new File(Paths.document, weekFileName(monday));
 
+/** Whose schedule a file holds, so another user's schedule is never shown after switching. */
+const ownerOf = (c: Config) =>
+  c.useLogin ? `login:${c.instnr}:${c.username.trim().toLowerCase()}` : "server";
+
 function saveWeek(monday: Date, days: Day[]): void {
   const file = weekFile(monday);
   if (!file.exists) file.create();
   file.write(
     JSON.stringify({
       monday: dateKey(monday),
+      owner: ownerOf(getConfig()),
       updatedAt: new Date().toISOString(),
       days,
     }),
@@ -38,13 +44,12 @@ function saveWeek(monday: Date, days: Day[]): void {
 }
 
 /** Reads a stored week back. Null if that week has never been saved. */
-export async function loadWeek(
-  monday: Date,
-): Promise<{ updatedAt: Date; days: Day[] } | null> {
+export async function loadWeek(monday: Date): Promise<StoredWeek | null> {
   try {
     const file = weekFile(monday);
     if (!file.exists) return null;
     const data = JSON.parse(await file.text());
+    if (data.owner !== ownerOf(getConfig())) return null;
     return {
       updatedAt: new Date(data.updatedAt),
       days: data.days.map(dayFromJSON),
@@ -54,17 +59,58 @@ export async function loadWeek(
   }
 }
 
-/** Updates the current and next week. Throws an Error with a readable message on failure. */
-export function updateSchedule(config: Config): Promise<UpdateResult> {
-  return config.useLogin ? updateWithUnilogin(config) : updateManually(config);
+/** The two weeks that alarms, notifications and the start day are based on. */
+export function currentMondays(now = new Date()): [Date, Date] {
+  const monday = mondayOf(now);
+  return [monday, addDays(monday, 7)];
 }
 
-async function updateWithUnilogin(config: Config): Promise<UpdateResult> {
+// Only one update at a time: two logins at once would cancel each other.
+let queue: Promise<unknown> = Promise.resolve();
+function exclusive<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work, work);
+  queue = run.catch(() => {});
+  return run;
+}
+
+/**
+ * Updates the current and next week. Throws an Error with a readable message on failure.
+ * `precise` is for right before the alarm: the class server then double-checks its own schedule first.
+ */
+export function updateSchedule(precise = false): Promise<void> {
+  return exclusive(() => {
+    const mondays = currentMondays();
+    return getConfig().useLogin
+      ? updateWithUnilogin(mondays)
+      : updateFromServer(mondays, precise);
+  });
+}
+
+/** Updates any single week. Only possible with a personal login. */
+export function updateWeek(monday: Date): Promise<void> {
+  return exclusive(() => updateWithUnilogin([monday]));
+}
+
+// ───────────────────────── personal login ─────────────────────────
+
+/** Thrown when the saved username or password no longer works. */
+export class LoginRejectedError extends Error {}
+
+const RELOGIN_COOLDOWN_MS = 10 * 60_000;
+let lastForcedLogin = 0;
+
+/** Errors that a new login can fix: Studie+ got a new version, or it sent us to the login page. */
+const newLoginMayHelp = (e: unknown) =>
+  e instanceof Error && /HTTP 500|\/\/EX|redirected the request/.test(e.message);
+
+/** Runs `work` with the saved session and logs in again, at most once, if the session is no longer accepted. */
+async function withSession<T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> {
+  const config = getConfig();
   if (!config.utoken) throw new Error("Not logged in");
 
-  // The config lib/api.ts expects. getWeek only needs instnr and utoken.
+  // The config lib/apiCore.ts expects. getWeek doesn't use the id ranges.
   const cfg: LibConfig = {
-    instnr: DEFAULT_INSTNR,
+    instnr: config.instnr,
     utoken: config.utoken,
     permutation: config.permutation,
     strongName: config.strongName,
@@ -74,34 +120,80 @@ async function updateWithUnilogin(config: Config): Promise<UpdateResult> {
     maxTeacherId: 0,
   };
 
-  setTokenRefresher(async () => {
-    const result = await login(config.username, config.password);
-    if (!result.ok) throw new Error(loginFailureMessage[result.reason]);
-    if (result.params) {
-      cfg.strongName = result.params.strongName;
-      cfg.permutation = result.params.permutation;
+  let renewed = false;
+  const renew = async () => {
+    if (renewed) throw new Error("Studie+ did not accept the new login");
+    renewed = true;
+    const result = await login(config.username, config.password, config.instnr);
+    if (!result.ok) {
+      const message = loginFailureMessage[result.reason];
+      if (result.reason === "invalid-username" || result.reason === "invalid-password") {
+        // Trying a wrong password again and again could lock the account.
+        updateConfig({ utoken: null });
+        throw new LoginRejectedError(message);
+      }
+      throw new Error(message);
     }
+    cfg.utoken = result.token;
+    if (result.params) Object.assign(cfg, result.params);
+    updateConfig({ utoken: result.token, ...(result.params ?? {}) });
     return result.token;
-  });
-
-  const thisMonday = mondayOf(new Date());
-  const mondays = [thisMonday, addDays(thisMonday, 7)];
-
-  // Fetch everything first, so a failure doesn't leave one week updated and the other not.
-  const weeks: { monday: Date; days: Day[] }[] = [];
-  for (const monday of mondays) {
-    weeks.push({ monday, days: await getWeek(cfg, monday) });
-  }
-  for (const { monday, days } of weeks) saveWeek(monday, days);
-
-  return {
-    files: mondays.map(weekFileName),
-    utoken: cfg.utoken,
-    strongName: cfg.strongName,
-    permutation: cfg.permutation,
   };
+  setTokenRefresher(renew);
+
+  try {
+    return await work(cfg);
+  } catch (e) {
+    if (!newLoginMayHelp(e)) throw e;
+    if (!renewed) {
+      if (Date.now() - lastForcedLogin < RELOGIN_COOLDOWN_MS) throw e;
+      lastForcedLogin = Date.now();
+      await renew();
+    }
+    return work(cfg);
+  }
 }
 
-async function updateManually(_config: Config): Promise<UpdateResult> {
-  throw new Error("Updating without Unilogin is not yet supported");
+async function updateWithUnilogin(mondays: Date[]): Promise<void> {
+  // Fetch everything first, so a failure doesn't leave one week updated and the other not.
+  const weeks = await withSession(async (cfg) => {
+    const fetched: { monday: Date; days: Day[] }[] = [];
+    for (const monday of mondays)
+      fetched.push({ monday, days: await getWeek(cfg, monday) });
+    return fetched;
+  });
+  for (const { monday, days } of weeks) saveWeek(monday, days);
+}
+
+// ───────────────────────── class server ─────────────────────────
+
+/** The server only knows today and forward. Days before that are kept or dropped, depending on the settings. */
+async function updateFromServer(mondays: Date[], precise: boolean): Promise<void> {
+  const { url, classes, keepHistory } = getConfig();
+  const fetched = await fetchClassSchedule(url, classes, precise);
+  const byDate = new Map(fetched.map((d) => [dateKey(d.date), d]));
+  const today = startOfDayOf(new Date());
+  for (const monday of mondays) {
+    const stored = (await loadWeek(monday))?.days ?? [];
+    const days: Day[] = [];
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(monday, i);
+      if (date >= today) {
+        days.push({ date, lessons: byDate.get(dateKey(date))?.lessons ?? [] });
+      } else if (keepHistory) {
+        const old = stored.find((d) => dateKey(d.date) === dateKey(date));
+        if (old) days.push(old);
+      }
+    }
+    saveWeek(monday, days);
+  }
+  if (!keepHistory) forgetWeeksBefore(mondays[0]);
+}
+
+function forgetWeeksBefore(monday: Date): void {
+  const oldest = weekFileName(monday);
+  for (const entry of Paths.document.list()) {
+    if (entry instanceof File && /^schedule_.*\.json$/.test(entry.name) && entry.name < oldest)
+      entry.delete();
+  }
 }

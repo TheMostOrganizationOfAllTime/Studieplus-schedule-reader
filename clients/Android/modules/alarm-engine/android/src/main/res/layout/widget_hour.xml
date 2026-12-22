@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="@dimen/widget_hour"
+  android:orientation="horizontal">
+
+  <TextView
+    android:id="@+id/hour_text"
+    android:layout_width="42dp"
+    android:layout_height="match_parent"
+    android:background="#ECF2F7"
+    android:gravity="end|top"
+    android:paddingEnd="4dp"
+    android:textColor="#5B6B7A"
+    android:textSize="12dp" />
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="1dp"
+    android:background="#A0C8E2" />
+</LinearLayout>

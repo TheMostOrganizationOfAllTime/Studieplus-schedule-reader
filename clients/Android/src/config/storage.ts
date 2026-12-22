@@ -6,29 +6,48 @@ import { defaultConfig } from "./defaults";
 const CONFIG_KEY = "config";
 const PASSWORD_KEY = "unilogin-password";
 
-export async function loadConfig(): Promise<Config> {
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Saved settings on top of the defaults, so settings added in an update get their default value. */
+function withDefaults<T>(defaults: T, saved: unknown): T {
+  if (!isObject(defaults) || !isObject(saved))
+    return (saved === undefined ? defaults : saved) as T;
+  const merged: Record<string, unknown> = { ...defaults, ...saved };
+  for (const key of Object.keys(defaults))
+    merged[key] = withDefaults(defaults[key], saved[key]);
+  return merged as T;
+}
+
+async function loadPassword(): Promise<string> {
   try {
-    const raw = await AsyncStorage.getItem(CONFIG_KEY);
-    const saved = raw ? JSON.parse(raw) : {};
-    const password = (await SecureStore.getItemAsync(PASSWORD_KEY)) ?? "";
-    return {
-      ...defaultConfig,
-      ...saved,
-      ignored: { ...defaultConfig.ignored, ...saved.ignored },
-      scheduleUpdate: {
-        ...defaultConfig.scheduleUpdate,
-        ...saved.scheduleUpdate,
-      },
-      password,
-    };
+    return (await SecureStore.getItemAsync(PASSWORD_KEY)) ?? "";
   } catch {
-    return defaultConfig;
+    return ""; // the other settings are still good
   }
 }
+
+export async function loadConfig(): Promise<Config> {
+  const raw = await AsyncStorage.getItem(CONFIG_KEY);
+  let saved: unknown;
+  try {
+    saved = raw ? JSON.parse(raw) : {};
+  } catch {
+    saved = {};
+  }
+  return {
+    ...withDefaults(defaultConfig, saved),
+    password: await loadPassword(),
+  };
+}
+
+let savedPassword: string | null = null;
 
 export async function saveConfig(config: Config): Promise<void> {
   const { password, ...rest } = config;
   await AsyncStorage.setItem(CONFIG_KEY, JSON.stringify(rest));
+  if (password === savedPassword) return;
   if (password) await SecureStore.setItemAsync(PASSWORD_KEY, password);
   else await SecureStore.deleteItemAsync(PASSWORD_KEY);
+  savedPassword = password;
 }

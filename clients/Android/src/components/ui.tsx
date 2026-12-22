@@ -1,11 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 export const colors = {
-  bg: "#f4f5f7", card: "#ffffff", text: "#111827", muted: "#6b7280",
-  accent: "#2563eb", danger: "#dc2626", border: "#e5e7eb",
+  bg: "#f4f5f7", card: "#ffffff", text: "#111827", muted: "#5b6b7a",
+  accent: "#2c6a93", danger: "#dc2626", border: "#e5e7eb", warning: "#b4530a",
+  // From Studie+ itself
+  selected: "#6fb3e0", gridLine: "#a0c8e2", gutter: "#ecf2f7", gutterLine: "#bcd4e5",
+  now: "#e5484d", outline: "#f59942",
 };
+
+/** What the lesson colors mean in Studie+, on white at the 75% opacity it uses. */
+export const lessonColors = { homework: "#aad9ff", note: "#b3dab3", plain: "#fff3d4" };
 
 export const ui = StyleSheet.create({
   input: {
@@ -32,7 +38,7 @@ export function Section(props: {
   );
 }
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
+export type IconName = ComponentProps<typeof Ionicons>["name"];
 
 export function IconButton(props: { name: IconName; onPress: () => void; color?: string }) {
   return (
@@ -50,6 +56,82 @@ export function Button(props: { title: string; onPress: () => void; disabled?: b
       style={[styles.button, props.disabled && { opacity: 0.5 }]}
     >
       <Text style={styles.buttonText}>{props.title}</Text>
+    </Pressable>
+  );
+}
+
+/** A line with a label on the left and a control on the right. */
+export function Row(props: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <View style={[ui.row, { minHeight: 44 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={ui.label}>{props.label}</Text>
+        {props.hint && <Text style={styles.hint}>{props.hint}</Text>}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+export function Toggle(props: {
+  label: string; hint?: string; value: boolean; onChange: (v: boolean) => void;
+}) {
+  return (
+    <Row label={props.label} hint={props.hint}>
+      <Switch
+        value={props.value}
+        onValueChange={props.onChange}
+        accessibilityLabel={props.label}
+        trackColor={{ true: colors.selected, false: "#cbd5df" }}
+        thumbColor={props.value ? colors.accent : "#f4f5f7"}
+      />
+    </Row>
+  );
+}
+
+/** A number with buttons to change it. */
+export function Stepper(props: {
+  label: string; hint?: string; value: number; onChange: (v: number) => void;
+  unit: string; step?: number; min?: number; max?: number;
+}) {
+  const { value, step = 5, min = 0, max = 600 } = props;
+  const to = (v: number) => props.onChange(Math.min(max, Math.max(min, v)));
+  const button = (name: IconName, next: number, off: boolean, label: string) => (
+    <Pressable
+      onPress={() => to(next)}
+      disabled={off}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`${props.label}: ${label}`}
+      style={{ opacity: off ? 0.3 : 1 }}
+    >
+      <Ionicons name={name} size={32} color={colors.accent} />
+    </Pressable>
+  );
+  return (
+    <Row label={props.label} hint={props.hint}>
+      {button("remove-circle-outline", value - step, value <= min, "less")}
+      <Text style={styles.stepperValue}>{value} {props.unit}</Text>
+      {button("add-circle-outline", value + step, value >= max, "more")}
+    </Row>
+  );
+}
+
+/** Opens another page. */
+export function LinkRow(props: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      android_ripple={{ color: colors.border }}
+      style={styles.linkRow}
+    >
+      <Ionicons name={props.icon} size={24} color={colors.accent} />
+      <View style={{ flex: 1 }}>
+        <Text style={ui.label}>{props.label}</Text>
+        {props.hint && <Text style={styles.hint} numberOfLines={1}>{props.hint}</Text>}
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }
@@ -83,6 +165,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 18, fontWeight: "600", color: colors.text, marginBottom: 4 },
   description: { color: colors.muted, marginBottom: 12 },
+  hint: { fontSize: 13, color: colors.muted, marginTop: 1 },
+  stepperValue: { fontSize: 16, color: colors.text, minWidth: 64, textAlign: "center" },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 8 },
   iconButton: { padding: 4 },
   segmented: {
     flexDirection: "row", borderWidth: 1, borderColor: colors.border,

@@ -1,0 +1,88 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@color/alarm_background"
+  android:fitsSystemWindows="true"
+  android:gravity="center_horizontal"
+  android:orientation="vertical"
+  android:padding="28dp">
+
+  <Space
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <TextView
+    android:id="@+id/alarm_date"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textColor="#B9D3E6"
+    android:textSize="20sp" />
+
+  <TextClock
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-light"
+    android:format12Hour="HH:mm"
+    android:format24Hour="HH:mm"
+    android:textColor="#FFFFFF"
+    android:textSize="88sp" />
+
+  <LinearLayout
+    android:id="@+id/alarm_lesson"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="24dp"
+    android:background="@drawable/lesson_plain"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="First lesson"
+      android:textColor="#444444"
+      android:textSize="14sp" />
+
+    <TextView
+      android:id="@+id/alarm_lesson_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textColor="#222222"
+      android:textSize="22sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/alarm_lesson_text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textColor="#333333"
+      android:textSize="18sp" />
+  </LinearLayout>
+
+  <Space
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="2" />
+
+  <Button
+    android:id="@+id/alarm_snooze"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:layout_marginBottom="16dp"
+    android:background="@drawable/alarm_button_snooze"
+    android:textAllCaps="false"
+    android:textColor="#FFFFFF"
+    android:textSize="20sp" />
+
+  <Button
+    android:id="@+id/alarm_stop"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:background="@drawable/alarm_button_stop"
+    android:text="Stop"
+    android:textAllCaps="false"
+    android:textColor="#14293A"
+    android:textSize="20sp"
+    android:textStyle="bold" />
+</LinearLayout>
