@@ -76,7 +76,12 @@ class ScheduleWidget : AppWidgetProvider() {
       val day = store.plan.days.firstOrNull { it.date == date }
       val skipped = store.skipDate == date
       val views = RemoteViews(context.packageName, R.layout.widget_schedule)
-      views.setTextViewText(R.id.schedule_day, Dates.label(date) + if (skipped) " (not coming)" else "")
+      views.setTextViewText(R.id.schedule_day, Dates.label(date))
+      views.setContentDescription(R.id.schedule_day, Dates.label(date) + if (skipped) ", not coming" else "")
+      views.setInt(
+        R.id.schedule_header, "setBackgroundResource",
+        if (skipped) R.drawable.widget_header_off else R.drawable.widget_header
+      )
       views.setOnClickPendingIntent(R.id.schedule_previous, move(context, id, -1))
       views.setOnClickPendingIntent(R.id.schedule_next, move(context, id, 1))
       views.setOnClickPendingIntent(R.id.schedule_day, move(context, id, 0))
@@ -90,8 +95,8 @@ class ScheduleWidget : AppWidgetProvider() {
           .setData(Uri.parse("widget://schedule/$id")) // Android tells adapters apart by this
       )
       views.setEmptyView(R.id.schedule_list, R.id.schedule_empty)
-      views.setPendingIntentTemplate(R.id.schedule_list, open(context, mutable = true))
-      views.setOnClickPendingIntent(R.id.schedule_empty, open(context, mutable = false))
+      views.setPendingIntentTemplate(R.id.schedule_list, open(context, template = true))
+      views.setOnClickPendingIntent(R.id.schedule_empty, open(context))
       return views
     }
 
@@ -102,16 +107,21 @@ class ScheduleWidget : AppWidgetProvider() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    /** Mutable, because each lesson fills in its own link. */
-    private fun open(context: Context, mutable: Boolean): PendingIntent {
-      val intent = Intent(Intent.ACTION_VIEW).setComponent(Scheduler.openApp(context).component)
+    /** What opens in the app: a lesson, or just the schedule. */
+    fun link(key: String?): Uri? = key?.let { Uri.parse("studiealarm://lesson?key=${Uri.encode(it)}") }
+
+    /** `template`: the lessons in the list fill in their own link, which newer versions only allow if it is mutable. */
+    fun open(context: Context, key: String? = null, template: Boolean = false): PendingIntent {
+      val intent = Intent(Intent.ACTION_VIEW, link(key)).setComponent(Scheduler.openApp(context).component)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       val flag = when {
-        !mutable -> PendingIntent.FLAG_IMMUTABLE
+        !template -> PendingIntent.FLAG_IMMUTABLE
         Build.VERSION.SDK_INT >= 31 -> PendingIntent.FLAG_MUTABLE
         else -> 0
       }
-      return PendingIntent.getActivity(context, if (mutable) 1 else 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or flag)
+      return PendingIntent.getActivity(
+        context, if (template) 1 else 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or flag
+      )
     }
 
     fun background(kind: String?): Int = when (kind) {
@@ -144,6 +154,7 @@ class DayFactory(private val context: Context, private val id: Int) : RemoteView
   override fun getViewAt(position: Int): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_day)
     val lessons = day?.lessons ?: return row
+    row.setOnClickFillInIntent(R.id.day, Intent()) // between the lessons
     row.removeAllViews(R.id.day_hours)
     row.removeAllViews(R.id.day_lessons)
 
@@ -196,9 +207,9 @@ class DayFactory(private val context: Context, private val id: Int) : RemoteView
     block.setTextViewText(R.id.lesson_rooms, lesson.rooms)
     block.setViewVisibility(R.id.lesson_time, if (minutes < 30) View.GONE else View.VISIBLE)
     block.setViewVisibility(R.id.lesson_bottom, if (minutes < 45) View.GONE else View.VISIBLE)
-    block.setOnClickFillInIntent(
-      R.id.lesson, Intent().setData(Uri.parse("studiealarm://lesson?key=${Uri.encode(lesson.key)}"))
-    )
+    // Inside a list Android accepts only one of these. Which one depends on its version.
+    block.setOnClickPendingIntent(R.id.lesson, ScheduleWidget.open(context, lesson.key))
+    block.setOnClickFillInIntent(R.id.lesson, Intent().setData(ScheduleWidget.link(lesson.key)))
     return block
   }
 

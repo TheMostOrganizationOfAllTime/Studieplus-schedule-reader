@@ -39,7 +39,11 @@ class AlarmService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
-      ACTION_STOP -> stop()
+      ACTION_STOP -> {
+        Store(this).snoozeUntil = 0
+        Scheduler.reschedule(this)
+        stop()
+      }
       ACTION_SNOOZE -> snooze()
       else -> ring()
     }
@@ -48,6 +52,7 @@ class AlarmService : Service() {
 
   private fun ring() {
     settings = Store(this).plan.alarm
+    Notifications.hideSnoozed(this)
     ServiceCompat.startForeground(
       this, Notifications.RING_ID, notification(this, settings),
       if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0
@@ -76,10 +81,12 @@ class AlarmService : Service() {
     Store(this).snoozeUntil = Clock.now() + minutes * 60_000L
     Scheduler.reschedule(this)
     stop()
+    Notifications.showSnoozed(this, Store(this).snoozeUntil)
   }
 
   private fun stop() {
     ringing = false
+    Notifications.hideSnoozed(this)
     handler.removeCallbacksAndMessages(null)
     player?.release()
     player = null

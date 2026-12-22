@@ -1,16 +1,24 @@
 package expo.modules.alarmengine
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentSender
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.ListView
 import android.widget.RemoteViews
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -160,6 +168,22 @@ class EngineTest {
     assertEquals(AlarmService::class.java.name, startedService()?.component?.className)
   }
 
+  @Test
+  fun `a snoozed alarm can be turned off`() {
+    setNow(time(9, 7))
+    val service = Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1).get()
+    val shown = {
+      shadowOf(app.getSystemService(NotificationManager::class.java))
+        .getNotification(Notifications.SNOOZE_ID)?.extras?.getString("android.title")
+    }
+    service.onStartCommand(AlarmService.snoozeIntent(app), 0, 2)
+    assertEquals("Snoozed until 07:09", shown())
+    service.onStartCommand(AlarmService.stopIntent(app), 0, 3)
+    assertEquals(null, shown())
+    assertEquals(0, store.snoozeUntil)
+    assertTrue(nextClock() != time(9, 7, 9))
+  }
+
   // ───────────────────────── what it looks like ─────────────────────────
 
   private fun draw(name: String, view: View, width: Int, height: Int) {
@@ -174,7 +198,7 @@ class EngineTest {
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     view.draw(Canvas(bitmap))
     val dir = File("build/widget-pictures").apply { mkdirs() }
-    File(dir, "$name-${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
+    File(dir, "$name-${Build.VERSION.SDK_INT}.png").outputStream().use {
       bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
     }
   }
@@ -201,6 +225,35 @@ class EngineTest {
     // Children alternate between a gap and a cluster. The last lesson starts 4 h 15 min after 08:00.
     assertEquals(hour * 4.25f, blocks.getChildAt(5).top.toFloat(), 4f)
     assertEquals(hour, blocks.getChildAt(5).height.toFloat(), 4f)
+
+    // Android marks a row of a list like this, and then refuses some ways to handle a tap.
+    val row = factory.getViewAt(0)
+    if (Build.VERSION.SDK_INT < 29)
+      RemoteViews::class.java.getDeclaredMethod("setIsWidgetCollectionChild", Boolean::class.java)
+        .apply { isAccessible = true }.invoke(row, true)
+    else RemoteViews::class.java.getMethod("addFlags", Int::class.java).invoke(row, 2)
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val list = ListView(activity)
+    list.tag = ScheduleWidget.open(app, template = true) // what setPendingIntentTemplate does
+    // Robolectric doesn't merge the link a lesson fills in with the template, so catch it here.
+    var filledIn: Intent? = null
+    val context = object : ContextWrapper(activity) {
+      override fun startIntentSender(
+        sender: IntentSender, fill: Intent?, mask: Int, values: Int, extra: Int, options: Bundle?
+      ) {
+        filledIn = fill
+        super.startIntentSender(sender, fill, mask, values, extra, options)
+      }
+    }
+    list.adapter = object : ArrayAdapter<String>(activity, 0, listOf("day")) {
+      override fun getView(position: Int, convertView: View?, parent: ViewGroup) = row.apply(context, parent)
+    }
+    activity.setContentView(list)
+    shadowOf(Looper.getMainLooper()).idle()
+    list.findViewById<View>(R.id.lesson).performClick()
+    val opened = shadowOf(app).nextStartedActivity
+    assertNotNull(opened)
+    assertEquals("2026-12-09T08:15|Biologi B", (filledIn?.data ?: opened.data)?.getQueryParameter("key"))
 
     draw("schedule", inflate(ScheduleWidget.views(app, 1)), 300, 300)
     Scheduler.setSkipping(app, true)

@@ -12,8 +12,10 @@ import androidx.core.app.NotificationManagerCompat
 object Notifications {
   const val RING_ID = 1
   const val CHECK_ID = 2
+  const val SNOOZE_ID = 3
   const val RING_CHANNEL = "alarm"
   const val CHECK_CHANNEL = "checks"
+  const val SNOOZE_CHANNEL = "snoozed"
 
   private val names = mapOf(
     "homework" to "Homework for the next day",
@@ -46,6 +48,26 @@ object Notifications {
       .build()
     NotificationManagerCompat.from(context).notify(kind, 0, notification)
   }
+
+  /** Says when a snoozed alarm rings again, with a button for those who got up in the meantime. */
+  @SuppressLint("MissingPermission")
+  fun showSnoozed(context: Context, until: Long) {
+    createChannel(context, SNOOZE_CHANNEL, "Snoozed alarm", NotificationManager.IMPORTANCE_LOW)
+    val turnOff = PendingIntent.getService(
+      context, 1, AlarmService.stopIntent(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val notification = NotificationCompat.Builder(context, SNOOZE_CHANNEL)
+      .setSmallIcon(R.drawable.engine_alarm)
+      .setContentTitle("Snoozed until ${Dates.hhmm(until)}")
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setOngoing(true)
+      .setSilent(true)
+      .addAction(0, "Turn off", turnOff)
+      .build()
+    NotificationManagerCompat.from(context).notify(SNOOZE_ID, notification)
+  }
+
+  fun hideSnoozed(context: Context) = NotificationManagerCompat.from(context).cancel(SNOOZE_ID)
 
   fun createChannel(context: Context, id: String, name: String, importance: Int, withSound: Boolean = true) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
