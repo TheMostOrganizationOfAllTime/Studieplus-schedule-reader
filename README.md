@@ -53,6 +53,8 @@ In the app, open the settings and press one of the lines under **Home screen wid
 
 - The alarm rings with the phone's own alarm volume, also when the phone is on silent. You can give it its own volume under **Advanced**.
 - The alarm works without internet. It then follows the last schedule that was fetched.
+- If a lesson you skipped is moved to another time, it counts again, so you aren't left sleeping because of an old choice. Skip it again if you still aren't going.
+- If you snooze but get up anyway, press **Turn off** on the notification to stop it from ringing again.
 - If you change your Unilogin password, the app notifies you that you have to log in again.
 
 ### Building the app yourself
