@@ -28,7 +28,7 @@ class SkipWidget : AppWidgetProvider() {
 
     fun views(context: Context): RemoteViews {
       val store = Store(context)
-      val now = System.currentTimeMillis()
+      val now = Clock.now()
       val skipped = store.skipDate
       val next = Scheduler.nextWake(store, store.plan, now)
       val views = RemoteViews(context.packageName, R.layout.widget_skip)
@@ -36,7 +36,7 @@ class SkipWidget : AppWidgetProvider() {
         views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_on)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm_off)
         views.setTextViewText(R.id.skip_title, "Not coming ${day(skipped, now)}")
-        views.setTextViewText(R.id.skip_text, "No alarm. Tap to undo")
+        views.setTextViewText(R.id.skip_text, "Tap to undo")
       } else {
         views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_off)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm)

@@ -8,7 +8,7 @@ import android.content.Intent
 class EngineReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val store = Store(context)
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
     val time = intent.getLongExtra(Scheduler.EXTRA_TIME, now)
 
     when (intent.action) {

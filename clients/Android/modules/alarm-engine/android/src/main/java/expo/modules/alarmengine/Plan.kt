@@ -150,6 +150,11 @@ class Store(context: Context) {
   }
 }
 
+object Clock {
+  /** Replaced in the tests. */
+  internal var now: () -> Long = System::currentTimeMillis
+}
+
 object Dates {
   private fun format() = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
 

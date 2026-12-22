@@ -1,7 +1,6 @@
 package expo.modules.alarmengine
 
 import android.app.Activity
-import android.app.KeyguardManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -17,7 +16,7 @@ class AlarmActivity : Activity() {
     setContentView(R.layout.alarm_screen)
 
     val plan = Store(this).plan
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
     val wake = plan.wakes.firstOrNull { it.date == Dates.key(now) }
     findViewById<TextView>(R.id.alarm_date).text = Dates.label(Dates.key(now))
     val lesson = findViewById<View>(R.id.alarm_lesson)
@@ -56,7 +55,6 @@ class AlarmActivity : Activity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
       setShowWhenLocked(true)
       setTurnScreenOn(true)
-      (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).requestDismissKeyguard(this, null)
     } else {
       window.addFlags(
         WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON

@@ -42,7 +42,7 @@ jobs:
 
       - name: Test the native part
         working-directory: clients/Android/android
-        run: ./gradlew :alarm-engine:testReleaseUnitTest --no-daemon
+        run: ./gradlew :alarm-engine:testDebugUnitTest --no-daemon
 
       - name: Build the APK
         working-directory: clients/Android/android

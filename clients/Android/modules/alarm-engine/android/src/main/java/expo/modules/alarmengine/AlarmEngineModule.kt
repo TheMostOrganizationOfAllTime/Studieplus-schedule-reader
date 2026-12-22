@@ -42,7 +42,7 @@ class AlarmEngineModule : Module() {
       val store = Store(context)
       mapOf(
         "skipDate" to store.skipDate,
-        "nextWake" to Scheduler.nextWake(store, store.plan, System.currentTimeMillis())?.let {
+        "nextWake" to Scheduler.nextWake(store, store.plan, Clock.now())?.let {
           mapOf("date" to it.date, "at" to it.at.toDouble(), "day" to it.day, "title" to it.title, "text" to it.text)
         }
       )
@@ -123,7 +123,7 @@ class AlarmEngineModule : Module() {
 
   private fun setPlan(json: String, background: Boolean) {
     val store = Store(context)
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
     val before = store.plan.wakes
     store.savePlan(json)
     // A check just found an earlier lesson, so the alarm should already have rung. Only in the background:

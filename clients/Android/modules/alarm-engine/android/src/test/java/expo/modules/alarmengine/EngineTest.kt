@@ -1,0 +1,243 @@
+package expo.modules.alarmengine
+
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Calendar
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28, 34, 35], qualifiers = "w400dp-h800dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EngineTest {
+  private val app: Application = RuntimeEnvironment.getApplication()
+  private val store = Store(app)
+
+  private fun time(day: Int, hour: Int, minute: Int = 0): Long = Calendar.getInstance().apply {
+    clear()
+    set(2026, Calendar.DECEMBER, day, hour, minute)
+  }.timeInMillis
+
+  private fun setNow(at: Long) {
+    Clock.now = { at }
+  }
+
+  private fun wake(day: Int, at: Long, start: Long) =
+    """{"date":"2026-12-${"%02d".format(day)}","at":$at,"lessonStart":$start,"day":"Day $day","title":"Biologi B","text":"08:15 · D2221"}"""
+
+  private fun lesson(start: Long, end: Long, title: String, kind: String, ignored: String = "null", place: String = "\"cluster\":0,\"lane\":0,\"lanes\":1") =
+    """{"key":"2026-12-09T08:15|$title","start":$start,"end":$end,"time":"${Dates.hhmm(start)}-${Dates.hhmm(end)}","title":"$title",
+      "teachers":"abc","rooms":"D2221","kind":"$kind","ignored":$ignored,$place}"""
+
+  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}") =
+    """{"wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,
+      "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false}}}"""
+
+  private val twoDays get() = wake(9, time(9, 7), time(9, 8, 15)) + "," + wake(10, time(10, 7), time(10, 8, 15))
+
+  private fun load(json: String) {
+    store.savePlan(json)
+    Scheduler.stateChanged(app)
+  }
+
+  private fun nextClock() = (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime
+
+  private fun fire(action: String, at: Long = Clock.now(), reason: String? = null) =
+    EngineReceiver().onReceive(app, Intent(action).putExtra("time", at).putExtra("reason", reason))
+
+  private fun startedService(): Intent? = shadowOf(app).nextStartedService
+
+  private fun notification(tag: String) =
+    shadowOf(app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).getNotification(tag, 0)
+
+  @Before
+  fun evening() {
+    setNow(time(8, 20))
+    load(plan(twoDays))
+  }
+
+  @Test
+  fun `rings once per day and says what is first`() {
+    assertEquals(time(9, 7), nextClock())
+    setNow(time(9, 7))
+    fire(Scheduler.WAKE)
+    assertEquals(AlarmService::class.java.name, startedService()?.component?.className)
+    assertNotNull(notification("morning"))
+    assertEquals(time(10, 7), nextClock())
+    fire(Scheduler.WAKE)
+    assertNull(startedService())
+  }
+
+  @Test
+  fun `not coming turns off one day and turns itself back on`() {
+    Scheduler.setSkipping(app, true)
+    assertEquals("2026-12-09", store.skipDate)
+    assertNull(nextClock())
+    setNow(time(9, 7))
+    fire(Scheduler.SKIP_OVER)
+    assertNull(store.skipDate)
+    assertNull(startedService())
+    assertEquals(time(10, 7), nextClock())
+    // The first lesson of the skipped day turns out to be later: still no alarm that day.
+    load(plan(wake(9, time(9, 9), time(9, 10)) + "," + wake(10, time(10, 7), time(10, 8, 15))))
+    assertEquals(time(10, 7), nextClock())
+  }
+
+  @Test
+  fun `not coming can be undone`() {
+    Scheduler.setSkipping(app, true)
+    Scheduler.setSkipping(app, false)
+    assertEquals(time(9, 7), nextClock())
+  }
+
+  @Test
+  fun `rings after a restart if the phone was off at the time`() {
+    setNow(time(9, 7, 20))
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertEquals(AlarmService::class.java.name, startedService()?.component?.className)
+  }
+
+  @Test
+  fun `stays quiet after a restart once the lesson has begun`() {
+    setNow(time(9, 8, 20))
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertNull(startedService())
+    assertEquals(time(10, 7), nextClock())
+  }
+
+  @Test
+  fun `homework is shown and a disabled kind is not`() {
+    val at = time(8, 21)
+    load(plan(homework = """{"at":$at,"title":"Homework for tomorrow","text":"Biologi B: kap. 1"}"""))
+    setNow(at)
+    fire(Scheduler.HOMEWORK, at)
+    assertNotNull(notification("homework"))
+    Notifications.show(app, store.plan, "problems", "x", "y")
+    assertNull(notification("problems"))
+  }
+
+  @Test
+  fun `checks start the background service`() {
+    fire(Scheduler.CHECK, reason = "wake")
+    assertEquals(ScheduleCheckService::class.java.name, startedService()?.component?.className)
+  }
+
+  @Test
+  fun `the alarm service rings, snoozes and stops`() {
+    setNow(time(9, 7))
+    val service = Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1)
+    assertTrue(AlarmService.ringing)
+    service.get().onStartCommand(AlarmService.snoozeIntent(app), 0, 2)
+    assertFalse(AlarmService.ringing)
+    assertEquals(time(9, 7, 9), nextClock())
+    setNow(time(9, 7, 9))
+    fire(Scheduler.SNOOZE_OVER)
+    assertEquals(0, store.snoozeUntil)
+    assertEquals(AlarmService::class.java.name, startedService()?.component?.className)
+  }
+
+  // ───────────────────────── what it looks like ─────────────────────────
+
+  private fun draw(name: String, view: View, width: Int, height: Int) {
+    val d = app.resources.displayMetrics.density
+    val w = (width * d).toInt()
+    val h = (height * d).toInt()
+    view.measure(
+      View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+      View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+    )
+    view.layout(0, 0, w, h)
+    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    view.draw(Canvas(bitmap))
+    val dir = File("build/widget-pictures").apply { mkdirs() }
+    File(dir, "$name-${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+    }
+  }
+
+  private fun inflate(views: RemoteViews): View = views.apply(app, FrameLayout(app))
+
+  @Test
+  fun `the schedule widget draws a day to scale`() {
+    val lessons = listOf(
+      lesson(time(9, 8, 15), time(9, 9, 15), "Biologi B", "homework"),
+      lesson(time(9, 9, 35), time(9, 10, 35), "Dansk A", "note", place = "\"cluster\":1,\"lane\":0,\"lanes\":2"),
+      lesson(time(9, 10), time(9, 11, 15), "Møde", "plain", place = "\"cluster\":1,\"lane\":1,\"lanes\":2"),
+      lesson(time(9, 12, 15), time(9, 13, 15), "Informatik B", "plain", ignored = "\"skip\"", place = "\"cluster\":2,\"lane\":0,\"lanes\":1")
+    ).joinToString(",")
+    load(plan(twoDays, days = """{"date":"2026-12-09","label":"Wed 9 Dec","known":true,"lessons":[$lessons]}"""))
+    assertEquals("2026-12-09", ScheduleWidget.shownDate(store, 1))
+
+    val factory = DayFactory(app, 1).apply { onDataSetChanged() }
+    assertEquals(1, factory.count)
+    val day = inflate(factory.getViewAt(0))
+    draw("day", day, 300, 64 * 6)
+    val hour = app.resources.getDimension(R.dimen.widget_hour)
+    val blocks = day.findViewById<ViewGroup>(R.id.day_lessons)
+    // Children alternate between a gap and a cluster. The last lesson starts 4 h 15 min after 08:00.
+    assertEquals(hour * 4.25f, blocks.getChildAt(5).top.toFloat(), 4f)
+    assertEquals(hour, blocks.getChildAt(5).height.toFloat(), 4f)
+
+    draw("schedule", inflate(ScheduleWidget.views(app, 1)), 300, 300)
+    Scheduler.setSkipping(app, true)
+    factory.onDataSetChanged()
+    draw("day-not-coming", inflate(factory.getViewAt(0)), 300, 64 * 6)
+  }
+
+  @Test
+  fun `the arrows move the schedule widget and the date brings it back`() {
+    fun move(by: Int) = ScheduleWidget().onReceive(
+      app, Intent("expo.modules.alarmengine.MOVE_DAY").putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 1).putExtra("by", by)
+    )
+    move(1)
+    move(1)
+    assertEquals("2026-12-10", ScheduleWidget.shownDate(store, 1))
+    move(0)
+    assertEquals("2026-12-08", ScheduleWidget.shownDate(store, 1))
+  }
+
+  @Test
+  fun `the not coming widget shows its state and toggles`() {
+    val title = { inflate(SkipWidget.views(app)).findViewById<TextView>(R.id.skip_title).text.toString() }
+    assertEquals("Coming tomorrow", title())
+    draw("skip-off", inflate(SkipWidget.views(app)), 170, 60)
+    SkipWidget().onReceive(app, Intent("expo.modules.alarmengine.TOGGLE_SKIP"))
+    assertEquals("Not coming tomorrow", title())
+    draw("skip-on", inflate(SkipWidget.views(app)), 170, 60)
+  }
+
+  @Test
+  fun `the alarm screen shows the first lesson`() {
+    setNow(time(9, 7))
+    Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1)
+    val activity = Robolectric.buildActivity(AlarmActivity::class.java).setup().get()
+    assertEquals("Biologi B", activity.findViewById<TextView>(R.id.alarm_lesson_title).text.toString())
+    draw("alarm", activity.findViewById<ViewGroup>(android.R.id.content), 400, 800)
+    activity.findViewById<View>(R.id.alarm_stop).performClick()
+    assertTrue(generateSequence { startedService() }.any { it.action == "stop" })
+  }
+}

@@ -49,7 +49,7 @@ class ScheduleWidget : AppWidgetProvider() {
     private const val EXTRA_BY = "by"
 
     fun shownDate(store: Store, id: Int): String =
-      store.widgetDate(id) ?: WidgetDays.defaultDate(store.plan, System.currentTimeMillis())
+      store.widgetDate(id) ?: WidgetDays.defaultDate(store.plan, Clock.now())
 
     fun update(context: Context) {
       val manager = AppWidgetManager.getInstance(context)

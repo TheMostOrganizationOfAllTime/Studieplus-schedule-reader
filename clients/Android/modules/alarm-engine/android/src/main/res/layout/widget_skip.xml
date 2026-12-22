@@ -5,7 +5,10 @@
   android:background="@drawable/widget_skip_off"
   android:gravity="center_vertical"
   android:orientation="horizontal"
-  android:padding="10dp">
+  android:paddingStart="10dp"
+  android:paddingEnd="10dp"
+  android:paddingTop="4dp"
+  android:paddingBottom="4dp">
 
   <ImageView
     android:id="@+id/skip_icon"
@@ -29,7 +32,7 @@
       android:maxLines="2"
       android:text="Coming tomorrow"
       android:textColor="#FFFFFF"
-      android:textSize="14sp"
+      android:textSize="13sp"
       android:textStyle="bold" />
 
     <TextView

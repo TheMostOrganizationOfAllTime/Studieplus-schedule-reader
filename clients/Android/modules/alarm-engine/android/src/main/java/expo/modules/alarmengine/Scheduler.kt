@@ -22,7 +22,7 @@ object Scheduler {
   fun reschedule(context: Context) {
     val store = Store(context)
     val plan = store.plan
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
 
     endOldSkip(store, plan, now)
 
@@ -63,7 +63,7 @@ object Scheduler {
   /** Turns "not coming" on or off for the next day with an alarm, or tomorrow if there is none. */
   fun setSkipping(context: Context, skip: Boolean) {
     val store = Store(context)
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
     store.skipDate = when {
       !skip -> null
       else -> nextWake(store, store.plan, now)?.date ?: Dates.plusDays(Dates.key(now), 1)

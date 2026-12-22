@@ -66,14 +66,14 @@ class AlarmService : Service() {
 
   /** Nobody answered: try again after a snooze, as long as the first lesson hasn't begun. */
   private fun unanswered() {
-    val now = System.currentTimeMillis()
+    val now = Clock.now()
     val lessonStart = Store(this).plan.wakes.firstOrNull { it.date == Dates.key(now) }?.lessonStart ?: 0
     if (settings.snoozeMinutes > 0 && now + settings.snoozeMinutes * 60_000L < lessonStart) snooze() else stop()
   }
 
   private fun snooze() {
     val minutes = Store(this).plan.alarm.snoozeMinutes.coerceAtLeast(1)
-    Store(this).snoozeUntil = System.currentTimeMillis() + minutes * 60_000L
+    Store(this).snoozeUntil = Clock.now() + minutes * 60_000L
     Scheduler.reschedule(this)
     stop()
   }
@@ -213,7 +213,7 @@ class AlarmService : Service() {
         context, 0,
         Intent(context, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags
       )
-      val today = Dates.key(System.currentTimeMillis())
+      val today = Dates.key(Clock.now())
       val wake = Store(context).plan.wakes.firstOrNull { it.date == today }
       return NotificationCompat.Builder(context, Notifications.RING_CHANNEL)
         .setSmallIcon(R.drawable.engine_alarm)
