@@ -104,7 +104,7 @@ class EngineTest {
   fun `not coming turns off one day and turns itself back on`() {
     Scheduler.setSkipping(app, true)
     assertEquals("2026-12-09", store.skipDate)
-    assertNull(nextClock())
+    assertEquals(time(10, 7), nextClock())
     setNow(time(9, 7))
     fire(Scheduler.SKIP_OVER)
     assertNull(store.skipDate)

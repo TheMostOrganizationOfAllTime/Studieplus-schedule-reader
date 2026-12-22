@@ -26,7 +26,7 @@ object Scheduler {
 
     endOldSkip(store, plan, now)
 
-    val wake = nextWake(store, plan, now)?.takeIf { it.date != store.skipDate }
+    val wake = plan.wakes.firstOrNull { it.at > now && it.date != store.handledDate && it.date != store.skipDate }
     setClock(context, WAKE, wake?.at)
 
     setClock(context, SNOOZE_OVER, store.snoozeUntil.takeIf { it > now })
