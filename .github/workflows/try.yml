@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
@@ -18,9 +18,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: cd clients/Android/modules/alarm-engine/ios/Core && swift test 2>&1 | tail -40
-        continue-on-error: true
+      - id: app
+        uses: actions/cache@v4
+        with:
+          path: ~/trial/StudieAlarm.app
+          key: trial-${{ matrix.os }}-${{ hashFiles('clients/Android/src/**', 'clients/Android/modules/**', 'clients/Android/targets/**', 'clients/Android/*.*', 'lib/**') }}
       - name: Let a link start a background check, for this trial only
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: clients/Android/modules/alarm-engine/ios/Module
         run: |
           cat >> BackgroundChecks.swift <<'EOF'
@@ -36,29 +40,34 @@ jobs:
               if url.host == "lesson" {|' AlarmEngineDelegate.swift
           grep -n tryOut *.swift
       - name: Prepare
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: clients/Android
         run: |
-          sudo systemsetup -settimezone America/New_York > /dev/null 2>&1 || true
-          xcrun simctl boot "iPhone 17" & 
-          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null &
           npm ci > /dev/null
           npx expo prebuild --platform ios | tail -20
-          wait
       - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: clients/Android/ios
         run: |
           set -o pipefail
           xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
             -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build ONLY_ACTIVE_ARCH=YES \
             | tee build.log | grep -E "error:|\*\* BUILD" || { tail -60 build.log; exit 1; }
+          mkdir -p ~/trial && cp -R build/Build/Products/Release-iphonesimulator/StudieAlarm.app ~/trial/
+      - name: Start the simulator
+        run: |
+          sudo systemsetup -settimezone America/New_York > /dev/null 2>&1 || true
+          curl -fsSL https://get.maestro.mobile.dev 2> /dev/null | bash > /dev/null 2>&1
+          xcrun simctl boot "iPhone 17"
+          xcrun simctl bootstatus "iPhone 17" | tail -1
+          sleep 120 # a new simulator is busy for a while
       - name: Try
         timeout-minutes: 60
         working-directory: clients/Android/e2e
         run: |
-          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
           node server.mjs > server.log & 
-          xcrun simctl bootstatus "iPhone 17"
-          xcrun simctl install booted ../ios/build/Build/Products/Release-iphonesimulator/StudieAlarm.app
+          xcrun simctl install booted ~/trial/StudieAlarm.app
           xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "AlarmEngine" OR (process == "StudieAlarm" AND eventMessage CONTAINS "javascript")' > app.log 2>&1 &
           bash try.sh || true
           cat server.log; grep -v "^Filtering" app.log | cut -c1-300 | tail -80
