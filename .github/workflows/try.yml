@@ -7,13 +7,19 @@ env:
   TZ: Europe/Copenhagen
 jobs:
   try:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: cd clients/Android/modules/alarm-engine/ios/Core && swift test 2>&1 | tail -40
+        continue-on-error: true
       - name: Prepare
         working-directory: clients/Android
         run: |
