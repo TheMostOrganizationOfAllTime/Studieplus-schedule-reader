@@ -12,7 +12,7 @@ jobs:
       matrix:
         os: [macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,21 @@ jobs:
           node-version: 22
       - run: cd clients/Android/modules/alarm-engine/ios/Core && swift test 2>&1 | tail -40
         continue-on-error: true
+      - name: Let a link start a background check, for this trial only
+        working-directory: clients/Android/modules/alarm-engine/ios/Module
+        run: |
+          cat >> BackgroundChecks.swift <<'EOF'
+          extension BackgroundChecks {
+            @MainActor private static var tried: UIView?
+            @MainActor static func tryOut() {
+              tried = check(short: false)
+              NSLog("AlarmEngine: trying a check, view: %@", "\(String(describing: tried))")
+            }
+          }
+          EOF
+          sed -i '' 's|if url.host == "lesson" {|if url.host == "check" { MainActor.assumeIsolated { BackgroundChecks.tryOut() } }\
+              if url.host == "lesson" {|' AlarmEngineDelegate.swift
+          grep -n tryOut *.swift
       - name: Prepare
         working-directory: clients/Android
         run: |
@@ -43,7 +58,7 @@ jobs:
           node server.mjs > server.log & 
           xcrun simctl bootstatus "iPhone 17"
           xcrun simctl install booted ../ios/build/Build/Products/Release-iphonesimulator/StudieAlarm.app
-          xcrun simctl spawn booted log stream --level debug --predicate 'eventMessage CONTAINS "AlarmEngine" OR process == "AlarmWidgets"' > app.log 2>&1 &
+          xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "AlarmEngine" OR (process == "StudieAlarm" AND eventMessage CONTAINS "javascript")' > app.log 2>&1 &
           bash try.sh || true
           cat server.log; grep -v "^Filtering" app.log | cut -c1-300 | tail -60
           for f in $(find . ~/.maestro/tests -name "*.png" -newer server.mjs | sort); do

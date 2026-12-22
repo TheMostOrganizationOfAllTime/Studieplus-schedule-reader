@@ -1,0 +1,8 @@
+# Snoozes the alarm that rings, and goes to the home screen.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- tapOn: "Snooze"
+- waitForAnimationToEnd
+- takeScreenshot: 18-tapped
+- pressKey: Home
+- waitForAnimationToEnd

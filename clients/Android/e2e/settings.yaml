@@ -1,0 +1,29 @@
+# The settings, and the alarm that "Try the alarm" rings.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- launchApp: { stopApp: true }
+- waitForAnimationToEnd
+- takeScreenshot: 10-opened
+- longPressOn: "Biologi B.*"
+- waitForAnimationToEnd
+- takeScreenshot: 11-held
+- tapOn: { text: "(Just this.*|This lesson.*|Skip|Skip it|Only this.*)", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 12-skipped
+- longPressOn: "Biologi B.*"
+- tapOn: { text: "Don.t skip it", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 13-undone
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- repeat: { times: 8, commands: [{ tapOn: "Snooze: less" }] }
+- takeScreenshot: 14-settings
+- scrollUntilVisible: { element: "Sound", direction: DOWN, centerElement: true }
+- tapOn: "Sound"
+- waitForAnimationToEnd
+- takeScreenshot: 15-sound
+- tapOn: "Cancel"
+- scrollUntilVisible: { element: "Try the alarm", direction: DOWN, centerElement: true }
+- tapOn: "Try the alarm"
+- extendedWaitUntil: { visible: "Snooze", timeout: 20000, optional: true }
+- takeScreenshot: 16-test-alarm

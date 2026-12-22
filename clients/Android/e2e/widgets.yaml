@@ -1,0 +1,24 @@
+# Puts both widgets on the home screen.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- pressKey: Home
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: 20-home
+- longPressOn: { point: "50%,70%" }
+- waitForAnimationToEnd
+- takeScreenshot: 21-edit
+- tapOn: "Edit"
+- tapOn: "Add Widget"
+- waitForAnimationToEnd
+- takeScreenshot: 22-gallery
+- tapOn: "Search Widgets"
+- inputText: "Studie"
+- waitForAnimationToEnd
+- takeScreenshot: 23-search
+- tapOn: { text: "Studie.*Alarm.*", index: 0 }
+- waitForAnimationToEnd
+- takeScreenshot: 24-first
+- tapOn: ".*Add Widget"
+- waitForAnimationToEnd
+- takeScreenshot: 25-added

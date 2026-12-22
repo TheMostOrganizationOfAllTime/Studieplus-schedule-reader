@@ -60,8 +60,10 @@ public enum Engine {
       state.settle(Dates.now())
       return state
     }
+    // Setting an alarm would make iOS ask for permission, which is for the user to start. That sets them too.
+    guard AlarmManager.shared.authorizationState == .authorized,
+      let known = try? AlarmManager.shared.alarms else { return }
     // Alarms that are ringing or snoozed are left alone, whatever the plan says now.
-    guard let known = try? AlarmManager.shared.alarms else { return }
     let waiting = Set(known.filter { $0.state == .scheduled }.map(\.id))
     var keep: Set<UUID> = [testId]
     var scheduled: [String: ScheduledAlarm] = [:]
