@@ -169,11 +169,13 @@ export function decodeLessons(text: string): Lesson[] {
   );
 
   // --- notes and homework, keyed by event id. One record, in file order:
-  //     notePlain, noteHtml, hwPlain, hwHtml, flag, x, y, z, <SkemaNote2>, eventId, <Integer>
+  //     notePlain, noteHtml, hwPlain, hwHtml, flag, id, class, teacher, <optional Integer>, <SkemaNote2>,
+  //     eventId, <Integer>
+  // The optional Integer is 0 if empty, "value,<Integer>" if not, or negative if it was sent before.
   const notes = new Map<number, { note: string; homework: string }>();
   if (noteClass !== null && int !== null) {
     const noteRe = new RegExp(
-      String.raw`(?<![\d-])(\d+),(\d+),(\d+),(\d+),[01],\d+,\d+,\d+,${noteClass},(\d+),${int}(?!\d)`,
+      String.raw`(?<![\d-])(\d+),(\d+),(\d+),(\d+),[01],-?\d+,\d+,-?\d+,(?:(?:-?\d+,${int}|0|-\d+),)?${noteClass},(\d+),${int}(?!\d)`,
       "g",
     );
     const best = (plain: string, html: string) =>
