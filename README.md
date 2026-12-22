@@ -4,7 +4,7 @@ An alarm clock that reads your schedule from Studie+ and sets itself, so you nev
 
 The repository has two parts:
 
-- **The Android app** (`clients/Android`) shows your schedule, wakes you in time for your first lesson and tells you about homework. With your own Unilogin it needs nothing else.
+- **The app** (`clients/Android`, also for iPhone) shows your schedule, wakes you in time for your first lesson and tells you about homework. With your own Unilogin it needs nothing else.
 - **The class server** (`server`) is for people who don't want to type their Unilogin into an app. One person hosts it, and everyone else only tells the app which classes they are in.
 
 ## What the app does
@@ -27,7 +27,20 @@ The repository has two parts:
 
 You should **never _EVER_** type your password into a program that asks for it unless you trust it and understand what it does with it. This app only sends it to Unilogin's own pages, over https. You can check that yourself in [`unilogin.ts`](clients/Android/src/lib/unilogin.ts).
 
-## Installing the app
+### Android or iPhone?
+
+Both run the same app, with the same screens and the same settings. A few things differ because Apple decides them:
+
+|                     | Android                    | iPhone                                                            |
+| ------------------- | -------------------------- | ----------------------------------------------------------------- |
+| Needs               | Android 7                  | iOS 26                                                            |
+| Check before the alarm | At the exact time       | When iOS allows it, usually in the hours before. It can be left out |
+| The alarm           | Own screen, fades in, own volume, vibration and time limit can be set | Apple's own alarm screen. Rings at the ringtone volume until you react. You choose the sound and the snooze time |
+| Schedule widget     | Scrolls                    | Fits the whole day, because widgets can't scroll                  |
+| Adding widgets      | From the app's settings    | From the home screen                                              |
+| Installing          | Once                       | Has to be renewed every 7 days, see below                         |
+
+## Installing on Android
 
 You need a phone with Android 7 or newer.
 
@@ -42,22 +55,47 @@ You need a phone with Android 7 or newer.
 
 Some phones (Xiaomi, Huawei, OnePlus, Oppo and Samsung among others) stop apps in the background on their own. Search for your phone on [dontkillmyapp.com](https://dontkillmyapp.com) if the alarm or the widgets stop updating.
 
+## Installing on iPhone
+
+You need an iPhone with iOS 26 or newer, a computer (Windows, Mac or Linux) and an Apple ID.
+
+Apple only lets apps from the App Store be installed directly. Everything else has to be signed with someone's own Apple ID, and with a free one the signature lasts **7 days**. After that the app doesn't open until it is renewed, so **keep another alarm on** until you know that the renewing works. [SideStore](https://sidestore.io) does it on the phone itself:
+
+1. On the iPhone, install **LocalDevVPN** from the App Store, open it and press **Connect**. SideStore needs it to talk to the phone it is on.
+2. On the computer, install [iloader](https://github.com/nab138/iloader). It is a third party program that asks for your Apple ID. If you'd rather not use your own, make a new one for this. On Windows you also need iTunes from Apple's website, and on Linux `usbmuxd`.
+3. Connect the iPhone with a cable, press **Trust** on it, log in to iloader with the Apple ID, and install **SideStore**.
+4. On the iPhone, open **Settings > General > VPN & Device Management** and trust the Apple ID. Then turn on **Settings > Privacy & Security > Developer Mode** and let the phone restart.
+5. Open SideStore and log in with the same Apple ID.
+6. Download `studieplus-alarm.ipa` from the [releases page](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases) on the iPhone. In SideStore, open **My Apps**, press **+** and choose the file. If it asks about app extensions, **keep** them. They are the widgets.
+7. Open **Studie+ Alarm** and follow steps 3 to 6 [for Android](#installing-on-android). The box called **Make sure the alarm works** asks for alarms and notifications.
+
+SideStore renews the app in the background when it can. Open it now and then, with LocalDevVPN connected, and press **Refresh All** if there are few days left.
+
+With a paid Apple Developer account the signature lasts a year, and the app can be shared through TestFlight.
+
+## Using the app
+
 ### Adding the widgets
 
-In the app, open the settings and press one of the lines under **Home screen widgets**. You can also hold an empty spot on the home screen, choose **Widgets** and find **Studie+ Alarm**.
+On Android, open the settings in the app and press one of the lines under **Home screen widgets**. You can also hold an empty spot on the home screen, choose **Widgets** and find **Studie+ Alarm**.
 
-- **Schedule**: scroll up and down in the day, use the arrows to change day, press the date to get back, and tap a lesson to open it in the app.
+On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget**, and search for **Studie+ Alarm**.
+
+- **Schedule**: scroll up and down in the day (Android), use the arrows to change day, press the date to get back, and tap a lesson to open it in the app.
 - **Not coming tomorrow**: blue means you're coming and shows when the alarm rings. Orange means the alarm is off. Tap to switch.
 
 ### Good to know
 
-- The alarm rings with the phone's own alarm volume, also when the phone is on silent. You can give it its own volume under **Advanced**.
+- The alarm also rings when the phone is on silent. On Android it uses the phone's alarm volume, or its own if you set one under **Advanced**. On iPhone it uses the ringtone volume.
 - The alarm works without internet. It then follows the last schedule that was fetched.
 - If a lesson you skipped is moved to another time, it counts again, so you aren't left sleeping because of an old choice. Skip it again if you still aren't going.
-- If you snooze but get up anyway, press **Turn off** on the notification to stop it from ringing again.
+- If you snooze but get up anyway, press **Turn off** on the notification (Android) or the countdown on the lock screen (iPhone) to stop it from ringing again.
+- On iPhone, don't swipe the app away in the app switcher. iOS then stops checking for changes until you open it again. Alarms that are already set still ring.
 - If you change your Unilogin password, the app notifies you that you have to log in again.
 
-### Building the app yourself
+## Building the app yourself
+
+### Android
 
 You need [Node.js](https://nodejs.org) 22, JDK 17 and [Android Studio](https://developer.android.com/studio) (for the Android SDK).
 
@@ -70,9 +108,25 @@ npx expo run:android --variant release
 
 The last command builds the app and installs it on the phone that is connected with USB debugging turned on. The APK ends up in `android/app/build/outputs/apk/release`. Expo Go can't run the app, because the alarm and the widgets are native code.
 
-While developing, use `npx expo run:android` instead, which reloads when you change something.
+### iPhone
 
-To publish a release, push a tag. GitHub then builds the APK and attaches it:
+You need a Mac with Xcode 26 and [CocoaPods](https://cocoapods.org).
+
+```
+npm install
+npx expo prebuild --platform ios
+open ios/StudieAlarm.xcworkspace
+```
+
+In Xcode, choose your own team under **Signing & Capabilities** for both `StudieAlarm` and `AlarmWidgets`. Xcode may ask you to change the bundle identifiers and the app group to something of your own. Then press **Run** with your iPhone connected.
+
+Without a Mac, let GitHub build it: every run of the **iOS app** workflow has an IPA attached.
+
+### Developing and releasing
+
+While developing, use `npx expo run:android` or `npx expo run:ios` instead, which reloads when you change something.
+
+To publish a release, push a tag. GitHub then builds the APK and the IPA and attaches them:
 
 ```
 git tag v1.0.0
@@ -132,6 +186,7 @@ The server listens on port 3000. It has no login of its own, and `/api/student` 
 
 - `lib` is shared by the server and the app. `apiCore.ts` and `decoder.ts` fetch and read a schedule, and `wake.ts` decides which lessons count, when to wake you and what to notify you about.
 - `clients/Android/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
-- `clients/Android/modules/alarm-engine` is the native part. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
+- `clients/Android/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
+- `clients/Android/targets/AlarmWidgets` has the iPhone widgets.
 
-Run the tests with `npm test`.
+Run the tests with `npm test`. The native parts have their own, which GitHub runs for every pull request.
