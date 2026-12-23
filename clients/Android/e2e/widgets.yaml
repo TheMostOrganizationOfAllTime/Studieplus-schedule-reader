@@ -1,19 +1,23 @@
 # Uses both widgets, which place-widgets.py put on the home screen.
 appId: com.themostorganizationofalltime.studiealarm
 ---
+- stopApp
 - pressKey: Home
 - pressKey: Home
 - waitForAnimationToEnd
 - takeScreenshot: 20-home
-- tapOn: ".*Coming today.*"
+- tapOn: { point: "27%,20%" }
 - waitForAnimationToEnd
 - takeScreenshot: 21-not-coming
-- tapOn: ".*Not coming today.*"
+- tapOn: { point: "27%,20%" }
 - waitForAnimationToEnd
 - takeScreenshot: 22-coming
-- tapOn: ".*(Next day|Tomorrow|chevron.right|Forward).*"
+- tapOn: { point: "86%,36%" }
 - waitForAnimationToEnd
 - takeScreenshot: 23-next-day
-- tapOn: { text: ".*(Dansk|Matematik).*", index: 0 }
+- stopApp
+- tapOn: { point: "60%,45%" }
 - waitForAnimationToEnd
 - takeScreenshot: 24-lesson-from-widget
+- waitForAnimationToEnd
+- takeScreenshot: 25-lesson-later

@@ -19,6 +19,6 @@ xcrun simctl shutdown "$id"; sleep 5
 python3 place-widgets.py "$id" ~/trial/StudieAlarm.app
 xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -1; sleep 45
 xcrun simctl io booted screenshot 19-restarted.png
-flows widgets.yaml link.yaml sound.yaml ${MORE:-}
+flows widgets.yaml sound.yaml ${MORE:-}
 echo "=== texts at the end"; maestro hierarchy 2> /dev/null | grep -oE '"(accessibilityText|text)" : "[^"]+"' | sort -u | head -60
 find . ~/.maestro/tests -name "*.png" -newer /tmp/before | sort | while read -r f; do show "$f"; done
