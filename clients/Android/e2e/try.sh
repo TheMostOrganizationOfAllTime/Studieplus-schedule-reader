@@ -18,7 +18,9 @@ id=$(xcrun simctl list devices booted -j | grep -m1 -o '"udid" : "[^"]*"' | cut 
 xcrun simctl shutdown "$id"; sleep 5
 python3 place-widgets.py "$id" ~/trial/StudieAlarm.app
 xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -1; sleep 45
+xcrun simctl spawn "$id" log stream --level debug --predicate '(eventMessage CONTAINS "ToggleSkip" OR eventMessage CONTAINS "AlarmEngine:" OR (eventMessage CONTAINS "studiealarm" AND process IN {"linkd", "chronod", "runningboardd"} AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "launch")))' > /tmp/intents.log 2>&1 &
 xcrun simctl io booted screenshot 19-restarted.png
-flows widgets.yaml sound.yaml ${MORE:-}
+flows widgets.yaml
+echo "=== intents"; cut -c1-420 /tmp/intents.log | grep -v "Cache\|Resource" | head -150; plutil -p ~/trial/StudieAlarm.app/Metadata.appintents/extract.actionsdata | head -c 1500; ls ~/trial/StudieAlarm.app/Metadata.appintents
 echo "=== texts at the end"; maestro hierarchy 2> /dev/null | grep -oE '"(accessibilityText|text)" : "[^"]+"' | sort -u | head -60
 find . ~/.maestro/tests -name "*.png" -newer /tmp/before | sort | while read -r f; do show "$f"; done

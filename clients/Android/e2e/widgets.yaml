@@ -7,17 +7,19 @@ appId: com.themostorganizationofalltime.studiealarm
 - waitForAnimationToEnd
 - takeScreenshot: 20-home
 - tapOn: { point: "27%,20%" }
+- extendedWaitUntil: { visible: ".*Not coming today.*", timeout: 25000, optional: true }
+- takeScreenshot: 21-not-coming-closed
+- launchApp: { stopApp: false }
 - waitForAnimationToEnd
-- takeScreenshot: 21-not-coming
+- takeScreenshot: 22-app-after
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: 23-home-after
 - tapOn: { point: "27%,20%" }
 - waitForAnimationToEnd
-- takeScreenshot: 22-coming
-- tapOn: { point: "86%,36%" }
+- extendedWaitUntil: { visible: "zzz", timeout: 10000, optional: true }
+- takeScreenshot: 24-tapped-open
+- tapOn: { point: "27%,20%" }
 - waitForAnimationToEnd
-- takeScreenshot: 23-next-day
-- stopApp
-- tapOn: { point: "60%,45%" }
-- waitForAnimationToEnd
-- takeScreenshot: 24-lesson-from-widget
-- waitForAnimationToEnd
-- takeScreenshot: 25-lesson-later
+- extendedWaitUntil: { visible: "zzz", timeout: 10000, optional: true }
+- takeScreenshot: 25-tapped-again
