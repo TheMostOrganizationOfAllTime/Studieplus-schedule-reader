@@ -1,6 +1,20 @@
 {
-  "platforms": ["android"],
+  "platforms": [
+    "android",
+    "apple"
+  ],
   "android": {
-    "modules": ["expo.modules.alarmengine.AlarmEngineModule"]
+    "modules": [
+      "expo.modules.alarmengine.AlarmEngineModule"
+    ]
+  },
+  "apple": {
+    "podspecPath": "ios/Module/AlarmEngine.podspec",
+    "modules": [
+      "AlarmEngineModule"
+    ],
+    "appDelegateSubscribers": [
+      "AlarmEngineDelegate"
+    ]
   }
 }

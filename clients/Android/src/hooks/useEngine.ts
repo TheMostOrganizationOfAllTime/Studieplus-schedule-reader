@@ -21,14 +21,18 @@ export function useEngineState(): EngineState {
 
 const READY: Readiness = { exactAlarms: true, fullScreen: true, background: true, notifications: true };
 
-/** What Android still has to allow before the alarm can be relied on. */
+/** What the phone still has to allow before the alarm can be relied on. */
 export function useReadiness(): { readiness: Readiness; askNotifications: () => Promise<void> } {
   const [readiness, setReadiness] = useState<Readiness>(() => AlarmEngine?.getReadiness() ?? READY);
   const read = useCallback(() => setReadiness(AlarmEngine?.getReadiness() ?? READY), []);
   useEffect(() => {
-    // The user comes back from Android's settings.
+    // The user comes back from the phone's settings. iOS answers a moment later, with an event.
+    const change = AlarmEngine?.addListener("onStateChange", read);
     const active = AppState.addEventListener("change", (s) => s === "active" && read());
-    return () => active.remove();
+    return () => {
+      change?.remove();
+      active.remove();
+    };
   }, [read]);
 
   const askNotifications = useCallback(async () => {

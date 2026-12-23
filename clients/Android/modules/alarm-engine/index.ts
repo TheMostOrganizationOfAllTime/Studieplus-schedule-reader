@@ -62,8 +62,14 @@ interface AlarmEngineModule {
   pickSound(current: string | null): Promise<{ uri: string; title: string } | null>;
   getReadiness(): Readiness;
   openSettings(page: SettingsPage): void;
+  /** False if the user has to do it. Always the case on iOS. */
   addWidget(widget: "schedule" | "skip"): boolean;
   notifyProblem(title: string, text: string): void;
+  /** iOS only: ends the background check that <ScheduleCheck/> was started for. */
+  finishCheck?(): void;
+  /** iOS only: the lesson that was just tapped in the widget, once. */
+  takeLink?(): string | null;
+  /** Android only, like closeHiddenPage. On iOS <ScheduleCheck/> has a page of its own. */
   openHiddenPage(uri: string, beforeScript: string | null, script: string | null, domains: string[]): Promise<void>;
   closeHiddenPage(): Promise<void>;
   addListener(event: "onStateChange", listener: () => void): EventSubscription;

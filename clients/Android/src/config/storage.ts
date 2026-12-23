@@ -47,7 +47,10 @@ export async function saveConfig(config: Config): Promise<void> {
   const { password, ...rest } = config;
   await AsyncStorage.setItem(CONFIG_KEY, JSON.stringify(rest));
   if (password === savedPassword) return;
-  if (password) await SecureStore.setItemAsync(PASSWORD_KEY, password);
+  if (password) {
+    // iOS: also readable while the phone is locked, for the checks at night.
+    await SecureStore.setItemAsync(PASSWORD_KEY, password, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
+  }
   else await SecureStore.deleteItemAsync(PASSWORD_KEY);
   savedPassword = password;
 }

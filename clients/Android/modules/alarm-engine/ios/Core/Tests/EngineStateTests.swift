@@ -1,0 +1,142 @@
+import XCTest
+@testable import AlarmEngineCore
+
+/// The same promises as EngineTest.kt keeps on Android.
+final class EngineStateTests: XCTestCase {
+  private let hour = 3_600_000.0
+  private let monday = "2026-12-07"
+  private let tuesday = "2026-12-08"
+
+  private func at(_ date: String, _ hours: Double) -> Double { Dates.startOf(date) + hours * hour }
+
+  private func lesson(_ date: String, _ from: Double, _ to: Double, ignored: String? = nil) -> PlanLesson {
+    PlanLesson(
+      key: "\(date)T|1", start: at(date, from), end: at(date, to), time: "", title: "Dansk A", teachers: "", rooms: "",
+      kind: "plain", ignored: ignored, lane: 0, lanes: 1
+    )
+  }
+
+  private func wake(_ date: String, _ hours: Double) -> Wake {
+    Wake(date: date, at: at(date, hours), lessonStart: at(date, hours + 1), day: "", title: "Dansk A", text: "")
+  }
+
+  private func state(_ wakes: [Wake], checks: [Check] = []) -> EngineState {
+    var s = EngineState()
+    s.plan = Plan.empty
+    s.plan.wakes = wakes
+    s.plan.checks = checks
+    s.plan.days = [monday, tuesday].map { PlanDay(date: $0, known: true, lessons: [lesson($0, 8, 9.5), lesson($0, 10, 12)]) }
+    return s
+  }
+
+  private func hand(_ s: inout EngineState, _ w: Wake) {
+    s.scheduled[w.date] = ScheduledAlarm(id: UUID(), at: w.at, signature: "")
+  }
+
+  func testReadsWhatJavaScriptSends() throws {
+    let plan = try Plan.parse(#"""
+      {"wakes":[{"date":"2026-12-07","at":1765087200000,"lessonStart":1765090800000,"day":"Mon 7 Dec","title":"Dansk A","text":"08:15"}],
+       "homework":[],"checks":[{"at":1,"reason":"routine","date":null}],
+       "days":[{"date":"2026-12-07","label":"Mon 7 Dec","known":true,"lessons":[{"key":"k","start":1,"end":2,"time":"","title":"","teachers":"","rooms":"","kind":"note","ignored":null,"cluster":0,"lane":0,"lanes":1}]}],
+       "alarm":{"sound":null,"vibrate":true,"fadeIn":30,"snooze":9,"ringFor":10,"volume":null},
+       "channels":{"homework":{"enabled":true,"silent":true,"target":"next","whenNone":false}}}
+      """#)
+    XCTAssertEqual(plan.wakes.first?.title, "Dansk A")
+    XCTAssertFalse(plan.days[0].lessons[0].isIgnored)
+    XCTAssertEqual(plan.alarm.snooze, 9)
+  }
+
+  func testSkippingLastsUntilTheAlarmWouldHaveRung() {
+    var s = state([wake(monday, 7), wake(tuesday, 7)])
+    s.setSkipping(true, now: at(monday, 6))
+    XCTAssertEqual(s.skipDate, monday)
+    XCTAssertEqual(s.wakesToRing(at(monday, 6)).map(\.date), [tuesday])
+    XCTAssertNil(s.activeSkip(at(monday, 7)))
+    XCTAssertEqual(s.nextWake(at(monday, 7))?.date, tuesday)
+    s.settle(at(monday, 7.1))
+    XCTAssertEqual(s.handledDate, monday)
+    // A later change of that day can't ring anymore.
+    s.plan.wakes[0] = wake(monday, 9)
+    XCTAssertEqual(s.wakesToRing(at(monday, 7.2)).map(\.date), [tuesday])
+  }
+
+  func testUndoingASkip() {
+    var s = state([wake(monday, 7)])
+    s.setSkipping(true, now: at(monday, 6))
+    s.setSkipping(false, now: at(monday, 6))
+    XCTAssertEqual(s.wakesToRing(at(monday, 6)).count, 1)
+  }
+
+  func testSkippingWithoutAnAlarmIsAboutTomorrow() {
+    var s = state([])
+    s.setSkipping(true, now: at(monday, 20))
+    XCTAssertEqual(s.skipDate, tuesday)
+    XCTAssertEqual(s.activeSkip(at(tuesday, 23)), tuesday)
+    XCTAssertNil(s.activeSkip(at("2026-12-09", 0)))
+  }
+
+  func testADayNeverRingsTwice() {
+    var s = state([wake(monday, 7)])
+    hand(&s, s.plan.wakes[0])
+    var later = s.plan
+    later.wakes = [wake(monday, 9)]
+    XCTAssertNil(s.replace(later, background: true, now: at(monday, 7.5)))
+    XCTAssertEqual(s.handledDate, monday)
+    XCTAssertTrue(s.wakesToRing(at(monday, 7.5)).isEmpty)
+  }
+
+  func testAnEarlierLessonFoundTooLateRingsRightAway() {
+    var s = state([wake(monday, 9)])
+    hand(&s, s.plan.wakes[0])
+    var earlier = s.plan
+    earlier.wakes = [wake(monday, 7)]
+    var awake = s
+    XCTAssertNil(awake.replace(earlier, background: false, now: at(monday, 7.5)))
+    XCTAssertEqual(s.replace(earlier, background: true, now: at(monday, 7.5))?.date, monday)
+    XCTAssertNil(s.replace(earlier, background: true, now: at(monday, 7.6)))
+  }
+
+  func testChecksAreAskedForEarlyAndNotForSkippedDays() {
+    let checks = [
+      Check(at: at(tuesday, 6), reason: "wake", date: tuesday), Check(at: at(tuesday, 16), reason: "routine", date: nil),
+    ]
+    var s = state([wake(tuesday, 7)], checks: checks)
+    XCTAssertEqual(s.nextCheck(at(monday, 20)), at(tuesday, 4))
+    XCTAssertEqual(s.nextCheck(at(tuesday, 4.5)), at(tuesday, 6))
+    XCTAssertEqual(s.checkReason(at(monday, 20)), "routine")
+    XCTAssertEqual(s.checkReason(at(tuesday, 4.5)), "wake")
+    s.setSkipping(true, now: at(monday, 20))
+    XCTAssertEqual(s.nextCheck(at(monday, 20)), at(tuesday, 16))
+  }
+
+  func testTheWidgetFollowsTheDay() {
+    var s = state([])
+    XCTAssertEqual(s.shownDate(at(monday, 11)), monday)
+    XCTAssertEqual(s.shownDate(at(monday, 12)), tuesday)
+    s.moveWidget(by: 1, now: at(monday, 11))
+    XCTAssertEqual(s.shownDate(at(monday, 11.5)), tuesday)
+    s.moveWidget(by: 1, now: at(monday, 11.5))
+    XCTAssertEqual(s.shownDate(at(monday, 11.6)), "2026-12-09")
+    XCTAssertEqual(s.shownDate(at(monday, 12)), tuesday, "back to its own day after the last lesson")
+    s.moveWidget(by: 0, now: at(monday, 11.6))
+    XCTAssertEqual(s.shownDate(at(monday, 11.6)), monday)
+  }
+
+  func testIgnoredLessonsDontDecideTheDay() {
+    var s = state([])
+    s.plan.days = [
+      PlanDay(date: monday, known: true, lessons: [lesson(monday, 8, 12, ignored: "skip")]),
+      PlanDay(date: tuesday, known: true, lessons: [lesson(tuesday, 8, 12)]),
+    ]
+    XCTAssertEqual(s.defaultDate(at(monday, 7)), tuesday)
+  }
+
+  func testMomentsAreInOrderAndStartNow() {
+    let s = state([wake(monday, 7), wake(tuesday, 7)])
+    let now = at(monday, 6)
+    let moments = s.widgetMoments(now)
+    XCTAssertEqual(moments.first, now)
+    XCTAssertEqual(moments, moments.sorted())
+    XCTAssertTrue(moments.contains(at(monday, 7)) && moments.contains(at(tuesday, 0)))
+  }
+}

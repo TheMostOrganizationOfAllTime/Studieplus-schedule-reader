@@ -1,0 +1,215 @@
+#if canImport(AlarmKit)
+import ActivityKit
+import AlarmKit
+import AppIntents
+import SwiftUI
+import UserNotifications
+import WidgetKit
+
+/// Travels with an alarm to the widget that shows it while it is snoozed.
+public struct WakeMetadata: AlarmMetadata {
+  public var title: String
+  public var text: String
+}
+
+/// Turns the stored state into system alarms and notifications. Only for the app itself: iOS ties alarms to
+/// the process that set them, so the widgets reach this through intents that run in the app.
+public enum Engine {
+  public static let stateChanged = Notification.Name("AlarmEngine.stateChanged")
+
+  private static let lock = NSLock()
+  private nonisolated(unsafe) static var work: Task<Void, Never> = Task {}
+
+  public static func setPlan(_ plan: Plan, background: Bool) {
+    let missed = Store.change { $0.replace(plan, background: background, now: Dates.now()) }
+    apply(ringNow: missed)
+  }
+
+  public static func setSkipping(_ skip: Bool?) {
+    let now = Dates.now()
+    Store.change { $0.setSkipping(skip ?? ($0.activeSkip(now) == nil), now: now) }
+    apply()
+  }
+
+  /// One at a time and in order, or two changes right after each other could both set the same alarm.
+  public static func apply(ringNow: Wake? = nil) {
+    lock.lock()
+    let previous = work
+    work = Task {
+      await previous.value
+      await setAlarms(ringNow: ringNow)
+      await setNotifications(morningNow: ringNow)
+    }
+    lock.unlock()
+    WidgetCenter.shared.reloadAllTimelines()
+    NotificationCenter.default.post(name: stateChanged, object: nil)
+  }
+
+  /// Returns when everything so far has reached iOS.
+  public static func settled() async {
+    let current = lock.withLock { work }
+    await current.value
+  }
+
+  // ───────────────────────── alarms ─────────────────────────
+
+  private static let testId = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+
+  private static func setAlarms(ringNow: Wake?) async {
+    let state = Store.change { state in
+      state.settle(Dates.now())
+      return state
+    }
+    // Setting an alarm would make iOS ask for permission, which is for the user to start. That sets them too.
+    guard AlarmManager.shared.authorizationState == .authorized,
+      let known = try? AlarmManager.shared.alarms else { return }
+    // Alarms that are ringing or snoozed are left alone, whatever the plan says now.
+    let waiting = Set(known.filter { $0.state == .scheduled }.map(\.id))
+    var keep: Set<UUID> = [testId]
+    var scheduled: [String: ScheduledAlarm] = [:]
+
+    for wake in state.wakesToRing(Dates.now()) {
+      let old = state.scheduled[wake.date].flatMap { waiting.contains($0.id) ? $0 : nil }
+      let alarm = state.plan.alarm
+      let signature = "\(wake.at)|\(wake.title)|\(wake.text)|\(alarm.sound?.uri ?? "")|\(alarm.snooze)"
+      var current = old
+      if old?.signature != signature {
+        let new = ScheduledAlarm(id: UUID(), at: wake.at, signature: signature)
+        do {
+          try await schedule(new.id, at: wake.at, title: wake.title, text: wake.text, settings: alarm)
+          current = new
+        } catch {
+          // The old alarm, if there is one, is better than none.
+          NSLog("AlarmEngine: could not set the alarm for %@: %@", wake.date, "\(error)")
+        }
+      }
+      if let current {
+        keep.insert(current.id)
+        scheduled[wake.date] = current
+      }
+    }
+    for id in waiting.subtracting(keep) { try? AlarmManager.shared.cancel(id: id) }
+    Store.change { $0.scheduled = scheduled }
+
+    if let ringNow {
+      try? await schedule(
+        UUID(), at: Dates.now() + 3000, title: ringNow.title, text: ringNow.text, settings: state.plan.alarm
+      )
+    }
+  }
+
+  public static func testAlarm() async throws {
+    let state = Store.read()
+    try? AlarmManager.shared.cancel(id: testId)
+    let next = state.nextWake(Dates.now())
+    try await schedule(
+      testId, at: Dates.now() + 3000, title: next?.title ?? "Lesson", text: next?.text ?? "This is a test",
+      settings: state.plan.alarm
+    )
+  }
+
+  private static func schedule(
+    _ id: UUID, at: Double, title: String, text: String, settings: AlarmSettings
+  ) async throws {
+    let heading = LocalizedStringResource(stringLiteral: "First lesson: \(title), \(text)")
+    let snooze = settings.snooze > 0
+      ? AlarmButton(text: "Snooze", textColor: .white, systemImageName: "zzz") : nil
+    let alert: AlarmPresentation.Alert
+    if #available(iOS 26.1, *) {
+      alert = .init(title: heading, secondaryButton: snooze, secondaryButtonBehavior: snooze == nil ? nil : .countdown)
+    } else {
+      alert = .init(
+        title: heading,
+        stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"),
+        secondaryButton: snooze, secondaryButtonBehavior: snooze == nil ? nil : .countdown
+      )
+    }
+    let presentation = snooze == nil
+      ? AlarmPresentation(alert: alert)
+      : AlarmPresentation(alert: alert, countdown: .init(title: "Snoozed"))
+    let attributes = AlarmAttributes(
+      presentation: presentation, metadata: WakeMetadata(title: title, text: text), tintColor: Palette.accent
+    )
+    let sound: AlertConfiguration.AlertSound =
+      settings.sound.flatMap { $0.uri.hasSuffix(".wav") ? .named($0.uri) : nil } ?? .default
+    _ = try await AlarmManager.shared.schedule(
+      id: id,
+      configuration: .init(
+        countdownDuration: snooze == nil ? nil : .init(preAlert: nil, postAlert: Double(settings.snooze) * 60),
+        schedule: .fixed(Dates.date(at)),
+        attributes: attributes,
+        sound: sound
+      )
+    )
+  }
+
+  /// For those who get up while the alarm is snoozed.
+  public static func turnOff(_ id: UUID) {
+    try? AlarmManager.shared.cancel(id: id)
+  }
+
+  // ───────────────────────── notifications ─────────────────────────
+
+  private static let planned = "planned-"
+
+  /// iOS shows these at their time without running the app, so all of them are handed over in advance.
+  private static func setNotifications(morningNow: Wake?) async {
+    let center = UNUserNotificationCenter.current()
+    let state = Store.read()
+    let now = Dates.now()
+    let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(planned) }
+    center.removePendingNotificationRequests(withIdentifiers: old)
+    for wake in state.wakesToRing(now) {
+      await notify("morning", id: "\(planned)morning-\(wake.date)", at: wake.at, "First lesson: \(wake.title)", wake.text)
+    }
+    if let wake = morningNow {
+      await notify("morning", id: "morning-\(wake.date)", at: nil, "First lesson: \(wake.title)", wake.text)
+    }
+    for homework in state.plan.homework where homework.at > now {
+      await notify("homework", id: "\(planned)homework-\(Int(homework.at))", at: homework.at, homework.title, homework.text)
+    }
+  }
+
+  public static func notifyProblem(_ title: String, _ text: String) async {
+    await notify("problems", id: "problems", at: nil, title, text)
+  }
+
+  private static func notify(_ kind: String, id: String, at: Double?, _ title: String, _ text: String) async {
+    guard let channel = Store.read().plan.channels[kind], channel.enabled else { return }
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = text
+    content.threadIdentifier = kind
+    content.sound = channel.silent ? nil : .default
+    content.interruptionLevel = channel.silent ? .passive : .active
+    let trigger = at.map {
+      UNTimeIntervalNotificationTrigger(timeInterval: max(1, ($0 - Dates.now()) / 1000), repeats: false)
+    }
+    do {
+      try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    } catch {
+      NSLog("AlarmEngine: could not plan a notification: %@", "\(error)")
+    }
+  }
+}
+
+/// The same colors as src/components/ui.tsx.
+public enum Palette {
+  public static let accent = color(0x2C6A93)
+  public static let warning = color(0xB4530A)
+  public static let text = color(0x333333)
+  public static let muted = color(0x5B6B7A)
+  public static let gutter = color(0xECF2F7)
+  public static let gutterLine = color(0xBCD4E5)
+  public static let gridLine = color(0xA0C8E2)
+  public static let now = color(0xE5484D)
+
+  public static func lesson(_ kind: String) -> Color {
+    kind == "homework" ? color(0xAAD9FF) : kind == "note" ? color(0xB3DAB3) : color(0xFFF3D4)
+  }
+
+  private static func color(_ hex: Int) -> Color {
+    Color(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
+  }
+}
+#endif

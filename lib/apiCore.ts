@@ -1,5 +1,5 @@
 // Talks to Studie+: the request and "fetch a week".
-// Platform-neutral (no Node imports), so the server AND the Android app can use it.
+// Platform-neutral (no Node imports), so the server AND the app can use it.
 // The Node-only parts (config.json, saving raw responses) live in api.ts.
 
 import { addDays, mondayOf, startOfDayOf } from "./times.ts";
@@ -105,6 +105,7 @@ async function post(
       method: "POST",
       headers,
       body,
+      credentials: "omit", // the cookies are in the headers, and iOS would add the ones it has stored
       signal: timeoutSignal(20_000),
     });
   } catch (e) {

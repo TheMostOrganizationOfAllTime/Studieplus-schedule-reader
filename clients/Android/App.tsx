@@ -2,6 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, KeyboardAvoidingView, Linking } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
@@ -43,7 +44,7 @@ function Main() {
       setLink({ key: decodeURIComponent(key) });
       setScreen((s) => (ready ? "schedule" : s));
     };
-    void Linking.getInitialURL().then(open);
+    void Linking.getInitialURL().then((url) => open(url ?? AlarmEngine?.takeLink?.()));
     const sub = Linking.addEventListener("url", (e) => open(e.url));
     return () => sub.remove();
   }, [ready]);
