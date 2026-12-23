@@ -35,7 +35,7 @@ export async function scanRooms(
     (_, i) => from + i,
   );
 
-  const names = new Array<string | null>(ids.length);
+  const names = new Array<string | null | undefined>(ids.length);
   const monday = mondayOf(new Date());
 
   let nextIndex = 0;
@@ -59,7 +59,7 @@ export async function scanRooms(
 
   for (let i = 0; i < names.length; i++) {
     const name = names[i];
-    if (name !== null) rooms[name] = ids[i];
+    if (name) rooms[name] = ids[i];
   }
 
   writeFileSync(dataPath("rooms.json"), JSON.stringify(rooms));

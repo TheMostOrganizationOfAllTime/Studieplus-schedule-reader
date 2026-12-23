@@ -5,7 +5,7 @@ An alarm clock that reads your schedule from Studie+ and sets itself, so you nev
 The repository has two parts:
 
 - **The app** (`clients/Android`, also for iPhone) shows your schedule, wakes you in time for your first lesson and tells you about homework. With your own Unilogin it needs nothing else.
-- **The class server** (`server`) is for people who don't want to type their Unilogin into an app. One person hosts it, and everyone else only tells the app which classes they are in.
+- **The class server** (`server`) is for people who don't want to type their Unilogin into an app. One person [hosts it](#hosting-the-class-server), and everyone else only tells the app which classes they are in.
 
 ## What the app does
 
@@ -126,61 +126,75 @@ Without a Mac, let GitHub build it: every run of the **iOS app** workflow has an
 
 While developing, use `npx expo run:android` or `npx expo run:ios` instead, which reloads when you change something.
 
-To publish a release, push a tag. GitHub then builds the APK and the IPA and attaches them:
+To publish a release, push a tag. GitHub then builds the APK, the IPA and the Docker image of the server, and makes a release with them:
 
 ```
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-## Setup guide for host
+## Hosting the class server
 
-Only needed for the class server. The computer must be on all the time, and be reachable from the phones that use it.
+Only needed for the class server. It runs on any computer that is on all the time and that the phones can reach, for example a Raspberry Pi. One person's Unilogin is used to read the schedules of the whole school.
 
-1. Download the project and run this in its folder:
+### With Docker
 
-   ```
-   npm install
-   npx playwright install chromium
-   ```
+You need [Docker](https://docs.docker.com/engine/install/) with Compose, and a 64-bit system. On a Raspberry Pi that means a Pi 3 or newer with the 64-bit Raspberry Pi OS.
 
-2. Create `server/config.json` with your own information. The file is ignored by git, but the password in it is not encrypted, so keep others away from the computer:
-
-   ```json
-   {
-     "username": "your UniLogin username",
-     "password": "your UniLogin password",
-     "instnr": "281075",
-     "minRoomId": 0,
-     "maxRoomId": 0,
-     "minTeacherId": 0,
-     "maxTeacherId": 0
-   }
-   ```
-
-   `instnr` is the institution number (281075 is Aarhus Tech). The rest are the lowest and highest IDs of the rooms and teachers at your school.
-
-3. Log in. This adds the session to `config.json`:
+1. Make a folder for it and download [`docker-compose.yml`](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases/latest/download/docker-compose.yml) from the newest release:
 
    ```
-   npm run login
+   mkdir studieplus && cd studieplus
+   curl -LO https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases/latest/download/docker-compose.yml
    ```
 
-4. Find the teachers, which the server needs to check a schedule right before an alarm:
+2. Run the setup. It asks for your school and your Unilogin, checks them, and finds the rooms and teachers:
 
    ```
-   npm start -- --filterTeachers
+   docker compose run --rm server npm run setup
    ```
 
-5. Start the server. The first start takes a while, because it goes through every room:
+3. Start the server. It also starts by itself when the computer does:
 
    ```
-   TZ=Europe/Copenhagen npx tsx server/server.ts
+   docker compose up -d
    ```
 
-The server listens on port 3000. It has no login of its own, and `/api/student` without a class shows **your** personal schedule to anyone who can reach it. Set `ALLOWSHOWINGPERSONALSCHEDULE` to `false` in `server/server.ts` to turn that off.
+Open `http://<address>:3000/api` in the browser of a phone, where `<address>` is the address of the computer (`hostname -I` shows it on a Raspberry Pi). If it says `Succes`, use `http://<address>:3000` in the app. The classes show up once the first round of schedules is fetched, which can take a while.
 
-`npm start -- --help` shows how to read schedules in the terminal.
+| To                                   | Run this in the folder                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| See what the server is doing         | `docker compose logs -f`                                               |
+| Update to the newest version         | `docker compose pull`, then `docker compose up -d`                     |
+| Change your password or school       | Step 2 again, then `docker compose restart`                            |
+| Stop the server                      | `docker compose down`                                                  |
+| Stop it and delete your login        | `docker compose down --volumes`                                        |
+
+The port, and when the schedules are fetched, can be changed in `docker-compose.yml`. Run `docker compose up -d` afterwards.
+
+### Room and teacher IDs
+
+The setup asks for the lowest and highest IDs of the rooms and teachers at your school. To find an ID, open the schedule of a room or teacher in Studie+ on a computer, press F12, choose **Network** and reload the schedule. Click the request called `skemaservice` and look at what was sent (**Payload** or **Request**): the ID is the number right before `|UDate:|`. Try a few to find the ends. A range that is too wide only makes the setup slower.
+
+### Without Docker
+
+You need [Node.js](https://nodejs.org) 22 or newer. Download the project and run this in its folder:
+
+```
+npm install
+npx playwright install chromium
+npm run setup
+TZ=Europe/Copenhagen npm run server
+```
+
+### Keep in mind
+
+- Your password is saved without encryption (in Docker's volume, or in `server/config.json`), so keep others away from the computer.
+- The server has no login of its own, so anyone who can reach it can see the schedules of all classes. Keep it on your own network, and don't open the port to the internet.
+- `/api/student` without a class shows **your** personal schedule. That is turned off in `docker-compose.yml`. Without Docker, set `ALLOW_PERSONAL_SCHEDULE=false` to turn it off.
+- If Unilogin rejects your password, the server stops logging in, so that your account isn't locked. Run the setup again and restart it.
+
+`npm start -- --help` shows how to read schedules in the terminal. With Docker, put `docker compose run --rm server` in front.
 
 ## How it works
 

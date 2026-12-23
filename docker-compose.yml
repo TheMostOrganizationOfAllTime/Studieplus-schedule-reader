@@ -1,0 +1,32 @@
+# The class server for Studie+ Alarm. Download this file to an empty folder and run in it:
+#
+#   docker compose run --rm server npm run setup     (asks for your Unilogin, only needed once)
+#   docker compose up -d                             (starts the server, also after a reboot)
+#
+# Guide: https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader#hosting-the-class-server
+
+name: studieplus
+
+services:
+  server:
+    image: ghcr.io/themostorganizationofalltime/studieplus-server:latest
+    restart: unless-stopped
+    init: true
+    ports:
+      # To use another port than 3000, change the first number.
+      - "3000:3000"
+    environment:
+      TZ: Europe/Copenhagen
+      # When to fetch all schedules again. Separate more times with commas: "06:00,16:00"
+      RECHECK_TIMES: "16:00"
+      # "true" lets anyone who can reach the server see your own schedule at /api/student
+      ALLOW_PERSONAL_SCHEDULE: "false"
+    volumes:
+      - data:/data
+    logging:
+      options:
+        max-size: 5m
+        max-file: "2"
+
+volumes:
+  data:

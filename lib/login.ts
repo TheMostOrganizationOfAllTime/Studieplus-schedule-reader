@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ScheduleError } from "./types.ts";
 import { HOST } from "./apiCore.ts";
+import { loadConfig } from "./api.ts";
 
 // ───────────────────────── paths & constants ─────────────────────────
 import { dataPath } from "./paths.ts";
@@ -347,10 +348,13 @@ export async function login(
       const limit = state === "password" ? 1 : 2;
       if (acted[state] > limit) {
         if (opts.log) await snapshot(page, `stuck-${state}`);
+        if (state === "password")
+          throw new InvalidCredentialsError(
+            state,
+            "Back on the password page after submitting it once: wrong password or a changed page",
+          );
         throw new ScheduleError(
-          state === "password"
-            ? "Back on the password page after submitting it once: wrong password or a changed page (see the snapshot text above)"
-            : `Stuck in state "${state}" (seen ${acted[state]} times)`,
+          `Stuck in state "${state}" (seen ${acted[state]} times)`,
         );
       }
 
@@ -422,4 +426,26 @@ export async function login(
     await browser.close();
     if (opts.log) log("Browser closed");
   }
+}
+
+// ───────────────────────── token refresher ─────────────────────────
+const REUSE_LOGIN_MS = 60_000;
+let pending: Promise<string> | null = null;
+let rejected: InvalidCredentialsError | null = null;
+
+/**
+ * Logs in and returns the new utoken. When the token expires, all requests that are under way fail
+ * at once, so they share one login (and one browser). A rejected username or password is not tried
+ * again until the program is restarted, because Unilogin could lock the account.
+ */
+export function refreshToken(): Promise<string> {
+  if (rejected) return Promise.reject(rejected);
+  pending ??= login()
+    .then(() => loadConfig().utoken)
+    .catch((e) => {
+      if (e instanceof InvalidCredentialsError) rejected = e;
+      throw e;
+    })
+    .finally(() => setTimeout(() => (pending = null), REUSE_LOGIN_MS).unref());
+  return pending;
 }

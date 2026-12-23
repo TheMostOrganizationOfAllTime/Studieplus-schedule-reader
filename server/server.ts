@@ -6,28 +6,47 @@ import {
   loadConfig,
   setTokenRefresher,
 } from "../lib/api.ts";
-import { ScheduleError, type Day, type Teacher } from "../lib/types.ts";
+import {
+  ScheduleError,
+  type Config,
+  type Day,
+  type Teacher,
+} from "../lib/types.ts";
 import {
   compileAllSchedules,
   getLocallyStoredSchedules,
   isTeacher,
   updateSchedule,
 } from "../lib/scanner.ts";
-import { login } from "../lib/login.ts";
+import { InvalidCredentialsError, refreshToken } from "../lib/login.ts";
 import { dataPath } from "../lib/paths.ts";
 import { existsSync, readFileSync } from "node:fs";
 
 const app = express();
 const PORT = 3000;
-const ALLOWSHOWINGPERSONALSCHEDULE = true;
-const RECHECKTIMES = ["16:00"]; // Must be "HH:mm"
+const ALLOWSHOWINGPERSONALSCHEDULE =
+  process.env.ALLOW_PERSONAL_SCHEDULE !== "false";
+// Must be "HH:mm", separated by commas
+const RECHECKTIMES = (process.env.RECHECK_TIMES || "16:00")
+  .split(",")
+  .map((time) => time.trim());
+const RETRY_MS = 10 * 60_000;
 
-const cfg = loadConfig();
+for (const time of RECHECKTIMES)
+  if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) {
+    console.error(`RECHECK_TIMES: "${time}" is not a time like 16:00`);
+    process.exit(1);
+  }
 
-setTokenRefresher(async () => {
-  await login();
-  return loadConfig().utoken;
-});
+let cfg: Config;
+try {
+  cfg = loadConfig();
+} catch (e) {
+  console.error(e instanceof ScheduleError ? e.message : e);
+  process.exit(1);
+}
+
+setTokenRefresher(refreshToken);
 
 // Scheduler
 function getNextRun(): Date {
@@ -52,6 +71,24 @@ function getNextRun(): Date {
   );
 }
 
+/** Fetches all schedules. If that fails, the old ones are kept and it is tried again later. */
+async function refreshSchedules(): Promise<void> {
+  try {
+    console.log("Fetching all schedules...");
+    await compileAllSchedules(cfg, new Date(), 2);
+    console.log("All schedules are up to date.");
+  } catch (e) {
+    console.error(
+      `Could not fetch the schedules: ${e instanceof ScheduleError ? e.message : e}`,
+    );
+    if (e instanceof InvalidCredentialsError)
+      console.error(
+        "The server won't log in again until you have run the setup and restarted it.",
+      );
+    else setTimeout(refreshSchedules, RETRY_MS);
+  }
+}
+
 async function startScheduler(): Promise<void> {
   if (!RECHECKTIMES || RECHECKTIMES.length === 0)
     throw new ScheduleError("No scheduled times configured.");
@@ -62,11 +99,11 @@ async function startScheduler(): Promise<void> {
     setTimeout(async () => {
       // Schedule the next run independently of the current task.
       scheduleNext();
-      compileAllSchedules(cfg, new Date(), 2);
+      refreshSchedules();
     }, delay);
   }
 
-  compileAllSchedules(cfg, new Date(), 2);
+  refreshSchedules();
   scheduleNext();
 }
 

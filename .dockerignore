@@ -1,0 +1,9 @@
+# Only what the server needs. Above all not config.json, which has a password in it.
+*
+!package.json
+!package-lock.json
+!lib
+!server
+server/*.json
+server/debug
+server/raw_*.txt
