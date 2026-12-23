@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BackHandler, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, BackHandler, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { AccountSections } from "../components/AccountSections";
 import { ConditionalOffsetEditor } from "../components/ConditionalOffsetEditor";
@@ -22,6 +22,9 @@ const titles: Record<Page, string> = {
   ignored: "Ignored lessons",
   advanced: "Advanced",
 };
+
+/** The iPhone itself decides how its alarms ring, apart from the sound. */
+const iOS = Platform.OS === "ios";
 
 export function ConfigScreen({ onClose }: { onClose: () => void }) {
   const { config } = useConfig();
@@ -108,7 +111,7 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
           label="Snooze" value={alarm.snooze} onChange={(snooze) => setAlarm({ snooze })}
           unit="min" step={1} max={30} hint={alarm.snooze === 0 ? "No snooze button" : undefined}
         />
-        <Toggle label="Vibrate" value={alarm.vibrate} onChange={(vibrate) => setAlarm({ vibrate })} />
+        {!iOS && <Toggle label="Vibrate" value={alarm.vibrate} onChange={(vibrate) => setAlarm({ vibrate })} />}
         <LinkRow icon="musical-notes-outline" label="Sound" hint={alarm.sound?.title ?? "The phone's default alarm"} onPress={pickSound} />
         <Button title="Try the alarm" onPress={() => AlarmEngine?.testAlarm()} />
       </Section>
@@ -116,11 +119,11 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
       <Section title="Home screen widgets">
         <LinkRow
           icon="calendar-outline" label="Add the schedule" hint="Your lessons, day by day"
-          onPress={() => AlarmEngine?.addWidget("schedule")}
+          onPress={() => addWidget("schedule")}
         />
         <LinkRow
           icon="bed-outline" label="Add the “Not coming” button" hint="Turns off the next alarm with one tap"
-          onPress={() => AlarmEngine?.addWidget("skip")}
+          onPress={() => addWidget("skip")}
         />
       </Section>
 
@@ -132,9 +135,19 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
           hint={config.useLogin ? `Unilogin: ${config.username}` : `Class server: ${config.classes.join(", ")}`}
           onPress={() => props.onOpen("account")}
         />
-        <LinkRow icon="options-outline" label="Advanced" hint="Special cases, updates, volume" onPress={() => props.onOpen("advanced")} />
+        <LinkRow icon="options-outline" label="Advanced" hint={iOS ? "Special cases, updates" : "Special cases, updates, volume"} onPress={() => props.onOpen("advanced")} />
       </Section>
     </View>
+  );
+}
+
+function addWidget(widget: "schedule" | "skip"): void {
+  if (AlarmEngine?.addWidget(widget) || !iOS) return;
+  Alert.alert(
+    "Add it from the home screen",
+    `Hold an empty spot on the home screen, tap Edit and Add Widget, and search for Studie+ Alarm. ${
+      widget === "skip" ? "It is called “Not coming tomorrow”." : "It is called “Schedule” and comes in two sizes."
+    }`,
   );
 }
 
@@ -245,23 +258,32 @@ function AdvancedPage() {
         />
       </Section>
 
-      <Section title="Ringing">
-        <Stepper
-          label="Fade in" hint="Time to reach full volume" value={alarm.fadeIn}
-          onChange={(fadeIn) => setAlarm({ fadeIn })} unit="sec" step={10} max={300}
-        />
-        <Stepper
-          label="Give up after" hint="If you don't react, it snoozes and tries again until your lesson starts"
-          value={alarm.ringFor} onChange={(ringFor) => setAlarm({ ringFor })} unit="min" step={1} min={1} max={60}
-        />
-        <Toggle
-          label="Own volume" hint="Otherwise the phone's alarm volume is used"
-          value={alarm.volume !== null} onChange={(own) => setAlarm({ volume: own ? 80 : null })}
-        />
-        {alarm.volume !== null && (
-          <Stepper label="Volume" value={alarm.volume} onChange={(volume) => setAlarm({ volume })} unit="%" step={10} min={10} max={100} />
-        )}
-      </Section>
+      {iOS ? (
+        <Section
+          title="Ringing"
+          description="The alarm rings until you stop or snooze it, also when the phone is on silent. Its volume is the ringtone volume, which you find in the iPhone's settings under Sounds & Haptics."
+        >
+          {null}
+        </Section>
+      ) : (
+        <Section title="Ringing">
+          <Stepper
+            label="Fade in" hint="Time to reach full volume" value={alarm.fadeIn}
+            onChange={(fadeIn) => setAlarm({ fadeIn })} unit="sec" step={10} max={300}
+          />
+          <Stepper
+            label="Give up after" hint="If you don't react, it snoozes and tries again until your lesson starts"
+            value={alarm.ringFor} onChange={(ringFor) => setAlarm({ ringFor })} unit="min" step={1} min={1} max={60}
+          />
+          <Toggle
+            label="Own volume" hint="Otherwise the phone's alarm volume is used"
+            value={alarm.volume !== null} onChange={(own) => setAlarm({ volume: own ? 80 : null })}
+          />
+          {alarm.volume !== null && (
+            <Stepper label="Volume" value={alarm.volume} onChange={(volume) => setAlarm({ volume })} unit="%" step={10} min={10} max={100} />
+          )}
+        </Section>
+      )}
 
       <ScheduleUpdateSection />
 

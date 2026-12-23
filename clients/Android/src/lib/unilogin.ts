@@ -2,6 +2,7 @@
 // A hidden WebView drives the Unilogin pages; the utoken (HttpOnly) is read
 // from the native cookie store.
 
+import { Platform } from "react-native";
 import CookieManager from "@preeternal/react-native-cookie-manager";
 
 export const START_URL = "https://all.studieplus.dk/";
@@ -14,6 +15,8 @@ const OVERALL_TIMEOUT_MS = 90_000;
 const POLL_MS = 500;
 const SKEMA_SERVICE = "dk.uddata.services.interfaces.SkemaService";
 const CAPTURE_TIMEOUT_MS = 20_000;
+/** iOS keeps the WebView's cookies apart from the app's own. */
+const WEBVIEW_COOKIES = Platform.OS === "ios" ? ({ iosCookieStore: "webKit" } as const) : undefined;
 
 // ───────────────────────── results ─────────────────────────
 
@@ -250,7 +253,7 @@ export function failLogin(reason: LoginFailure): void {
 }
 
 async function readUtoken(): Promise<string | null> {
-  const cookies = await CookieManager.get(START_URL);
+  const cookies = await CookieManager.get(START_URL, WEBVIEW_COOKIES);
   return cookies["utoken"]?.value || null;
 }
 
@@ -261,7 +264,7 @@ const setInstnrCookie = (instnr: string) =>
     domain: STUDIE_HOST,
     path: "/",
     secure: true,
-  });
+  }, WEBVIEW_COOKIES);
 
 /** Step 1: the Unilogin flow, ending with the utoken cookie. */
 async function loginWithCredentials(
@@ -275,7 +278,7 @@ async function loginWithCredentials(
 
   try {
     // Start from a clean slate (like Playwright's fresh context), then set instnr like lib/login.ts.
-    await CookieManager.clearAll();
+    await CookieManager.clearAll(WEBVIEW_COOKIES);
     await setInstnrCookie(instnr);
   } catch (e) {
     console.warn("Unilogin: could not prepare cookies", e);

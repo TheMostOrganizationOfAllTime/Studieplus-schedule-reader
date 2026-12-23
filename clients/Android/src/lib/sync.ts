@@ -116,13 +116,19 @@ export async function sync(options: { precise?: boolean; background?: boolean } 
 
 // ───────────────────────── background checks ─────────────────────────
 
+export interface CheckRequest {
+  reason: PlannedCheck["reason"];
+  /** iOS only gives most checks half a minute, too little for the class server to compare its copy with Studie+. */
+  short?: boolean;
+}
+
 /** Runs without any screen, started by the native side at the times planned in planChecks. */
-export async function backgroundCheck({ reason }: { reason: PlannedCheck["reason"] }): Promise<void> {
+export async function backgroundCheck({ reason, short = false }: CheckRequest): Promise<void> {
   await initConfig();
   const config = getConfig();
   if (!isSetUp(config)) return;
   try {
-    await sync({ precise: reason === "wake", background: true });
+    await sync({ precise: reason === "wake" && !short, background: true });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Internal error";
     console.warn(`Background check (${reason}) failed:`, message);

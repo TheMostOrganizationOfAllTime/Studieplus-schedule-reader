@@ -1,4 +1,3 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,6 +13,7 @@ import { AlarmCard } from "../components/AlarmCard";
 import { DayGrid, GUTTER } from "../components/DayGrid";
 import { Header } from "../components/Header";
 import { LessonSheet } from "../components/LessonSheet";
+import { PickerDialog } from "../components/PickerDialog";
 import { colors } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
 import { useEngineState, useReadiness } from "../hooks/useEngine";
@@ -179,15 +179,14 @@ function Schedule({ start, link, onOpenSettings }: Props & { start: Date }) {
 
       <LessonSheet lesson={openLesson} onClose={() => setOpen(null)} />
       {picking && (
-        <DateTimePicker
+        <PickerDialog
           value={day}
           mode="date"
-          firstDayOfWeek={1}
-          onValueChange={(_event, date) => {
+          onPick={(date) => {
             setPicking(false);
             goTo(startOfDayOf(date));
           }}
-          onDismiss={() => setPicking(false)}
+          onCancel={() => setPicking(false)}
         />
       )}
     </View>

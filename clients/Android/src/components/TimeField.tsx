@@ -1,7 +1,7 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import { dateToHhmm, hhmmToDate } from "../../../../lib/times";
+import { PickerDialog } from "./PickerDialog";
 import { ui } from "./ui";
 
 interface Props {
@@ -18,15 +18,14 @@ export function TimeField({ value, onChange }: Props) {
         <Text style={ui.label}>{value}</Text>
       </Pressable>
       {open && (
-        <DateTimePicker
+        <PickerDialog
           value={hhmmToDate(value)}
           mode="time"
-          is24Hour
-          onValueChange={(_event, date) => {
+          onPick={(date) => {
             setOpen(false);
             onChange(dateToHhmm(date));
           }}
-          onDismiss={() => setOpen(false)}
+          onCancel={() => setOpen(false)}
         />
       )}
     </>

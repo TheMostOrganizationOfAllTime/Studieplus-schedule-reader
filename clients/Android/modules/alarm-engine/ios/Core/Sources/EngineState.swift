@@ -1,0 +1,148 @@
+import Foundation
+
+/// An alarm that has been handed to iOS.
+public struct ScheduledAlarm: Codable, Equatable, Sendable {
+  public var id: UUID
+  public var at: Double
+  /// Everything the alarm was made from, to notice when it has to be replaced.
+  public var signature: String
+}
+
+/// The plan and what the user did since. Everything here only depends on the time it is asked about,
+/// so the widgets can draw the future in advance.
+public struct EngineState: Codable, Equatable, Sendable {
+  public var plan = Plan.empty
+  /// The day the user isn't coming.
+  public var skipDate: String?
+  /// The last day whose alarm has rung or was skipped. A day never rings twice.
+  public var handledDate: String?
+  /// By date.
+  public var scheduled: [String: ScheduledAlarm] = [:]
+  /// The day the schedule widget has been moved to, and until when.
+  public var widgetDate: String?
+  public var widgetUntil: Double = 0
+
+  public init() {}
+
+  // ───────────────────────── alarms ─────────────────────────
+
+  /// "Not coming" lasts until the time the alarm would have rung.
+  private func skipEnd(_ date: String) -> Double {
+    plan.wakes.first { $0.date == date }?.at ?? Dates.startOf(Dates.plusDays(date, 1))
+  }
+
+  /// The day the user isn't coming, unless that is over.
+  public func activeSkip(_ now: Double) -> String? {
+    skipDate.flatMap { skipEnd($0) > now ? $0 : nil }
+  }
+
+  /// The next day with an alarm, also if it is being skipped.
+  public func nextWake(_ now: Double) -> Wake? {
+    plan.wakes.first { $0.at > now && $0.date != handledDate }
+  }
+
+  /// Every alarm that iOS should know about.
+  public func wakesToRing(_ now: Double) -> [Wake] {
+    let skipped = activeSkip(now)
+    return plan.wakes.filter { $0.at > now && $0.date != handledDate && $0.date != skipped }
+  }
+
+  /// An alarm whose time has passed while its first lesson hasn't begun yet, and that never rang.
+  public func missedWake(_ now: Double) -> Wake? {
+    let skipped = activeSkip(now)
+    return plan.wakes.first {
+      now >= $0.at && now < $0.lessonStart && $0.date != handledDate && $0.date != skipped
+    }
+  }
+
+  /// Remembers which days are done. Has to happen before the plan changes, or a later plan could ring again.
+  public mutating func settle(_ now: Double) {
+    if let date = skipDate, activeSkip(now) == nil {
+      skipDate = nil
+      handledDate = date
+    }
+    for (date, alarm) in scheduled where alarm.at <= now {
+      scheduled[date] = nil
+      handledDate = max(handledDate ?? "", date)
+    }
+  }
+
+  /// Takes over a new plan. Returns an alarm that should already have rung according to it.
+  /// Only for `background`: someone who is changing their settings is awake.
+  public mutating func replace(_ new: Plan, background: Bool, now: Double) -> Wake? {
+    settle(now)
+    let before = plan
+    plan = new
+    guard background, let missed = missedWake(now),
+      !before.wakes.contains(where: { $0.date == missed.date && $0.at <= now })
+    else { return nil }
+    handledDate = missed.date
+    return missed
+  }
+
+  /// Turns "not coming" on or off for the next day with an alarm, or tomorrow if there is none.
+  public mutating func setSkipping(_ skip: Bool, now: Double) {
+    settle(now)
+    skipDate = skip ? nextWake(now)?.date ?? Dates.plusDays(Dates.key(now), 1) : nil
+  }
+
+  // ───────────────────────── checks ─────────────────────────
+
+  /// iOS picks the moment itself and often takes its time, so the check before the alarm is asked for twice.
+  private static let extraCheckMinutes = 120.0
+
+  /// The earliest time at which the schedule should be fetched again.
+  public func nextCheck(_ now: Double) -> Double? {
+    let skipped = activeSkip(now)
+    let times = plan.checks
+      .filter { $0.date == nil || ($0.date != skipped && $0.date != handledDate) }
+      .flatMap { $0.reason == "wake" ? [$0.at, $0.at - Self.extraCheckMinutes * 60_000] : [$0.at] }
+    return times.filter { $0 > now }.min()
+  }
+
+  /// Why a check that runs now is made: "wake" when it decides about an alarm that is close.
+  public func checkReason(_ now: Double) -> String {
+    guard let wake = wakesToRing(now).first else { return "routine" }
+    let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
+    return now >= first - Self.extraCheckMinutes * 60_000 ? "wake" : "routine"
+  }
+
+  // ───────────────────────── the schedule widget ─────────────────────────
+
+  /// The same rule as defaultDay in lib/wake.ts: the day of the current or next lesson, otherwise today.
+  public func defaultDate(_ now: Double) -> String {
+    let next = plan.days.flatMap(\.lessons)
+      .filter { !$0.isIgnored && $0.end > now }
+      .min { $0.start < $1.start }
+    return Dates.key(next?.start ?? now)
+  }
+
+  public func shownDate(_ now: Double) -> String {
+    if let widgetDate, now < widgetUntil { return widgetDate }
+    return defaultDate(now)
+  }
+
+  /// The widget goes back to its own day when the last lesson of that day is over, and at midnight.
+  public func widgetRefresh(_ now: Double) -> Double {
+    let midnight = Dates.startOf(Dates.plusDays(Dates.key(now), 1))
+    let today = defaultDate(now)
+    let over = plan.days.first { $0.date == today }?.lessons.filter { !$0.isIgnored }.map(\.end).max()
+    return [midnight, over ?? midnight].filter { $0 > now }.min() ?? midnight
+  }
+
+  /// `by` 0 goes back to the default day.
+  public mutating func moveWidget(by: Int, now: Double) {
+    widgetDate = by == 0 ? nil : Dates.plusDays(shownDate(now), by)
+    widgetUntil = widgetRefresh(now)
+  }
+
+  /// The moments at which a widget looks different although nothing was changed.
+  public func widgetMoments(_ now: Double) -> [Double] {
+    let until = now + 2 * 86_400_000
+    let lessons = plan.days.flatMap(\.lessons).map(\.end)
+    let midnights = (1...2).map { Dates.startOf(Dates.plusDays(Dates.key(now), $0)) }
+    var moments = Set(lessons + plan.wakes.map(\.at) + midnights)
+    if widgetDate != nil { moments.insert(widgetUntil) }
+    return [now] + moments.filter { $0 > now && $0 <= until }.sorted()
+  }
+}
