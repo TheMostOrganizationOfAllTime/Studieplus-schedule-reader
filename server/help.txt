@@ -12,6 +12,8 @@ npm start -- --filterRooms        # Finds every valid room in the range defined 
 npm start -- --filterTeachers     # Finds every valid teacher in the range defined in config.json.
 npm start -- --all                # Build all schedules.
 
+npm run setup                     # Asks for your login and school, checks them and saves them in config.json.
+
 npm run login                     # Uses the login information in config.json to aquire the utoken cookie.
 npm run login -- --log            # Shows the log information whilst logging in and saves it to debug/login.log
 npm run login -- --headed         # Shows the browser whilst logging in.

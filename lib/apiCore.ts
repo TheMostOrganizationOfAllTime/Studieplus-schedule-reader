@@ -203,7 +203,6 @@ export async function getTeacherWeek(
   onRaw?: RawHandler,
 ): Promise<{ days: Day[]; teacher: Teacher }> {
   const text = await fetchTeacherWeekText(cfg, teacherId, monday);
-  console.log(text);
   onRaw?.(text);
   const teacher = decodeTeacher(text);
   if (teacher === null) throw new ScheduleError("Invalid teacher ID");

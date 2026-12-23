@@ -1,0 +1,99 @@
+name: Server
+
+# Builds and tries the Docker image of the class server, on both kinds of processor (a Raspberry Pi is arm64).
+# Pushing to main publishes it as "main". A tag like v1.0.0 publishes it as "1.0.0" and "latest", and attaches
+# docker-compose.yml to the release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/themostorganizationofalltime/studieplus-server
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: |
+          docker build -t "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.licenses=GPL-3.0" \
+            --label "org.opencontainers.image.description=The class server for Studie+ Alarm" .
+          docker images "$IMAGE"
+
+      - name: The browser for the login starts
+        run: |
+          docker run --rm --init "$IMAGE:latest" node -e '
+            require("playwright").chromium.launch().then(async (browser) => {
+              const page = await browser.newPage();
+              await page.setContent("<title>works</title>");
+              console.log(process.arch, browser.version(), await page.title());
+              await browser.close();
+            })'
+
+      - name: The server asks for the setup, and answers after it
+        run: |
+          docker compose run --rm -T server 2>&1 | tee output.txt || true
+          grep "npm run setup" output.txt
+          # A made up login: the server can't fetch anything with it, but has to keep running.
+          docker compose run --rm -T server sh -c \
+            'echo "{\"instnr\":\"1\",\"utoken\":\"x\",\"minRoomId\":1,\"maxRoomId\":1}" > /data/config.json'
+          docker compose up -d --wait --wait-timeout 120
+          curl --fail --silent --show-error http://localhost:3000/api
+          docker compose logs
+          docker compose down --volumes
+
+      - name: Publish the image for this processor
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE:latest" "$IMAGE:$GITHUB_SHA-${{ matrix.arch }}"
+          docker push "$IMAGE:$GITHUB_SHA-${{ matrix.arch }}"
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Join them under one name, so everyone gets the right one
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tags="-t $IMAGE:${GITHUB_REF_NAME#v} -t $IMAGE:latest"; else tags="-t $IMAGE:main"; fi
+          docker buildx imagetools create $tags "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add docker-compose.yml to the release that android.yml makes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; do sleep 30; done
+          gh release upload "$GITHUB_REF_NAME" docker-compose.yml --repo "$GITHUB_REPOSITORY"

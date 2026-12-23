@@ -28,7 +28,11 @@ export {
   getTeacher,
 } from "./apiCore.ts";
 
-/** Reads config.json (next to this file). */
+const SETUP_HINT = process.env.DATA_DIR
+  ? "Run the setup first: docker compose run --rm server npm run setup"
+  : "Run the setup first: npm run setup";
+
+/** Reads config.json. */
 export function loadConfig(): Config {
   const path = dataPath("config.json");
   let raw: Record<string, unknown>;
@@ -36,7 +40,7 @@ export function loadConfig(): Config {
     raw = JSON.parse(readFileSync(path, "utf-8"));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT")
-      throw new ScheduleError(`Missing ${path} - see README_SETUP.md`);
+      throw new ScheduleError(`Missing ${path}. ${SETUP_HINT}`);
     throw new ScheduleError(
       `config.json is not valid JSON (${(e as Error).message}). Keep the quotes around every value.`,
     );
@@ -45,7 +49,7 @@ export function loadConfig(): Config {
   for (const key of ["instnr", "utoken"]) {
     if (!text(key) || text(key).startsWith("PASTE")) {
       throw new ScheduleError(
-        `config.json: "${key}" is not filled in - see README_SETUP.md`,
+        `config.json: "${key}" is not filled in. ${SETUP_HINT}`,
       );
     }
   }

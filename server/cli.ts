@@ -28,12 +28,9 @@ import {
   scanTeachers,
 } from "../lib/scanner.ts";
 import { dataPath } from "../lib/paths.ts";
-import { login } from "../lib/login.ts";
+import { refreshToken } from "../lib/login.ts";
 
-setTokenRefresher(async () => {
-  await login();
-  return loadConfig().utoken;
-});
+setTokenRefresher(refreshToken);
 
 async function main(): Promise<void> {
   // Optain arguments given when running command.
@@ -55,7 +52,7 @@ async function main(): Promise<void> {
   });
 
   if (values.help) {
-    console.log(readFileSync(dataPath("help.txt"), "utf-8"));
+    console.log(readFileSync(new URL("help.txt", import.meta.url), "utf-8"));
     return;
   }
 
