@@ -22,7 +22,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/trial/StudieAlarm.app
-          key: trial2-${{ matrix.os }}-${{ hashFiles('clients/Android/src/**', 'clients/Android/modules/**', 'clients/Android/targets/**', 'clients/Android/*.*', 'lib/**') }}
+          key: trial3-${{ matrix.os }}-${{ hashFiles('clients/Android/src/**', 'clients/Android/modules/**', 'clients/Android/targets/**', 'clients/Android/*.*', 'lib/**') }}
       - name: Let a link or an argument start a background check, for this trial only
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: clients/Android/modules/alarm-engine/ios/Module
@@ -39,7 +39,7 @@ jobs:
           sed -i '' 's|if url.host == "lesson" {|if url.host == "check" { MainActor.assumeIsolated { BackgroundChecks.tryOut() } }\
               if url.host == "lesson" {|' AlarmEngineDelegate.swift
           sed -i '' 's|    BackgroundChecks.register()|&\
-              if UserDefaults.standard.bool(forKey: "tryCheck") { MainActor.assumeIsolated { BackgroundChecks.tryOut() } }|' AlarmEngineDelegate.swift
+              if ProcessInfo.processInfo.arguments.contains(where: { $0.contains("tryCheck") }) { MainActor.assumeIsolated { BackgroundChecks.tryOut() } }|' AlarmEngineDelegate.swift
           grep -n tryOut *.swift
       - name: Prepare
         if: steps.app.outputs.cache-hit != 'true'

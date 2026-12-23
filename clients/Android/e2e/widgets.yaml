@@ -5,11 +5,16 @@ appId: com.themostorganizationofalltime.studiealarm
 - pressKey: Home
 - waitForAnimationToEnd
 - takeScreenshot: 20-home
-- longPressOn: "Health"
-- waitForAnimationToEnd
-- tapOn: "Edit Home Screen"
+- swipe: { start: "50%,65%", end: "50%,65%", duration: 3000 }
 - waitForAnimationToEnd
 - takeScreenshot: 21-edit
+- runFlow:
+    when: { notVisible: "Edit" }
+    commands:
+      - longPressOn: { text: "Health", optional: true }
+      - waitForAnimationToEnd
+      - takeScreenshot: 21-menu
+      - tapOn: { text: "Edit Home Screen", optional: true }
 - tapOn: "Edit"
 - tapOn: "Add Widget"
 - waitForAnimationToEnd

@@ -27,7 +27,7 @@ appId: com.themostorganizationofalltime.studiealarm
 - waitForAnimationToEnd
 - extendedWaitUntil: { visible: "Biologi B.*", timeout: 20000 }
 - takeScreenshot: 04-schedule
-- tapOn: "Biologi B.*"
+- tapOn: "Biologi B, .*"
 - waitForAnimationToEnd
 - takeScreenshot: 05-lesson
 - tapOn: { text: "Close", optional: true }
