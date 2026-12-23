@@ -1,0 +1,9 @@
+# A lesson in the widget opens the app, also when it wasn't running.
+appId: com.themostorganizationofalltime.studiealarm
+---
+- stopApp
+- openLink: "studiealarm://lesson?key=2026-12-23"
+- tapOn: { text: "Open", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 25-link
+- assertVisible: "Settings"

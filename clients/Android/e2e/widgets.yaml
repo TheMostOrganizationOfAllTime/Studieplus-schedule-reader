@@ -1,31 +1,19 @@
-# Puts both widgets on the home screen.
+# Uses both widgets, which place-widgets.py put on the home screen.
 appId: com.themostorganizationofalltime.studiealarm
 ---
 - pressKey: Home
 - pressKey: Home
 - waitForAnimationToEnd
 - takeScreenshot: 20-home
-- swipe: { start: "50%,65%", end: "50%,65%", duration: 3000 }
+- tapOn: ".*Coming today.*"
 - waitForAnimationToEnd
-- takeScreenshot: 21-edit
-- runFlow:
-    when: { notVisible: "Edit" }
-    commands:
-      - longPressOn: { text: "Health", optional: true }
-      - waitForAnimationToEnd
-      - takeScreenshot: 21-menu
-      - tapOn: { text: "Edit Home Screen", optional: true }
-- tapOn: "Edit"
-- tapOn: "Add Widget"
+- takeScreenshot: 21-not-coming
+- tapOn: ".*Not coming today.*"
 - waitForAnimationToEnd
-- takeScreenshot: 22-gallery
-- tapOn: "Search Widgets"
-- inputText: "Studie"
+- takeScreenshot: 22-coming
+- tapOn: ".*(Next day|Tomorrow|chevron.right|Forward).*"
 - waitForAnimationToEnd
-- takeScreenshot: 23-search
-- tapOn: { text: "Studie.*Alarm.*", index: 0 }
+- takeScreenshot: 23-next-day
+- tapOn: { text: ".*(Dansk|Matematik).*", index: 0 }
 - waitForAnimationToEnd
-- takeScreenshot: 24-first
-- tapOn: ".*Add Widget"
-- waitForAnimationToEnd
-- takeScreenshot: 25-added
+- takeScreenshot: 24-lesson-from-widget

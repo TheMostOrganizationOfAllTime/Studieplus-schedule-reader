@@ -69,12 +69,6 @@ jobs:
         run: |
           export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
           xcrun simctl install booted ~/trial/StudieAlarm.app
-          for i in 1 2 3 4; do
-            maestro hierarchy > /tmp/hierarchy.log 2>&1 && break
-            echo "=== Maestro didn't start, try $i"; head -5 /tmp/hierarchy.log | cut -c1-300
-            find ~/.maestro ~/Library/Logs/maestro -name "*.log" -mmin -4 2> /dev/null | while read -r f; do echo "--- $f"; tail -40 "$f" | cut -c1-400; done
-            xcrun simctl shutdown all; xcrun simctl boot "iPhone 17"; xcrun simctl bootstatus "iPhone 17" | tail -1; sleep 30
-          done
           node server.mjs > server.log &
           xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "AlarmEngine:" OR (process == "StudieAlarm" AND eventMessage CONTAINS "javascript")' > app.log 2>&1 &
           bash try.sh || true
