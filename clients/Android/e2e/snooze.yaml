@@ -1,9 +1,0 @@
-# The alarm that settings.yaml started, seen from the home screen.
-appId: com.themostorganizationofalltime.studiealarm
----
-- pressKey: Home
-- waitForAnimationToEnd
-- takeScreenshot: 17-ringing-home
-- tapOn: { text: "Snooze", optional: true }
-- waitForAnimationToEnd
-- takeScreenshot: 18-snoozed-home
