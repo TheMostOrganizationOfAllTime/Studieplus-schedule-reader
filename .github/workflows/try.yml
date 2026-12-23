@@ -10,9 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
-            -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build ONLY_ACTIVE_ARCH=YES \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=$(uname -m) \
             | tee build.log | grep -E "error:|\*\* BUILD" || { tail -60 build.log; exit 1; }
           mkdir -p ~/trial && cp -R build/Build/Products/Release-iphonesimulator/StudieAlarm.app ~/trial/
       - name: Start the simulator
@@ -64,10 +64,10 @@ jobs:
           xcrun simctl bootstatus "iPhone 17" | tail -1
           sleep 120 # a new simulator is busy for a while
       - name: Try
-        timeout-minutes: 60
+        timeout-minutes: 70
         working-directory: clients/Android/e2e
         run: |
-          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
           xcrun simctl install booted ~/trial/StudieAlarm.app
           node server.mjs > server.log &
           xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "AlarmEngine:" OR (process == "StudieAlarm" AND eventMessage CONTAINS "javascript")' > app.log 2>&1 &
