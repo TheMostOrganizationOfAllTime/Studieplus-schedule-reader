@@ -5,10 +5,10 @@ import {
   useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent,
 } from "react-native";
 import {
-  addDays, dateKey, dateToHhmm, isoWeek, mondayOf, parseIsoDate, startOfDayOf, WEEKDAYS,
+  addDays, dateKey, dateToHhmm, isoWeek, mondayOf, parseIsoDate, startOfDayOf,
 } from "../../../../lib/times";
 import type { Day, Lesson } from "../../../../lib/types";
-import { attended, dayLabel, defaultDay, lessonKey } from "../../../../lib/wake";
+import { attended, defaultDay, lessonKey } from "../../../../lib/wake";
 import { AlarmCard } from "../components/AlarmCard";
 import { DayGrid, GUTTER } from "../components/DayGrid";
 import { Header } from "../components/Header";
@@ -16,6 +16,8 @@ import { LessonSheet } from "../components/LessonSheet";
 import { PickerDialog } from "../components/PickerDialog";
 import { colors } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
+import { useText } from "../i18n";
+import type { Texts } from "../i18n/en";
 import { useEngineState, useReadiness } from "../hooks/useEngine";
 import { useWeeks, type Weeks } from "../hooks/useWeeks";
 import { askToSkip } from "../lib/skipping";
@@ -53,6 +55,8 @@ const findDay = (week: StoredWeek | null | undefined, date: Date): Day | undefin
 
 function Schedule({ start, link, onOpenSettings }: Props & { start: Date }) {
   const { config, update } = useConfig();
+  const text = useText();
+  const t = text.schedule;
   const { width } = useWindowDimensions();
   const { skipDate } = useEngineState();
   const { readiness } = useReadiness();
@@ -115,37 +119,37 @@ function Schedule({ start, link, onOpenSettings }: Props & { start: Date }) {
   return (
     <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <Header
-        title="Schedule"
+        title={t.title}
         actions={[
-          { icon: "today-outline", label: "Go to next lesson", onPress: goHome },
+          { icon: "today-outline", label: t.goToNext, onPress: goHome },
           {
             icon: weekView ? "reader-outline" : "grid-outline",
-            label: weekView ? "Show one day" : "Show the whole week",
+            label: weekView ? t.showDay : t.showWeek,
             onPress: () => {
               // The list is remade with other pages, so it starts at the right one.
               shown.current = Math.floor(daysBetween(first, day) / (weekView ? 1 : 7));
               update({ scheduleView: weekView ? "day" : "week" });
             },
           },
-          { icon: "settings-outline", label: "Settings", onPress: onOpenSettings },
+          { icon: "settings-outline", label: text.settings.title, onPress: onOpenSettings },
         ]}
       />
       {!(readiness.notifications && readiness.exactAlarms && readiness.fullScreen) && (
         <Pressable onPress={onOpenSettings} style={styles.warning} accessibilityRole="button">
           <Ionicons name="warning" size={18} color="#fff" />
-          <Text style={styles.warningText}>The alarm needs a permission to work. Tap to fix it.</Text>
+          <Text style={styles.warningText}>{t.permission}</Text>
         </Pressable>
       )}
       <AlarmCard />
 
       <View style={styles.weekBar}>
-        <ArrowButton name="chevron-back" label="Previous week" onPress={() => goTo(addDays(day, -7))} />
-        <Pressable onPress={() => setPicking(true)} style={styles.weekLabel} accessibilityRole="button" accessibilityLabel="Choose a date">
-          <Text style={styles.weekText}>Week {isoWeek(monday)} - {addDays(monday, 3).getFullYear()}</Text>
+        <ArrowButton name="chevron-back" label={t.previousWeek} onPress={() => goTo(addDays(day, -7))} />
+        <Pressable onPress={() => setPicking(true)} style={styles.weekLabel} accessibilityRole="button" accessibilityLabel={t.chooseDate}>
+          <Text style={styles.weekText}>{t.week(isoWeek(monday), addDays(monday, 3).getFullYear())}</Text>
           <Ionicons name="calendar-outline" size={16} color={colors.accent} />
           {data.loading && <ActivityIndicator size="small" color={colors.accent} />}
         </Pressable>
-        <ArrowButton name="chevron-forward" label="Next week" onPress={() => goTo(addDays(day, 7))} />
+        <ArrowButton name="chevron-forward" label={t.nextWeek} onPress={() => goTo(addDays(day, 7))} />
       </View>
       <WeekStrip monday={monday} day={day} week={data.weeks[dateKey(monday)]} inset={weekView} onPick={goTo} skipDate={skipDate} />
 
@@ -209,6 +213,7 @@ function WeekStrip(props: {
   onPick: (d: Date) => void;
 }) {
   const { config } = useConfig();
+  const t = useText();
   const today = dateKey(new Date());
   // The week view only has room for a weekend with lessons in it.
   const count = props.inset ? visibleDays(props.week) : 7;
@@ -226,10 +231,10 @@ function WeekStrip(props: {
             onPress={() => props.onPick(date)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            accessibilityLabel={dayLabel(date)}
+            accessibilityLabel={t.dayLabel(date)}
             style={[styles.stripDay, selected && { backgroundColor: colors.selected }]}
           >
-            <Text style={[styles.stripName, selected && styles.stripSelected]}>{WEEKDAYS[date.getDay()]}</Text>
+            <Text style={[styles.stripName, selected && styles.stripSelected]}>{t.weekdaysShort[date.getDay()]}</Text>
             <Text style={[styles.stripDate, selected && styles.stripSelected, key === today && styles.stripToday]}>
               {date.getDate()}/{date.getMonth() + 1}
             </Text>
@@ -250,6 +255,8 @@ function Page(props: {
   width: number; from: Date; weekView: boolean; data: Weeks; skipDate: string | null; onPress: (l: Lesson) => void;
 }) {
   const { config } = useConfig();
+  const text = useText();
+  const t = text.schedule;
   const { from, weekView, data } = props;
   const week = data.weeks[dateKey(mondayOf(from))];
   const dates = weekView ? Array.from({ length: visibleDays(week) }, (_, i) => addDays(from, i)) : [from];
@@ -259,8 +266,8 @@ function Page(props: {
 
   let message: string | null = null;
   if (week === undefined) message = "";
-  else if (!known) message = missingText(from, weekView, config.useLogin, config.keepHistory, data);
-  else if (empty) message = weekView ? "No lessons this week" : "No lessons";
+  else if (!known) message = missingText(from, weekView, config.useLogin, config.keepHistory, data, t);
+  else if (empty) message = weekView ? t.noLessonsWeek : t.noLessons;
 
   return (
     <ScrollView
@@ -269,7 +276,7 @@ function Page(props: {
       nestedScrollEnabled
       refreshControl={<RefreshControl refreshing={false} onRefresh={data.refresh} colors={[colors.accent]} />}
     >
-      {data.error && known && <Text style={styles.error}>Couldn't update: {data.error}. This is the last schedule that was fetched.</Text>}
+      {data.error && known && <Text style={styles.error}>{t.couldntUpdate(data.error)}</Text>}
       {message !== null ? (
         <View style={styles.message}>
           {empty && <Ionicons name="cafe-outline" size={40} color={colors.selected} />}
@@ -287,8 +294,8 @@ function Page(props: {
       )}
       {week && known && (
         <Text style={styles.footer}>
-          {empty ? "" : "Tap a lesson to see more. Hold it to skip it.\n"}
-          Updated {dayLabel(week.updatedAt)} {dateToHhmm(week.updatedAt)}. Pull down to update.
+          {empty ? "" : `${t.hint}\n`}
+          {t.updated(text.dayLabel(week.updatedAt), dateToHhmm(week.updatedAt))}
         </Text>
       )}
     </ScrollView>
@@ -296,15 +303,15 @@ function Page(props: {
 }
 
 /** Why there is nothing to show for a day that isn't stored. */
-function missingText(from: Date, weekView: boolean, useLogin: boolean, keepHistory: boolean, data: Weeks): string {
-  if (data.loading) return "Fetching the schedule…";
-  if (data.error) return `Couldn't get the schedule: ${data.error}\n\nPull down to try again.`;
-  if (useLogin) return "Fetching the schedule…";
+function missingText(
+  from: Date, weekView: boolean, useLogin: boolean, keepHistory: boolean, data: Weeks, t: Texts["schedule"],
+): string {
+  if (data.loading) return t.fetching;
+  if (data.error) return t.couldntGet(data.error);
+  if (useLogin) return t.fetching;
   const past = addDays(from, weekView ? 7 : 1) <= new Date();
-  if (!past) return "There is no more schedule.\n\nThe class server only knows this week and the next.";
-  return keepHistory
-    ? "This day wasn't saved."
-    : "Past days aren't saved.\n\nThe class server only knows today and forward. You can save the days that pass under Settings, Advanced.";
+  if (!past) return t.noMore;
+  return keepHistory ? t.notSaved : t.pastNotSaved;
 }
 
 const styles = StyleSheet.create({

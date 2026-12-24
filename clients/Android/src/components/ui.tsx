@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { useText } from "../i18n";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 export const colors = {
@@ -94,6 +95,7 @@ export function Stepper(props: {
   label: string; hint?: string; value: number; onChange: (v: number) => void;
   unit: string; step?: number; min?: number; max?: number;
 }) {
+  const t = useText();
   const { value, step = 5, min = 0, max = 600 } = props;
   const to = (v: number) => props.onChange(Math.min(max, Math.max(min, v)));
   const button = (name: IconName, next: number, off: boolean, label: string) => (
@@ -110,9 +112,9 @@ export function Stepper(props: {
   );
   return (
     <Row label={props.label} hint={props.hint}>
-      {button("remove-circle-outline", value - step, value <= min, "less")}
+      {button("remove-circle-outline", value - step, value <= min, t.less)}
       <Text style={styles.stepperValue}>{value} {props.unit}</Text>
-      {button("add-circle-outline", value + step, value >= max, "more")}
+      {button("add-circle-outline", value + step, value >= max, t.more)}
     </Row>
   );
 }
@@ -133,6 +135,49 @@ export function LinkRow(props: { icon: IconName; label: string; hint?: string; o
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
+  );
+}
+
+/** Shows the choice, and the other options below it when tapped. */
+export function Dropdown<T extends string>(props: {
+  icon: IconName; label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const chosen = props.options.find((o) => o.value === props.value)?.label ?? "";
+  return (
+    <View style={styles.dropdown}>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityLabel={`${props.label}: ${chosen}`}
+        accessibilityState={{ expanded: open }}
+        android_ripple={{ color: colors.border }}
+        style={styles.dropdownRow}
+      >
+        <Ionicons name={props.icon} size={22} color={colors.accent} />
+        <Text style={[ui.label, { flex: 1 }]}>{chosen}</Text>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.muted} />
+      </Pressable>
+      {open && props.options.map((o) => {
+        const active = o.value === props.value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => {
+              setOpen(false);
+              if (!active) props.onChange(o.value);
+            }}
+            accessibilityRole="menuitem"
+            accessibilityState={{ selected: active }}
+            android_ripple={{ color: colors.border }}
+            style={[styles.dropdownRow, styles.dropdownOption, active && { backgroundColor: colors.gutter }]}
+          >
+            <Text style={[ui.label, { flex: 1 }]}>{o.label}</Text>
+            {active && <Ionicons name="checkmark" size={20} color={colors.accent} />}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -169,6 +214,9 @@ const styles = StyleSheet.create({
   stepperValue: { fontSize: 16, color: colors.text, minWidth: 64, textAlign: "center" },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 8 },
   iconButton: { padding: 4 },
+  dropdown: { marginTop: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden" },
+  dropdownRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 12 },
+  dropdownOption: { borderTopWidth: 1, borderColor: colors.border },
   segmented: {
     flexDirection: "row", borderWidth: 1, borderColor: colors.border,
     borderRadius: 8, overflow: "hidden", marginBottom: 8,

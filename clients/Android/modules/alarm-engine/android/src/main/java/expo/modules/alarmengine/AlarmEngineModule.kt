@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -36,6 +37,8 @@ class AlarmEngineModule : Module() {
 
     OnCreate { instance = WeakReference(this@AlarmEngineModule) }
 
+    Function("phoneLanguage") { Resources.getSystem().configuration.locales[0].language }
+
     Function("setPlan") { json: String, background: Boolean -> setPlan(json, background) }
 
     Function("getState") {
@@ -57,7 +60,7 @@ class AlarmEngineModule : Module() {
       val default = Settings.System.DEFAULT_ALARM_ALERT_URI
       val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
         .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm sound")
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.inAppLanguage().getString(R.string.alarm_sound))
         .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
         .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
         .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, default)
@@ -77,7 +80,8 @@ class AlarmEngineModule : Module() {
       promise.resolve(
         mapOf(
           "uri" to uri.toString(),
-          "title" to (RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: "Chosen sound")
+          "title" to (RingtoneManager.getRingtone(context, uri)?.getTitle(context)
+            ?: context.inAppLanguage().getString(R.string.chosen_sound))
         )
       )
     }
@@ -124,12 +128,13 @@ class AlarmEngineModule : Module() {
   private fun setPlan(json: String, background: Boolean) {
     val store = Store(context)
     val now = Clock.now()
-    val before = store.plan.wakes
+    val before = store.plan
     store.savePlan(json)
+    if (store.plan.language != before.language) Notifications.renameChannels(context)
     // A check just found an earlier lesson, so the alarm should already have rung. Only in the background:
     // someone who is changing their settings is awake.
     val missed = Scheduler.missedWake(store, store.plan, now)
-    if (background && missed != null && before.none { it.date == missed.date && it.at <= now })
+    if (background && missed != null && before.wakes.none { it.date == missed.date && it.at <= now })
       EngineReceiver.ringIfDue(context, store, now)
     Scheduler.stateChanged(context)
   }

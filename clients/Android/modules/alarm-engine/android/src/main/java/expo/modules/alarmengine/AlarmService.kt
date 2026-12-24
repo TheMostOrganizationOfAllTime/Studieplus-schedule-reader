@@ -212,8 +212,9 @@ class AlarmService : Service() {
     fun snoozeIntent(context: Context): Intent = Intent(context, AlarmService::class.java).setAction(ACTION_SNOOZE)
 
     private fun notification(context: Context, settings: AlarmSettings): Notification {
+      val texts = context.inAppLanguage()
       Notifications.createChannel(
-        context, Notifications.RING_CHANNEL, "Alarm", NotificationManager.IMPORTANCE_HIGH, withSound = false
+        context, Notifications.RING_CHANNEL, NotificationManager.IMPORTANCE_HIGH, withSound = false
       )
       val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       val screen = PendingIntent.getActivity(
@@ -224,7 +225,7 @@ class AlarmService : Service() {
       val wake = Store(context).plan.wakes.firstOrNull { it.date == today }
       return NotificationCompat.Builder(context, Notifications.RING_CHANNEL)
         .setSmallIcon(R.drawable.engine_alarm)
-        .setContentTitle(wake?.let { "First lesson: ${it.title}" } ?: "Alarm")
+        .setContentTitle(wake?.let { texts.getString(R.string.first_lesson_is, it.title) } ?: texts.getString(R.string.alarm))
         .setContentText(wake?.text)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
         .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -232,10 +233,10 @@ class AlarmService : Service() {
         .setOngoing(true)
         .setContentIntent(screen)
         .setFullScreenIntent(screen, true)
-        .addAction(0, "Stop", PendingIntent.getService(context, 1, stopIntent(context), flags))
+        .addAction(0, texts.getString(R.string.stop), PendingIntent.getService(context, 1, stopIntent(context), flags))
         .apply {
           if (settings.snoozeMinutes > 0)
-            addAction(0, "Snooze", PendingIntent.getService(context, 2, snoozeIntent(context), flags))
+            addAction(0, texts.getString(R.string.snooze), PendingIntent.getService(context, 2, snoozeIntent(context), flags))
         }
         .build()
     }

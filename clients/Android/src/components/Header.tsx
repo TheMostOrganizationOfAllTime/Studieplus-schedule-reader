@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useText } from "../i18n";
 import { colors, type IconName } from "./ui";
 
 interface HeaderAction {
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function Header({ title, onBack, actions = [] }: Props) {
+  const t = useText();
   const button = ({ icon, label, onPress }: HeaderAction) => (
     <Pressable
       key={label}
@@ -29,7 +31,7 @@ export function Header({ title, onBack, actions = [] }: Props) {
   );
   return (
     <View style={styles.header}>
-      {onBack && button({ icon: "arrow-back", label: "Back", onPress: onBack })}
+      {onBack && button({ icon: "arrow-back", label: t.back, onPress: onBack })}
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
       {actions.map(button)}
     </View>

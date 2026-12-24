@@ -46,6 +46,20 @@ final class EngineStateTests: XCTestCase {
     XCTAssertEqual(plan.alarm.snooze, 9)
   }
 
+  func testSpeaksTheChosenLanguage() throws {
+    var s = state([])
+    XCTAssertEqual(Dates.label(monday, s.texts), "Mon 7 Dec")
+    s.plan.language = "da"
+    XCTAssertEqual(Dates.label(monday, s.texts), "man. 7. dec.")
+    XCTAssertEqual(Dates.relative(tuesday, at(monday, 20), s.texts), "i morgen")
+    XCTAssertEqual(Set(Texts.of("da").sounds.keys), Set(Texts.of("en").sounds.keys))
+    // The state from before an update has no language, and has to stay readable.
+    s.plan.language = nil
+    let saved = try JSONEncoder().encode(s)
+    XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("language"))
+    XCTAssertEqual(try JSONDecoder().decode(EngineState.self, from: saved).texts.snooze, "Snooze")
+  }
+
   func testSkippingLastsUntilTheAlarmWouldHaveRung() {
     var s = state([wake(monday, 7), wake(tuesday, 7)])
     s.setSkipping(true, now: at(monday, 6))

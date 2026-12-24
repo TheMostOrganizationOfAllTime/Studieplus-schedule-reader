@@ -31,19 +31,22 @@ class SkipWidget : AppWidgetProvider() {
       val now = Clock.now()
       val skipped = store.skipDate
       val next = Scheduler.nextWake(store, store.plan, now)
+      val texts = context.inAppLanguage()
       val views = RemoteViews(context.packageName, R.layout.widget_skip)
       if (skipped != null) {
         views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_on)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm_off)
-        views.setTextViewText(R.id.skip_title, "Not coming ${day(skipped, now)}")
-        views.setTextViewText(R.id.skip_text, "Tap to undo")
+        views.setTextViewText(R.id.skip_title, texts.getString(R.string.not_coming, day(texts, skipped, now)))
+        views.setTextViewText(R.id.skip_text, texts.getString(R.string.tap_to_undo))
       } else {
         views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_off)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm)
         views.setTextViewText(
-          R.id.skip_title, if (next == null) "No alarm planned" else "Coming ${day(next.date, now)}"
+          R.id.skip_title,
+          if (next == null) texts.getString(R.string.no_alarm)
+          else texts.getString(R.string.coming, day(texts, next.date, now))
         )
-        views.setTextViewText(R.id.skip_text, next?.let { "Alarm ${Dates.hhmm(it.at)}" } ?: "")
+        views.setTextViewText(R.id.skip_text, next?.let { texts.getString(R.string.alarm_at, Dates.hhmm(it.at)) } ?: "")
       }
       views.setOnClickPendingIntent(
         R.id.skip_root,
@@ -56,12 +59,12 @@ class SkipWidget : AppWidgetProvider() {
     }
 
     /** "today", "tomorrow" or "Mon 14 Dec" */
-    private fun day(date: String, now: Long): String {
+    private fun day(texts: Context, date: String, now: Long): String {
       val today = Dates.key(now)
       return when (date) {
-        today -> "today"
-        Dates.plusDays(today, 1) -> "tomorrow"
-        else -> Dates.label(date)
+        today -> texts.getString(R.string.today)
+        Dates.plusDays(today, 1) -> texts.getString(R.string.tomorrow)
+        else -> Dates.label(texts, date)
       }
     }
   }

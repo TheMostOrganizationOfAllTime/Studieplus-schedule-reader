@@ -51,6 +51,7 @@ class AlarmSettings(
 )
 
 class Plan(
+  val language: String,
   val wakes: List<Wake>,
   val homework: List<Homework>,
   val checks: List<Check>,
@@ -68,6 +69,7 @@ class Plan(
       val o = JSONObject(json)
       val alarm = o.optJSONObject("alarm") ?: JSONObject()
       return Plan(
+        language = o.optString("language", "en"),
         wakes = o.list("wakes") {
           Wake(
             it.getString("date"), it.getLong("at"), it.getLong("lessonStart"),
@@ -171,6 +173,8 @@ object Dates {
 
   fun hhmm(time: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(time))
 
-  /** "Wed 9 Dec", like dayLabel in lib/wake.ts. */
-  fun label(date: String): String = SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Date(startOf(date)))
+  /** "Wed 9 Dec", in the language of `texts`. */
+  fun label(texts: Context, date: String): String =
+    SimpleDateFormat(texts.getString(R.string.day_format), texts.resources.configuration.locales[0])
+      .format(Date(startOf(date)))
 }

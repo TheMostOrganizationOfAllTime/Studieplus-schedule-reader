@@ -30,6 +30,10 @@ public class AlarmEngineModule: Module {
       observers.forEach(NotificationCenter.default.removeObserver)
     }
 
+    Function("phoneLanguage") {
+      Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
+    }
+
     Function("setPlan") { (json: String, background: Bool) in
       Engine.setPlan(try Plan.parse(json), background: background)
       BackgroundChecks.plan()
@@ -65,7 +69,7 @@ public class AlarmEngineModule: Module {
     AsyncFunction("pickSound") { (current: String?, promise: Promise) in
       guard let screen = self.appContext?.utilities?.currentViewController() else { return promise.resolve(nil) }
       let picker = UIHostingController(
-        rootView: SoundPicker(selected: current ?? SoundPicker.standard) { sound in
+        rootView: SoundPicker(selected: current ?? SoundPicker.standard, texts: Store.read().texts) { sound in
           screen.dismiss(animated: true)
           promise.resolve(sound.map { ["uri": $0.uri, "title": $0.title] })
         }

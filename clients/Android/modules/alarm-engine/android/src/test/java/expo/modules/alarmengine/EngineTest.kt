@@ -61,8 +61,8 @@ class EngineTest {
     """{"key":"2026-12-09T08:15|$title","start":$start,"end":$end,"time":"${Dates.hhmm(start)}-${Dates.hhmm(end)}","title":"$title",
       "teachers":"abc","rooms":"D2221","kind":"$kind","ignored":$ignored,$place}"""
 
-  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}") =
-    """{"wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,
+  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en") =
+    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,
       "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false}}}"""
 
   private val twoDays get() = wake(9, time(9, 7), time(9, 8, 15)) + "," + wake(10, time(10, 7), time(10, 8, 15))
@@ -182,6 +182,41 @@ class EngineTest {
     assertEquals(null, shown())
     assertEquals(0, store.snoozeUntil)
     assertTrue(nextClock() != time(9, 7, 9))
+  }
+
+  @Test
+  fun `speaks the language chosen in the app`() {
+    Notifications.show(app, store.plan, "homework", "Homework for tomorrow", "")
+    fun channel() = app.getSystemService(NotificationManager::class.java).getNotificationChannel("homework-silent").name
+    if (Build.VERSION.SDK_INT >= 26) assertEquals("Homework for the next day", channel())
+
+    load(plan(twoDays, language = "da"))
+    val title = { inflate(SkipWidget.views(app)).findViewById<TextView>(R.id.skip_title).text.toString() }
+    assertEquals("Kommer i morgen", title())
+    Scheduler.setSkipping(app, true)
+    assertEquals("Kommer ikke i morgen", title())
+    draw("skip-on-da", inflate(SkipWidget.views(app)), 170, 60)
+    Scheduler.setSkipping(app, false)
+    assertEquals("ons. 9. dec.", Dates.label(app.inAppLanguage(), "2026-12-09"))
+    draw("schedule-da", inflate(ScheduleWidget.views(app, 1)), 300, 300)
+    Notifications.renameChannels(app)
+    if (Build.VERSION.SDK_INT >= 26) assertEquals("Lektier til næste dag", channel())
+
+    setNow(time(9, 7))
+    fire(Scheduler.WAKE)
+    assertEquals("Første lektion: Biologi B", notification("morning").extras.getString("android.title"))
+    Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1)
+    val activity = Robolectric.buildActivity(AlarmActivity::class.java).setup().get()
+    assertEquals("Udsæt 9 min", activity.findViewById<TextView>(R.id.alarm_snooze).text.toString())
+    draw("alarm-da", activity.findViewById<ViewGroup>(android.R.id.content), 400, 800)
+  }
+
+  @Test
+  @Config(qualifiers = "da")
+  fun `a Danish phone doesn't change the choice of English`() {
+    load(plan(twoDays, language = "en"))
+    assertEquals("Coming tomorrow", inflate(SkipWidget.views(app)).findViewById<TextView>(R.id.skip_title).text.toString())
+    assertEquals("Wed 9 Dec", Dates.label(app.inAppLanguage(), "2026-12-09"))
   }
 
   // ───────────────────────── what it looks like ─────────────────────────

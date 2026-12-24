@@ -4,7 +4,6 @@ import { AlarmEngine, type Plan } from "../../modules/alarm-engine";
 import { addDays, dateKey, dateToHhmm } from "../../../../lib/times";
 import type { Day } from "../../../../lib/types";
 import {
-  dayLabel,
   ignoreReason,
   lessonKey,
   placeLessons,
@@ -14,6 +13,7 @@ import {
   type PlannedCheck,
 } from "../../../../lib/wake";
 import { configSaved, getConfig, initConfig } from "../config/store";
+import { errorText, text } from "../i18n";
 import { isSetUp } from "../types";
 import {
   currentMondays,
@@ -52,7 +52,9 @@ async function buildPlan(): Promise<Plan> {
   const now = new Date();
   const { days, updatedAt } = await loadCurrent();
   const usable = isSetUp(config);
-  const wakes = usable ? planWakes(days, config, now) : [];
+  const t = text();
+  const texts = { ...t.plan, dayLabel: t.dayLabel };
+  const wakes = usable ? planWakes(days, config, texts, now) : [];
   const { homework, morning, problems } = config.notifications;
 
   // The widget can also look back at last week, if it is stored.
@@ -61,8 +63,9 @@ async function buildPlan(): Promise<Plan> {
   const byDate = new Map([...lastWeek, ...days].map((d) => [dateKey(d.date), d]));
 
   return {
+    language: config.language,
     wakes,
-    homework: homework.enabled ? planHomework(days, config, homework, now) : [],
+    homework: homework.enabled ? planHomework(days, config, homework, texts, now) : [],
     checks: usable
       ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
       : [],
@@ -71,7 +74,7 @@ async function buildPlan(): Promise<Plan> {
       const day = byDate.get(dateKey(date));
       return {
         date: dateKey(date),
-        label: dayLabel(date),
+        label: t.dayLabel(date),
         known: day !== undefined,
         lessons: placeLessons(day?.lessons ?? []).map(({ lesson: l, ...place }) => ({
           key: lessonKey(l),
@@ -130,18 +133,19 @@ export async function backgroundCheck({ reason, short = false }: CheckRequest): 
   try {
     await sync({ precise: reason === "wake" && !short, background: true });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Internal error";
+    const message = errorText(e);
     console.warn(`Background check (${reason}) failed:`, message);
+    const { problems } = text();
     if (config.notifications.problems.enabled) {
       if (e instanceof LoginRejectedError) {
         AlarmEngine?.notifyProblem(
-          "Log in again to keep your alarm up to date",
-          `${message}. Until then the alarm follows the last schedule that was fetched.`,
+          problems.loginTitle,
+          problems.login(message),
         );
       } else if (reason === "wake") {
         AlarmEngine?.notifyProblem(
-          "Couldn't check today's schedule",
-          `${message}. The alarm follows the last schedule that was fetched.`,
+          problems.checkTitle,
+          problems.check(message),
         );
       }
     }

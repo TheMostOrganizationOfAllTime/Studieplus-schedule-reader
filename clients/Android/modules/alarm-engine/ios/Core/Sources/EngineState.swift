@@ -24,6 +24,8 @@ public struct EngineState: Codable, Equatable, Sendable {
 
   public init() {}
 
+  public var texts: Texts { .of(plan.language) }
+
   // ───────────────────────── alarms ─────────────────────────
 
   /// "Not coming" lasts until the time the alarm would have rung.

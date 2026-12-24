@@ -1,6 +1,7 @@
 import { Alert } from "react-native";
 import type { Lesson } from "../../../../lib/types";
 import { ignoreReason, lessonKey } from "../../../../lib/wake";
+import { text } from "../i18n";
 import { getConfig, updateConfig } from "../config/store";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -24,32 +25,30 @@ export function setSubjectIgnored(l: Lesson, ignored: boolean): void {
 
 /** Asks before anything is skipped or brought back. */
 export function askToSkip(l: Lesson): void {
-  const name = l.title || "this lesson";
+  const t = text().skipping;
+  const name = l.title || t.thisLesson;
   const reason = ignoreReason(l, getConfig());
-  const cancel = { text: "Cancel", style: "cancel" as const };
+  const cancel = { text: text().cancel, style: "cancel" as const };
   if (reason === "skip") {
-    Alert.alert(`Go to ${name} after all?`, "The lesson counts again when your alarm is set.", [
+    Alert.alert(t.backTitle(name), t.backText, [
       cancel,
-      { text: "Don't skip it", onPress: () => setLessonSkipped(l, false) },
+      { text: t.backButton, onPress: () => setLessonSkipped(l, false) },
     ]);
   } else if (isSubjectIgnored(l)) {
-    Alert.alert(`Stop ignoring ${name}?`, `You are ignoring every ${name} lesson.`, [
+    Alert.alert(t.stopTitle(name), t.stopText(name), [
       cancel,
-      { text: "Stop ignoring", onPress: () => setSubjectIgnored(l, false) },
+      { text: t.stopButton, onPress: () => setSubjectIgnored(l, false) },
     ]);
   } else if (reason === "rule") {
-    Alert.alert(
-      `${name} is already ignored`,
-      "Its room or teacher is on your list under Settings, Ignored lessons.",
-    );
+    Alert.alert(t.ruleTitle(name), t.ruleText, [{ text: text().ok }]);
   } else {
     Alert.alert(
-      `Skip ${name}?`,
-      "The alarm will act as if a skipped lesson isn't there.",
+      t.skipTitle(name),
+      t.skipText,
       [
         cancel,
-        ...(l.title ? [{ text: `Every ${l.title}`, onPress: () => setSubjectIgnored(l, true) }] : []),
-        { text: "Only this one", onPress: () => setLessonSkipped(l, true) },
+        ...(l.title ? [{ text: t.every(l.title), onPress: () => setSubjectIgnored(l, true) }] : []),
+        { text: t.onlyThis, onPress: () => setLessonSkipped(l, true) },
       ],
       { cancelable: true },
     );

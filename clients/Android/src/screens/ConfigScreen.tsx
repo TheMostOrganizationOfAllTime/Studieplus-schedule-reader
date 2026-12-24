@@ -4,30 +4,28 @@ import { AlarmEngine } from "../../modules/alarm-engine";
 import { AccountSections } from "../components/AccountSections";
 import { ConditionalOffsetEditor } from "../components/ConditionalOffsetEditor";
 import { Header } from "../components/Header";
+import { LanguageSection } from "../components/LanguageSection";
 import { ReadinessSection } from "../components/ReadinessSection";
 import { ScheduleUpdateSection } from "../components/ScheduleUpdateSection";
 import { StringListEditor } from "../components/StringListEditor";
 import { Button, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
+import { useText } from "../i18n";
+import type { Texts } from "../i18n/en";
 import { loadCurrent } from "../lib/sync";
 import { isSetUp, type AlarmSettings, type Config } from "../types";
 
 type Page = "main" | "account" | "notifications" | "ignored" | "advanced";
 
-const titles: Record<Page, string> = {
-  main: "Settings",
-  account: "Schedule source",
-  notifications: "Notifications",
-  ignored: "Ignored lessons",
-  advanced: "Advanced",
-};
+const titleOf = (page: Page, t: Texts): string => (page === "main" ? t.settings : t[page]).title;
 
 /** The iPhone itself decides how its alarms ring, apart from the sound. */
 const iOS = Platform.OS === "ios";
 
 export function ConfigScreen({ onClose }: { onClose: () => void }) {
   const { config } = useConfig();
+  const t = useText();
   const ready = isSetUp(config);
   // Stays true after the login, so the first visit ends with a look at the times.
   const [firstTime] = useState(!ready);
@@ -44,7 +42,7 @@ export function ConfigScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title={firstTime && page === "account" ? "Welcome" : titles[page]} onBack={back ?? undefined} />
+      <Header title={firstTime && page === "account" ? t.settings.welcome : titleOf(page, t)} onBack={back ?? undefined} />
       <ScrollView
         key={page}
         style={{ flex: 1, backgroundColor: colors.bg }}
@@ -53,8 +51,9 @@ export function ConfigScreen({ onClose }: { onClose: () => void }) {
       >
         {!ready || page === "account" ? (
           <View>
+            {firstTime && <LanguageSection />}
             <AccountSections />
-            {firstTime && ready && <Button title="Continue" onPress={() => setPage("main")} />}
+            {firstTime && ready && <Button title={t.settings.continue} onPress={() => setPage("main")} />}
           </View>
         ) : page === "notifications" ? (
           <NotificationsPage />
@@ -81,126 +80,122 @@ const useAlarmSettings = () => {
 function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone: () => void }) {
   const { config, update } = useConfig();
   const { alarm, setAlarm } = useAlarmSettings();
+  const text = useText();
+  const t = text.settings;
   const { homework, morning } = config.notifications;
-  const on = [homework.enabled && "Homework", morning.enabled && "First lesson"].filter(Boolean);
+  const on = [homework.enabled && text.notifications.homework, morning.enabled && text.notifications.firstLesson].filter(Boolean);
+  const before = config.prep + config.base;
   const specialCases = Object.keys(config.conditionalOffset).length;
 
+  // The names of the iPhone's sounds are the app's own, so they follow the language.
+  const sound = (iOS && text.iosSounds[alarm.sound?.uri ?? "default"]) || alarm.sound?.title || t.defaultSound;
+
   const pickSound = async () => {
-    const sound = await AlarmEngine?.pickSound(alarm.sound?.uri ?? null);
-    if (sound) setAlarm({ sound });
+    const picked = await AlarmEngine?.pickSound(alarm.sound?.uri ?? null);
+    if (picked) setAlarm({ sound: picked });
   };
 
   return (
     <View>
       {props.firstTime && (
-        <Section title="You're connected" description="Set how long you need in the morning, and you're done.">
-          <Button title="Show my schedule" onPress={props.onDone} />
+        <Section title={t.connected} description={t.connectedText}>
+          <Button title={t.showSchedule} onPress={props.onDone} />
         </Section>
       )}
       <ReadinessSection />
 
-      <Section title="Alarm">
-        <Toggle label="Wake me for my first lesson" value={config.enabled} onChange={(enabled) => update({ enabled })} />
-        <Stepper label="Getting ready" value={config.prep} onChange={(prep) => update({ prep })} unit="min" />
-        <Stepper label="Getting to school" value={config.base} onChange={(base) => update({ base })} unit="min" />
+      <Section title={t.alarm}>
+        <Toggle label={t.wakeMe} value={config.enabled} onChange={(enabled) => update({ enabled })} />
+        <Stepper label={t.prep} value={config.prep} onChange={(prep) => update({ prep })} unit={text.minutes} />
+        <Stepper label={t.travel} value={config.base} onChange={(base) => update({ base })} unit={text.minutes} />
         <Text style={{ color: colors.muted, marginBottom: 12 }}>
-          You are woken {duration(config.prep + config.base)} before your first lesson
-          {specialCases > 0 && `, except in ${specialCases} special ${specialCases === 1 ? "case" : "cases"}`}.
+          {t.wokenBefore(text.duration(Math.floor(before / 60), before % 60), specialCases)}
         </Text>
         <Stepper
-          label="Snooze" value={alarm.snooze} onChange={(snooze) => setAlarm({ snooze })}
-          unit="min" step={1} max={30} hint={alarm.snooze === 0 ? "No snooze button" : undefined}
+          label={t.snooze} value={alarm.snooze} onChange={(snooze) => setAlarm({ snooze })}
+          unit={text.minutes} step={1} max={30} hint={alarm.snooze === 0 ? t.noSnooze : undefined}
         />
-        {!iOS && <Toggle label="Vibrate" value={alarm.vibrate} onChange={(vibrate) => setAlarm({ vibrate })} />}
-        <LinkRow icon="musical-notes-outline" label="Sound" hint={alarm.sound?.title ?? "The phone's default alarm"} onPress={pickSound} />
-        <Button title="Try the alarm" onPress={() => AlarmEngine?.testAlarm()} />
+        {!iOS && <Toggle label={t.vibrate} value={alarm.vibrate} onChange={(vibrate) => setAlarm({ vibrate })} />}
+        <LinkRow icon="musical-notes-outline" label={t.sound} hint={sound} onPress={pickSound} />
+        <Button title={t.tryAlarm} onPress={() => AlarmEngine?.testAlarm()} />
       </Section>
 
-      <Section title="Home screen widgets">
+      <Section title={t.widgets}>
         <LinkRow
-          icon="calendar-outline" label="Add the schedule" hint="Your lessons, day by day"
-          onPress={() => addWidget("schedule")}
+          icon="calendar-outline" label={t.addSchedule} hint={t.addScheduleHint}
+          onPress={() => addWidget("schedule", text)}
         />
         <LinkRow
-          icon="bed-outline" label="Add the “Not coming” button" hint="Turns off the next alarm with one tap"
-          onPress={() => addWidget("skip")}
+          icon="bed-outline" label={t.addSkip} hint={t.addSkipHint}
+          onPress={() => addWidget("skip", text)}
         />
       </Section>
 
-      <Section title="More">
-        <LinkRow icon="notifications-outline" label="Notifications" hint={on.join(", ") || "Off"} onPress={() => props.onOpen("notifications")} />
-        <LinkRow icon="eye-off-outline" label="Ignored lessons" hint={ignoredSummary(config)} onPress={() => props.onOpen("ignored")} />
+      <Section title={t.more}>
+        <LinkRow icon="notifications-outline" label={text.notifications.title} hint={on.join(", ") || text.off} onPress={() => props.onOpen("notifications")} />
+        <LinkRow icon="eye-off-outline" label={text.ignored.title} hint={ignoredSummary(config) || text.ignored.none} onPress={() => props.onOpen("ignored")} />
         <LinkRow
-          icon="person-outline" label="Schedule source"
-          hint={config.useLogin ? `Unilogin: ${config.username}` : `Class server: ${config.classes.join(", ")}`}
+          icon="person-outline" label={text.account.title}
+          hint={config.useLogin ? t.login(config.username) : t.server(config.classes.join(", "))}
           onPress={() => props.onOpen("account")}
         />
-        <LinkRow icon="options-outline" label="Advanced" hint={iOS ? "Special cases, updates" : "Special cases, updates, volume"} onPress={() => props.onOpen("advanced")} />
+        <LinkRow icon="options-outline" label={text.advanced.title} hint={iOS ? t.advancedHintIos : t.advancedHint} onPress={() => props.onOpen("advanced")} />
       </Section>
+
+      <LanguageSection />
     </View>
   );
 }
 
-function addWidget(widget: "schedule" | "skip"): void {
+function addWidget(widget: "schedule" | "skip", { ok, settings: t }: Texts): void {
   if (AlarmEngine?.addWidget(widget) || !iOS) return;
-  Alert.alert(
-    "Add it from the home screen",
-    `Hold an empty spot on the home screen, tap Edit and Add Widget, and search for Studie+ Alarm. ${
-      widget === "skip" ? "It is called “Not coming tomorrow”." : "It is called “Schedule” and comes in two sizes."
-    }`,
-  );
+  Alert.alert(t.addTitle, `${t.addText} ${widget === "skip" ? t.addSkipName : t.addScheduleName}`, [{ text: ok }]);
 }
 
-/** "1 h 15 min" */
-const duration = (minutes: number): string =>
-  [minutes >= 60 && `${Math.floor(minutes / 60)} h`, (minutes % 60 > 0 || minutes === 0) && `${minutes % 60} min`]
-    .filter(Boolean)
-    .join(" ");
-
-function ignoredSummary({ ignored }: Config): string {
-  const all = [...ignored.subjects, ...ignored.teachers, ...ignored.rooms];
-  return all.length === 0 ? "None" : all.join(", ");
-}
+const ignoredSummary = ({ ignored }: Config): string =>
+  [...ignored.subjects, ...ignored.teachers, ...ignored.rooms].join(", ");
 
 function NotificationsPage() {
   const { config, update } = useConfig();
+  const text = useText();
+  const t = text.notifications;
   const { homework, morning, problems } = config.notifications;
   const set = (patch: Partial<Config["notifications"]>) =>
     update({ notifications: { ...config.notifications, ...patch } });
 
   return (
     <View>
-      <Section title="Homework" description="When your last lesson of the day is over: the homework for the next school day.">
-        <Toggle label="On" value={homework.enabled} onChange={(enabled) => set({ homework: { ...homework, enabled } })} />
+      <Section title={t.homework} description={t.homeworkText}>
+        <Toggle label={text.on} value={homework.enabled} onChange={(enabled) => set({ homework: { ...homework, enabled } })} />
         {homework.enabled && (
           <>
-            <Toggle label="Silent" value={homework.silent} onChange={(silent) => set({ homework: { ...homework, silent } })} />
-            <Text style={[ui.label, { marginBottom: 6 }]}>Show homework for</Text>
+            <Toggle label={text.silent} value={homework.silent} onChange={(silent) => set({ homework: { ...homework, silent } })} />
+            <Text style={[ui.label, { marginBottom: 6 }]}>{t.showFor}</Text>
             <Segmented
               value={homework.target}
               onChange={(target) => set({ homework: { ...homework, target } })}
               options={[
-                { value: "next", label: "Next school day" },
-                { value: "tomorrow", label: "Only tomorrow" },
+                { value: "next", label: t.nextDay },
+                { value: "tomorrow", label: t.onlyTomorrow },
               ]}
             />
             <Toggle
-              label="Also when there is none" value={homework.whenNone}
+              label={t.whenNone} value={homework.whenNone}
               onChange={(whenNone) => set({ homework: { ...homework, whenNone } })}
             />
           </>
         )}
       </Section>
-      <Section title="First lesson" description="When the alarm rings: what your first lesson is, where and when.">
-        <Toggle label="On" value={morning.enabled} onChange={(enabled) => set({ morning: { ...morning, enabled } })} />
+      <Section title={t.firstLesson} description={t.firstLessonText}>
+        <Toggle label={text.on} value={morning.enabled} onChange={(enabled) => set({ morning: { ...morning, enabled } })} />
         {morning.enabled && (
-          <Toggle label="Silent" value={morning.silent} onChange={(silent) => set({ morning: { ...morning, silent } })} />
+          <Toggle label={text.silent} value={morning.silent} onChange={(silent) => set({ morning: { ...morning, silent } })} />
         )}
       </Section>
-      <Section title="Problems" description="When the app couldn't check your schedule before the alarm, or has to be logged in again.">
-        <Toggle label="On" value={problems.enabled} onChange={(enabled) => set({ problems: { ...problems, enabled } })} />
+      <Section title={t.problems} description={t.problemsText}>
+        <Toggle label={text.on} value={problems.enabled} onChange={(enabled) => set({ problems: { ...problems, enabled } })} />
         {problems.enabled && (
-          <Toggle label="Silent" value={problems.silent} onChange={(silent) => set({ problems: { ...problems, silent } })} />
+          <Toggle label={text.silent} value={problems.silent} onChange={(silent) => set({ problems: { ...problems, silent } })} />
         )}
       </Section>
     </View>
@@ -209,6 +204,7 @@ function NotificationsPage() {
 
 function IgnoredPage() {
   const { config, update } = useConfig();
+  const t = useText().ignored;
   const [suggestions, setSuggestions] = useState({ subjects: [], rooms: [], teachers: [] } as Omit<Lists, "classes"> & { subjects: string[] });
 
   // What the class server sent, plus whatever is in the schedule itself.
@@ -237,11 +233,11 @@ function IgnoredPage() {
   return (
     <View>
       <Text style={{ color: colors.muted, marginBottom: 12 }}>
-        Ignored lessons don't wake you. They stay in the schedule, faded. To skip just one lesson, hold it in the schedule.
+        {t.text}
       </Text>
-      {editor("subjects", "Subjects", "Add a subject", "“Biologi” ignores every level, “Biologi B” only that one.")}
-      {editor("teachers", "Teachers", "Add a teacher")}
-      {editor("rooms", "Rooms", "Add a room", "A lesson that is also in another room still counts.")}
+      {editor("subjects", t.subjects, t.addSubject, t.subjectsText)}
+      {editor("teachers", t.teachers, t.addTeacher)}
+      {editor("rooms", t.rooms, t.addRoom, t.roomsText)}
     </View>
   );
 }
@@ -249,9 +245,11 @@ function IgnoredPage() {
 function AdvancedPage() {
   const { config, update } = useConfig();
   const { alarm, setAlarm } = useAlarmSettings();
+  const text = useText();
+  const t = text.advanced;
   return (
     <View>
-      <Section title="Special cases" description="Replace the usual time when your first lesson starts at a certain time.">
+      <Section title={t.specialCases} description={t.specialCasesText}>
         <ConditionalOffsetEditor
           value={config.conditionalOffset}
           onChange={(conditionalOffset) => update({ conditionalOffset })}
@@ -259,28 +257,25 @@ function AdvancedPage() {
       </Section>
 
       {iOS ? (
-        <Section
-          title="Ringing"
-          description="The alarm rings until you stop or snooze it, also when the phone is on silent. Its volume is the ringtone volume, which you find in the iPhone's settings under Sounds & Haptics."
-        >
+        <Section title={t.ringing} description={t.ringingIos}>
           {null}
         </Section>
       ) : (
-        <Section title="Ringing">
+        <Section title={t.ringing}>
           <Stepper
-            label="Fade in" hint="Time to reach full volume" value={alarm.fadeIn}
-            onChange={(fadeIn) => setAlarm({ fadeIn })} unit="sec" step={10} max={300}
+            label={t.fadeIn} hint={t.fadeInHint} value={alarm.fadeIn}
+            onChange={(fadeIn) => setAlarm({ fadeIn })} unit={text.seconds} step={10} max={300}
           />
           <Stepper
-            label="Give up after" hint="If you don't react, it snoozes and tries again until your lesson starts"
-            value={alarm.ringFor} onChange={(ringFor) => setAlarm({ ringFor })} unit="min" step={1} min={1} max={60}
+            label={t.giveUp} hint={t.giveUpHint}
+            value={alarm.ringFor} onChange={(ringFor) => setAlarm({ ringFor })} unit={text.minutes} step={1} min={1} max={60}
           />
           <Toggle
-            label="Own volume" hint="Otherwise the phone's alarm volume is used"
+            label={t.ownVolume} hint={t.ownVolumeHint}
             value={alarm.volume !== null} onChange={(own) => setAlarm({ volume: own ? 80 : null })}
           />
           {alarm.volume !== null && (
-            <Stepper label="Volume" value={alarm.volume} onChange={(volume) => setAlarm({ volume })} unit="%" step={10} min={10} max={100} />
+            <Stepper label={t.volume} value={alarm.volume} onChange={(volume) => setAlarm({ volume })} unit="%" step={10} min={10} max={100} />
           )}
         </Section>
       )}
@@ -288,21 +283,21 @@ function AdvancedPage() {
       <ScheduleUpdateSection />
 
       {config.useLogin ? (
-        <Section title="School" description="The school's number at Studie+. 281075 is Aarhus Tech. Log in again after changing it.">
-          <Row label="Number">
+        <Section title={t.school} description={t.schoolText}>
+          <Row label={t.number}>
             <TextInput
               style={[ui.input, { width: 120 }]}
               value={config.instnr}
               onChangeText={(instnr) => update({ instnr: instnr.replace(/\D/g, "") })}
               keyboardType="number-pad"
-              accessibilityLabel="School number"
+              accessibilityLabel={t.schoolNumber}
             />
           </Row>
         </Section>
       ) : (
-        <Section title="Past days">
+        <Section title={t.pastDays}>
           <Toggle
-            label="Save days that have passed" hint="The class server forgets them. Only counts from when you turn this on."
+            label={t.saveDays} hint={t.saveDaysHint}
             value={config.keepHistory} onChange={(keepHistory) => update({ keepHistory })}
           />
         </Section>

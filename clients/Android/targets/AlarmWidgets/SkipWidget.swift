@@ -5,9 +5,10 @@ import WidgetKit
 /// A button on the home screen: coming tomorrow, or not.
 struct SkipWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "SkipWidget", provider: StateProvider()) { SkipView(entry: $0) }
-      .configurationDisplayName("Not coming tomorrow")
-      .description("Tap to turn off the alarm for the next school day, for example when you're sick. Tap again to undo. It turns itself back on.")
+    let texts = Store.read().texts
+    return StaticConfiguration(kind: "SkipWidget", provider: StateProvider()) { SkipView(entry: $0) }
+      .configurationDisplayName(texts.skip)
+      .description(texts.skipDescription)
       .supportedFamilies([.systemSmall])
       .contentMarginsDisabled()
   }
@@ -17,14 +18,15 @@ struct SkipView: View {
   let entry: StateEntry
 
   var body: some View {
+    let texts = entry.state.texts
     let skipped = entry.state.activeSkip(entry.now)
     let next = entry.state.nextWake(entry.now)
     Button(intent: ToggleSkipIntent()) {
       VStack(alignment: .leading, spacing: 4) {
         Image(systemName: skipped != nil ? "bell.slash.fill" : "alarm.fill").font(.system(size: 30))
         Spacer(minLength: 0)
-        Text(title(skipped, next)).font(.system(size: 17, weight: .bold)).minimumScaleFactor(0.7)
-        Text(skipped != nil ? "Tap to undo" : next.map { "Alarm \(Dates.hhmm($0.at))" } ?? "")
+        Text(title(skipped, next, texts)).font(.system(size: 17, weight: .bold)).minimumScaleFactor(0.7)
+        Text(skipped != nil ? texts.tapToUndo : next.map { texts.alarmAt(Dates.hhmm($0.at)) } ?? "")
           .font(.system(size: 14))
       }
       .foregroundStyle(.white)
@@ -36,8 +38,8 @@ struct SkipView: View {
     .containerBackground(skipped != nil ? Palette.warning : Palette.accent, for: .widget)
   }
 
-  private func title(_ skipped: String?, _ next: Wake?) -> String {
-    if let skipped { return "Not coming \(Dates.relative(skipped, entry.now))" }
-    return next.map { "Coming \(Dates.relative($0.date, entry.now))" } ?? "No alarm planned"
+  private func title(_ skipped: String?, _ next: Wake?, _ texts: Texts) -> String {
+    if let skipped { return texts.notComing(Dates.relative(skipped, entry.now, texts)) }
+    return next.map { texts.coming(Dates.relative($0.date, entry.now, texts)) } ?? texts.noAlarm
   }
 }

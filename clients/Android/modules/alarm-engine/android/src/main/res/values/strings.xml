@@ -1,0 +1,41 @@
+<!-- For another language, copy this file to values-<its code> and translate it. -->
+<resources>
+  <string name="widget_schedule_name">Schedule</string>
+  <string name="widget_schedule_description">Your lessons, one day at a time</string>
+  <string name="widget_skip_name">Not coming tomorrow</string>
+  <string name="widget_skip_description">Tap to turn off the alarm for the next school day, for example when you\'re sick. Tap again to undo. It turns itself back on.</string>
+
+  <string name="day_format">EEE d MMM</string>
+  <string name="today">today</string>
+  <string name="tomorrow">tomorrow</string>
+
+  <string name="alarm">Alarm</string>
+  <string name="alarm_at">Alarm %s</string>
+  <string name="no_alarm">No alarm planned</string>
+  <string name="first_lesson">First lesson</string>
+  <string name="first_lesson_is">First lesson: %s</string>
+  <string name="stop">Stop</string>
+  <string name="snooze">Snooze</string>
+  <string name="snooze_minutes">Snooze %d min</string>
+  <string name="snoozed_until">Snoozed until %s</string>
+  <string name="turn_off">Turn off</string>
+  <string name="alarm_sound">Alarm sound</string>
+  <string name="chosen_sound">Chosen sound</string>
+
+  <string name="coming">Coming %s</string>
+  <string name="not_coming">Not coming %s</string>
+  <string name="tap_to_undo">Tap to undo</string>
+  <string name="day_not_coming">%s, not coming</string>
+  <string name="previous_day">Previous day</string>
+  <string name="next_day">Next day</string>
+  <string name="no_lessons">No lessons</string>
+  <string name="unknown_day">Open the app to see this day</string>
+
+  <string name="checking">Checking your schedule</string>
+  <string name="channel_checks">Checking the schedule</string>
+  <string name="channel_snoozed">Snoozed alarm</string>
+  <string name="channel_homework">Homework for the next day</string>
+  <string name="channel_morning">First lesson of the day</string>
+  <string name="channel_problems">Problems with the schedule</string>
+  <string name="channel_with_sound">%s (with sound)</string>
+</resources>

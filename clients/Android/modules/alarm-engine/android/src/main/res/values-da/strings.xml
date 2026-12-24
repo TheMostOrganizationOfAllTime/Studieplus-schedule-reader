@@ -1,0 +1,40 @@
+<resources>
+  <string name="widget_schedule_name">Skema</string>
+  <string name="widget_schedule_description">Dine lektioner, én dag ad gangen</string>
+  <string name="widget_skip_name">Kommer ikke i morgen</string>
+  <string name="widget_skip_description">Tryk for at slå alarmen fra til næste skoledag, for eksempel når du er syg. Tryk igen for at fortryde. Den slår sig selv til igen.</string>
+
+  <string name="day_format">EEE d. MMM</string>
+  <string name="today">i dag</string>
+  <string name="tomorrow">i morgen</string>
+
+  <string name="alarm">Alarm</string>
+  <string name="alarm_at">Alarm %s</string>
+  <string name="no_alarm">Ingen alarm planlagt</string>
+  <string name="first_lesson">Første lektion</string>
+  <string name="first_lesson_is">Første lektion: %s</string>
+  <string name="stop">Stop</string>
+  <string name="snooze">Udsæt</string>
+  <string name="snooze_minutes">Udsæt %d min</string>
+  <string name="snoozed_until">Udsat til %s</string>
+  <string name="turn_off">Slå fra</string>
+  <string name="alarm_sound">Alarmlyd</string>
+  <string name="chosen_sound">Valgt lyd</string>
+
+  <string name="coming">Kommer %s</string>
+  <string name="not_coming">Kommer ikke %s</string>
+  <string name="tap_to_undo">Tryk for at fortryde</string>
+  <string name="day_not_coming">%s, kommer ikke</string>
+  <string name="previous_day">Forrige dag</string>
+  <string name="next_day">Næste dag</string>
+  <string name="no_lessons">Ingen lektioner</string>
+  <string name="unknown_day">Åbn appen for at se denne dag</string>
+
+  <string name="checking">Tjekker dit skema</string>
+  <string name="channel_checks">Tjek af skemaet</string>
+  <string name="channel_snoozed">Udsat alarm</string>
+  <string name="channel_homework">Lektier til næste dag</string>
+  <string name="channel_morning">Dagens første lektion</string>
+  <string name="channel_problems">Problemer med skemaet</string>
+  <string name="channel_with_sound">%s (med lyd)</string>
+</resources>

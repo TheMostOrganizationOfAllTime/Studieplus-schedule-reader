@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { useConfig } from "../config/ConfigContext";
+import { errorText, useText } from "../i18n";
 import { sync } from "../lib/sync";
 import type { ScheduleUpdateSettings } from "../types";
 import { TimeField } from "./TimeField";
@@ -9,6 +10,8 @@ import { Button, Section, Segmented, Stepper, colors, ui } from "./ui";
 
 export function ScheduleUpdateSection() {
   const { config, update } = useConfig();
+  const text = useText();
+  const t = text.updates;
   const settings = config.scheduleUpdate;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -22,9 +25,9 @@ export function ScheduleUpdateSection() {
     setStatus(null);
     try {
       await sync();
-      setStatus({ ok: true, text: "Updated this and next week" });
+      setStatus({ ok: true, text: t.updated });
     } catch (e) {
-      setStatus({ ok: false, text: e instanceof Error ? e.message : "Internal error" });
+      setStatus({ ok: false, text: errorText(e) });
     } finally {
       setBusy(false);
     }
@@ -32,26 +35,22 @@ export function ScheduleUpdateSection() {
 
   return (
     <Section
-      title="Schedule updates"
-      description={
-        Platform.OS === "ios"
-          ? "When the app should look for changes on its own. The iPhone has the last word: it can be later, or not at all if you have swiped the app away. Opening the app always checks."
-          : "When the app looks for changes on its own. It also checks right before the homework notification."
-      }
+      title={t.title}
+      description={Platform.OS === "ios" ? t.textIos : t.text}
     >
       <Segmented
         value={settings.mode}
         onChange={(mode) => set({ mode })}
         options={[
-          { value: "times", label: "At times of day" },
-          { value: "interval", label: "Every…" },
+          { value: "times", label: t.atTimes },
+          { value: "interval", label: t.every },
         ]}
       />
       {settings.mode === "times" ? (
         <TimeListEditor times={settings.times} onChange={(times) => set({ times })} />
       ) : (
         <View style={ui.row}>
-          <Text style={ui.label}>Update every (hh:mm)</Text>
+          <Text style={ui.label}>{t.interval}</Text>
           <TimeField
             value={settings.interval}
             onChange={(interval) => interval >= "00:15" && set({ interval })}
@@ -59,16 +58,16 @@ export function ScheduleUpdateSection() {
         </View>
       )}
       <Stepper
-        label="Last check before the alarm"
-        hint="If your first lesson was cancelled or moved, the alarm moves too"
+        label={t.lastCheck}
+        hint={t.lastCheckHint}
         value={settings.checkBefore}
         onChange={(checkBefore) => set({ checkBefore })}
-        unit="min"
+        unit={text.minutes}
         min={10}
         max={240}
       />
       <Button
-        title={busy ? "Updating…" : "Update now"}
+        title={busy ? t.updating : t.updateNow}
         onPress={requestUpdate}
         disabled={busy}
       />

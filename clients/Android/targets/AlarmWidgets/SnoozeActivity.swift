@@ -7,14 +7,16 @@ import WidgetKit
 /// Shows when a snoozed alarm rings again, with a button for those who got up in the meantime.
 /// The ringing itself is drawn by iOS.
 struct SnoozeActivity: Widget {
+  private var texts: Texts { Store.read().texts }
+
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: AlarmAttributes<WakeMetadata>.self) { context in
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text("Snoozed").font(.headline)
+          Text(texts.snoozed).font(.headline)
           remaining(context.state).font(.title2.bold()).monospacedDigit()
           if let wake = context.attributes.metadata {
-            Text("First lesson: \(wake.title), \(wake.text)").font(.caption).lineLimit(1)
+            Text(texts.firstLesson("\(wake.title), \(wake.text)")).font(.caption).lineLimit(1)
           }
         }
         Spacer()
@@ -27,7 +29,7 @@ struct SnoozeActivity: Widget {
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           VStack(alignment: .leading) {
-            Text("Snoozed")
+            Text(texts.snoozed)
             remaining(context.state).font(.title2.bold()).monospacedDigit()
           }
         }
@@ -50,6 +52,6 @@ struct SnoozeActivity: Widget {
   }
 
   private func turnOff(_ state: AlarmPresentationState) -> some View {
-    Button("Turn off", intent: TurnOffIntent(state.alarmID)).tint(.white)
+    Button(texts.turnOff, intent: TurnOffIntent(state.alarmID)).tint(.white)
   }
 }

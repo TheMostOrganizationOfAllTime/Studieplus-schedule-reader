@@ -44,7 +44,7 @@
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="First lesson"
+        android:text="@string/first_lesson"
         android:textColor="#444444"
         android:textSize="14sp" />
 
@@ -84,7 +84,7 @@
       android:layout_width="match_parent"
       android:layout_height="64dp"
       android:background="@drawable/alarm_button_stop"
-      android:text="Stop"
+      android:text="@string/stop"
       android:textAllCaps="false"
       android:textColor="#14293A"
       android:textSize="20sp"

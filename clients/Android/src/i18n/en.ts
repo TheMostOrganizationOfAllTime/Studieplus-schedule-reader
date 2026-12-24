@@ -1,0 +1,318 @@
+// Every text in the app. da.ts has the same ones in Danish, and TypeScript complains if one is missing.
+// The alarm, notifications and widgets have their own few: values/strings.xml on Android, Texts.swift on iOS.
+
+import { addDays, dateKey } from "../../../../lib/times";
+import type { LoginFailure } from "../lib/unilogin";
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const relativeDay = (d: Date, from: Date) =>
+  dateKey(d) === dateKey(addDays(from, 1)) ? "tomorrow" : weekdays[d.getDay()];
+
+const loginFailure: Record<LoginFailure, string> = {
+  "invalid-username": "Incorrect username",
+  "invalid-password": "Incorrect password",
+  unreachable: "Couldn't reach Studie+ servers",
+  internal: "Internal error",
+};
+
+/** By file name. The same names as in SoundPicker.swift. */
+const iosSounds: Record<string, string> = {
+  default: "The iPhone's default alarm",
+  "sunrise.wav": "Sunrise (starts quietly)",
+  "bells.wav": "Bells",
+  "beeps.wav": "Beeps",
+};
+
+export const en = {
+  /** For the date and time pickers on iOS: 24 hours and weeks from Monday. */
+  locale: "en-GB",
+  language: "Language",
+
+  back: "Back",
+  cancel: "Cancel",
+  close: "Close",
+  ok: "OK",
+  on: "On",
+  off: "Off",
+  silent: "Silent",
+  minutes: "min",
+  seconds: "sec",
+  less: "less",
+  more: "more",
+
+  // ───────────────────────── dates ─────────────────────────
+
+  weekdaysShort: weekdays.map((d) => d.slice(0, 3)),
+  /** "Wed 9 Dec" */
+  dayLabel: (d: Date) => `${weekdays[d.getDay()].slice(0, 3)} ${d.getDate()} ${months[d.getMonth()]}`,
+  today: "today",
+  tomorrow: "tomorrow",
+  /** "1 h 15 min" */
+  duration: (hours: number, minutes: number) =>
+    [hours > 0 && `${hours} h`, (minutes > 0 || hours === 0) && `${minutes} min`].filter(Boolean).join(" "),
+
+  // ───────────────────────── notifications ─────────────────────────
+
+  plan: {
+    lesson: "Lesson",
+    homeworkFor: (d: Date, from: Date) => `Homework for ${relativeDay(d, from)}`,
+    noHomeworkFor: (d: Date, from: Date) => `No homework for ${relativeDay(d, from)}`,
+  },
+  problems: {
+    loginTitle: "Log in again to keep your alarm up to date",
+    login: (error: string) => `${error}. Until then the alarm follows the last schedule that was fetched.`,
+    checkTitle: "Couldn't check today's schedule",
+    check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
+  },
+
+  // ───────────────────────── errors ─────────────────────────
+
+  loginFailure,
+  errors: {
+    internal: "Internal error",
+    unreachable: "Couldn't reach Studie+",
+    /** `code`: "HTTP 500", if there is one. */
+    badAnswer: (code?: string) => `Studie+ didn't send a schedule${code ? ` (${code})` : ""}`,
+    notLoggedIn: "Not logged in",
+    loginNotAccepted: "Studie+ did not accept the new login",
+    nothingChosen: "No server or classes chosen",
+    server: "The server didn't send a schedule",
+  },
+
+  // ───────────────────────── the schedule ─────────────────────────
+
+  schedule: {
+    title: "Schedule",
+    goToNext: "Go to next lesson",
+    showDay: "Show one day",
+    showWeek: "Show the whole week",
+    permission: "The alarm needs a permission to work. Tap to fix it.",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
+    chooseDate: "Choose a date",
+    week: (week: number, year: number) => `Week ${week} - ${year}`,
+    noLessons: "No lessons",
+    noLessonsWeek: "No lessons this week",
+    couldntUpdate: (error: string) => `Couldn't update: ${error}. This is the last schedule that was fetched.`,
+    hint: "Tap a lesson to see more. Hold it to skip it.",
+    updated: (day: string, time: string) => `Updated ${day} ${time}. Pull down to update.`,
+    fetching: "Fetching the schedule…",
+    couldntGet: (error: string) => `Couldn't get the schedule: ${error}\n\nPull down to try again.`,
+    noMore: "There is no more schedule.\n\nThe class server only knows this week and the next.",
+    notSaved: "This day wasn't saved.",
+    pastNotSaved:
+      "Past days aren't saved.\n\nThe class server only knows today and forward. You can save the days that pass under Settings, Advanced.",
+    skipped: "Skipped",
+    ignored: "Ignored",
+    notComing: "Not coming",
+    lessonHint: "Opens the lesson. Hold to skip it.",
+  },
+  alarmCard: {
+    notComing: (day: string) => `Not coming ${day}`,
+    notComingText: "No alarm. It turns itself back on after that.",
+    alarm: (day: string, time: string) => `Alarm ${day} at ${time}`,
+    none: "No alarm planned",
+    nothingToGetUpFor: "No lessons to get up for this week or next.",
+    turnedOff: "The alarm is turned off in the settings.",
+    button: "Not coming",
+    undo: "Undo",
+  },
+  lesson: {
+    lesson: "Lesson",
+    skipping: "You are skipping this lesson. It doesn't affect your alarm.",
+    ignored: "This lesson is ignored because of your settings. It doesn't affect your alarm.",
+    number: (n: number) => `Lesson ${n}`,
+    time: "Time",
+    room: "Room",
+    rooms: "Rooms",
+    teacher: "Teacher",
+    teachers: "Teachers",
+    class: "Class",
+    remark: "Remark",
+    homework: "Homework",
+    note: "Note",
+    skip: "Skip this lesson",
+    dontSkip: "Don't skip",
+  },
+  skipping: {
+    thisLesson: "this lesson",
+    backTitle: (name: string) => `Go to ${name} after all?`,
+    backText: "The lesson counts again when your alarm is set.",
+    backButton: "Don't skip it",
+    stopTitle: (name: string) => `Stop ignoring ${name}?`,
+    stopText: (name: string) => `You are ignoring every ${name} lesson.`,
+    stopButton: "Stop ignoring",
+    ruleTitle: (name: string) => `${name} is already ignored`,
+    ruleText: "Its room or teacher is on your list under Settings, Ignored lessons.",
+    skipTitle: (name: string) => `Skip ${name}?`,
+    skipText: "The alarm will act as if a skipped lesson isn't there.",
+    every: (name: string) => `Every ${name}`,
+    onlyThis: "Only this one",
+  },
+
+  // ───────────────────────── settings ─────────────────────────
+
+  settings: {
+    welcome: "Welcome",
+    title: "Settings",
+    continue: "Continue",
+    connected: "You're connected",
+    connectedText: "Set how long you need in the morning, and you're done.",
+    showSchedule: "Show my schedule",
+    alarm: "Alarm",
+    wakeMe: "Wake me for my first lesson",
+    prep: "Getting ready",
+    travel: "Getting to school",
+    wokenBefore: (duration: string, specialCases: number) =>
+      `You are woken ${duration} before your first lesson${
+        specialCases > 0 ? `, except in ${specialCases} special ${specialCases === 1 ? "case" : "cases"}` : ""
+      }.`,
+    snooze: "Snooze",
+    noSnooze: "No snooze button",
+    vibrate: "Vibrate",
+    sound: "Sound",
+    defaultSound: "The phone's default alarm",
+    tryAlarm: "Try the alarm",
+    widgets: "Home screen widgets",
+    addSchedule: "Add the schedule",
+    addScheduleHint: "Your lessons, day by day",
+    addSkip: "Add the “Not coming” button",
+    addSkipHint: "Turns off the next alarm with one tap",
+    addTitle: "Add it from the home screen",
+    addText:
+      "Hold an empty spot on the home screen, tap Edit and Add Widget, and search for Studie+ Alarm.",
+    addScheduleName: "It is called “Schedule” and comes in two sizes.",
+    addSkipName: "It is called “Not coming tomorrow”.",
+    more: "More",
+    login: (username: string) => `Unilogin: ${username}`,
+    server: (classes: string) => `Class server: ${classes}`,
+    advancedHint: "Special cases, updates, volume",
+    advancedHintIos: "Special cases, updates",
+  },
+  iosSounds,
+  readiness: {
+    title: "Make sure the alarm works",
+    notifications: "Notifications are off. Without them the alarm can't show on the screen.",
+    notificationsIos: "Notifications are off, so you won't hear about homework or your first lesson.",
+    allowNotifications: "Allow notifications",
+    alarms: "The app may not set exact alarms, so you could be woken late.",
+    alarmsIos: "The app may not set alarms, so it can't wake you.",
+    allowAlarms: "Allow exact alarms",
+    allowAlarmsIos: "Allow alarms",
+    fullScreen: "The alarm can't cover the lock screen.",
+    allowFullScreen: "Allow full screen",
+    background: "Android may stop the app to save battery, and then it can't check for changes at night.",
+    backgroundIos: "Background App Refresh is off, so the app can't check for changes on its own.",
+    allowBackground: "Allow in the background",
+  },
+  account: {
+    title: "Schedule source",
+    where: "Where is your schedule?",
+    loginText:
+      "Your own schedule straight from Studie+, with homework and notes, and as far back and forward as you like.",
+    serverText:
+      "Without a login the app knows less: only this week and the next, and it can be slightly off until the check right before your alarm.",
+    myUnilogin: "My Unilogin",
+    classServer: "Class server",
+    warningTitle: "Be careful with your password",
+    warningText:
+      "You are about to type a password into an app that isn't made by the company that password belongs to. Only continue if you trust this app.",
+    understand: "I understand",
+    uniloginText:
+      "The same login you use for Studie+. Your password is stored encrypted on this phone and only sent to Unilogin.",
+    warning:
+      "Be careful with your password: this app isn't made by the company it belongs to. Only continue if you trust this app.",
+    username: "Username",
+    password: "Password",
+    logIn: "Log in",
+    logInAgain: "Log in again",
+    loggingIn: "Logging in…",
+    loggedIn: "You are logged in.",
+    classServerText: "The address of a server that runs this project, and the classes you are in.",
+    address: "Address",
+    serverDown: "Server inaccessible",
+    classes: "Classes",
+    addClass: "Add a class",
+  },
+  notifications: {
+    title: "Notifications",
+    homework: "Homework",
+    homeworkText: "When your last lesson of the day is over: the homework for the next school day.",
+    showFor: "Show homework for",
+    nextDay: "Next school day",
+    onlyTomorrow: "Only tomorrow",
+    whenNone: "Also when there is none",
+    firstLesson: "First lesson",
+    firstLessonText: "When the alarm rings: what your first lesson is, where and when.",
+    problems: "Problems",
+    problemsText: "When the app couldn't check your schedule before the alarm, or has to be logged in again.",
+  },
+  ignored: {
+    title: "Ignored lessons",
+    none: "None",
+    text: "Ignored lessons don't wake you. They stay in the schedule, faded. To skip just one lesson, hold it in the schedule.",
+    subjects: "Subjects",
+    addSubject: "Add a subject",
+    subjectsText: "“Biologi” ignores every level, “Biologi B” only that one.",
+    teachers: "Teachers",
+    addTeacher: "Add a teacher",
+    rooms: "Rooms",
+    addRoom: "Add a room",
+    roomsText: "A lesson that is also in another room still counts.",
+  },
+  advanced: {
+    title: "Advanced",
+    specialCases: "Special cases",
+    specialCasesText: "Replace the usual time when your first lesson starts at a certain time.",
+    ringing: "Ringing",
+    ringingIos:
+      "The alarm rings until you stop or snooze it, also when the phone is on silent. Its volume is the ringtone volume, which you find in the iPhone's settings under Sounds & Haptics.",
+    fadeIn: "Fade in",
+    fadeInHint: "Time to reach full volume",
+    giveUp: "Give up after",
+    giveUpHint: "If you don't react, it snoozes and tries again until your lesson starts",
+    ownVolume: "Own volume",
+    ownVolumeHint: "Otherwise the phone's alarm volume is used",
+    volume: "Volume",
+    school: "School",
+    schoolText: "The school's number at Studie+. 281075 is Aarhus Tech. Log in again after changing it.",
+    number: "Number",
+    schoolNumber: "School number",
+    pastDays: "Past days",
+    saveDays: "Save days that have passed",
+    saveDaysHint: "The class server forgets them. Only counts from when you turn this on.",
+  },
+  specialCases: {
+    startsAt: (time: string) => `First lesson at ${time}`,
+    startsBetween: (from: string, to: string) => `First lesson ${from}–${to}`,
+    wakeBefore: (minutes: number) => `wake ${minutes} min before`,
+    wakeAt: (time: string) => `wake at ${time}`,
+    ifFirst: "If the first lesson starts…",
+    atTime: "At a time",
+    withinRange: "Within a range",
+    to: "to",
+    wakeMe: "…wake me",
+    before: "X min before",
+    minutesBefore: "minutes before",
+    rangeError: "The range must end after it starts",
+    minutesError: "Enter a whole number of minutes",
+  },
+  updates: {
+    title: "Schedule updates",
+    text: "When the app looks for changes on its own. It also checks right before the homework notification.",
+    textIos:
+      "When the app should look for changes on its own. The iPhone has the last word: it can be later, or not at all if you have swiped the app away. Opening the app always checks.",
+    atTimes: "At times of day",
+    every: "Every…",
+    interval: "Update every (hh:mm)",
+    lastCheck: "Last check before the alarm",
+    lastCheckHint: "If your first lesson was cancelled or moved, the alarm moves too",
+    updateNow: "Update now",
+    updating: "Updating…",
+    updated: "Updated this and next week",
+  },
+};
+
+export type Texts = typeof en;

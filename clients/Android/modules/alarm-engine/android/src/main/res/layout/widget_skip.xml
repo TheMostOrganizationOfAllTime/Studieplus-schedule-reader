@@ -30,7 +30,7 @@
       android:layout_height="wrap_content"
       android:ellipsize="end"
       android:maxLines="2"
-      android:text="Coming tomorrow"
+      android:text="@string/widget_skip_name"
       android:textColor="#FFFFFF"
       android:textSize="13sp"
       android:textStyle="bold" />
@@ -41,7 +41,7 @@
       android:layout_height="wrap_content"
       android:ellipsize="end"
       android:maxLines="1"
-      android:text="Alarm 06:45"
+      android:text="@string/alarm"
       android:textColor="#FFFFFF"
       android:textSize="12sp" />
   </LinearLayout>

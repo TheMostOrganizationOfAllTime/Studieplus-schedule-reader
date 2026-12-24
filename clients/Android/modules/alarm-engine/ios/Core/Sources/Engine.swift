@@ -71,12 +71,12 @@ public enum Engine {
     for wake in state.wakesToRing(Dates.now()) {
       let old = state.scheduled[wake.date].flatMap { waiting.contains($0.id) ? $0 : nil }
       let alarm = state.plan.alarm
-      let signature = "\(wake.at)|\(wake.title)|\(wake.text)|\(alarm.sound?.uri ?? "")|\(alarm.snooze)"
+      let signature = "\(wake.at)|\(wake.title)|\(wake.text)|\(alarm.sound?.uri ?? "")|\(alarm.snooze)|\(state.plan.language ?? "")"
       var current = old
       if old?.signature != signature {
         let new = ScheduledAlarm(id: UUID(), at: wake.at, signature: signature)
         do {
-          try await schedule(new.id, at: wake.at, title: wake.title, text: wake.text, settings: alarm)
+          try await schedule(new.id, at: wake.at, title: wake.title, text: wake.text, plan: state.plan)
           current = new
         } catch {
           // The old alarm, if there is one, is better than none.
@@ -93,7 +93,7 @@ public enum Engine {
 
     if let ringNow {
       try? await schedule(
-        UUID(), at: Dates.now() + 3000, title: ringNow.title, text: ringNow.text, settings: state.plan.alarm
+        UUID(), at: Dates.now() + 3000, title: ringNow.title, text: ringNow.text, plan: state.plan
       )
     }
   }
@@ -103,30 +103,32 @@ public enum Engine {
     try? AlarmManager.shared.cancel(id: testId)
     let next = state.nextWake(Dates.now())
     try await schedule(
-      testId, at: Dates.now() + 3000, title: next?.title ?? "Lesson", text: next?.text ?? "This is a test",
-      settings: state.plan.alarm
+      testId, at: Dates.now() + 3000, title: next?.title ?? state.texts.lesson,
+      text: next?.text ?? state.texts.testAlarm, plan: state.plan
     )
   }
 
   private static func schedule(
-    _ id: UUID, at: Double, title: String, text: String, settings: AlarmSettings
+    _ id: UUID, at: Double, title: String, text: String, plan: Plan
   ) async throws {
-    let heading = LocalizedStringResource(stringLiteral: "First lesson: \(title), \(text)")
+    let settings = plan.alarm
+    let texts = Texts.of(plan.language)
+    let heading = LocalizedStringResource(stringLiteral: texts.firstLesson("\(title), \(text)"))
     let snooze = settings.snooze > 0
-      ? AlarmButton(text: "Snooze", textColor: .white, systemImageName: "zzz") : nil
+      ? AlarmButton(text: .init(stringLiteral: texts.snooze), textColor: .white, systemImageName: "zzz") : nil
     let alert: AlarmPresentation.Alert
     if #available(iOS 26.1, *) {
       alert = .init(title: heading, secondaryButton: snooze, secondaryButtonBehavior: snooze == nil ? nil : .countdown)
     } else {
       alert = .init(
         title: heading,
-        stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"),
+        stopButton: AlarmButton(text: .init(stringLiteral: texts.stop), textColor: .white, systemImageName: "stop.circle"),
         secondaryButton: snooze, secondaryButtonBehavior: snooze == nil ? nil : .countdown
       )
     }
     let presentation = snooze == nil
       ? AlarmPresentation(alert: alert)
-      : AlarmPresentation(alert: alert, countdown: .init(title: "Snoozed"))
+      : AlarmPresentation(alert: alert, countdown: .init(title: .init(stringLiteral: texts.snoozed)))
     let attributes = AlarmAttributes(
       presentation: presentation, metadata: WakeMetadata(title: title, text: text), tintColor: Palette.accent
     )
@@ -160,10 +162,10 @@ public enum Engine {
     let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(planned) }
     center.removePendingNotificationRequests(withIdentifiers: old)
     for wake in state.wakesToRing(now) {
-      await notify("morning", id: "\(planned)morning-\(wake.date)", at: wake.at, "First lesson: \(wake.title)", wake.text)
+      await notify("morning", id: "\(planned)morning-\(wake.date)", at: wake.at, state.texts.firstLesson(wake.title), wake.text)
     }
     if let wake = morningNow {
-      await notify("morning", id: "morning-\(wake.date)", at: nil, "First lesson: \(wake.title)", wake.text)
+      await notify("morning", id: "morning-\(wake.date)", at: nil, state.texts.firstLesson(wake.title), wake.text)
     }
     for homework in state.plan.homework where homework.at > now {
       await notify("homework", id: "\(planned)homework-\(Int(homework.at))", at: homework.at, homework.title, homework.text)

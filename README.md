@@ -15,6 +15,7 @@ The repository has two parts:
 - Has a **Not coming** button for sick days. It turns off the next alarm and turns itself back on afterwards.
 - Notifies you of the homework for the next school day when your last lesson is over, and of your first lesson when the alarm rings.
 - Has two home screen widgets: the schedule, and the Not coming button.
+- Speaks English and Danish. It starts in the language of your phone, and you can change it on the first screen or at the bottom of the settings. What your teachers write stays as it is.
 
 ### Login or class server?
 
@@ -202,5 +203,7 @@ TZ=Europe/Copenhagen npm run server
 - `clients/Android/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
 - `clients/Android/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
 - `clients/Android/targets/AlarmWidgets` has the iPhone widgets.
+
+To add a language, translate `src/i18n/en.ts` and add it to `languages.ts` next to it. The native parts have a few texts of their own: `android/src/main/res/values/strings.xml` and `ios/Core/Sources/Texts.swift` in `alarm-engine`, and `languages/en.json` for what the iPhone itself asks.
 
 Run the tests with `npm test`. The native parts have their own, which GitHub runs for every pull request.

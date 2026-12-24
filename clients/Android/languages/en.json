@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSAlarmKitUsageDescription": "The app wakes you in time for your first lesson.",
+    "NSLocalNetworkUsageDescription": "Needed if your schedule comes from a class server on your own network.",
+    "Localizable.strings": {
+      "Not coming tomorrow": "Not coming tomorrow"
+    }
+  }
+}
