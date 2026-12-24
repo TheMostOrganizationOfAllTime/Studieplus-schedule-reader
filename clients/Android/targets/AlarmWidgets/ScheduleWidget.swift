@@ -23,9 +23,10 @@ struct MoveDayIntent: AppIntent {
 /// so the whole day is made to fit, and arrows change the day.
 struct ScheduleWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "ScheduleWidget", provider: StateProvider()) { ScheduleView(entry: $0) }
-      .configurationDisplayName("Schedule")
-      .description("Your lessons, one day at a time")
+    let texts = Store.read().texts
+    return StaticConfiguration(kind: "ScheduleWidget", provider: StateProvider()) { ScheduleView(entry: $0) }
+      .configurationDisplayName(texts.schedule)
+      .description(texts.scheduleDescription)
       .supportedFamilies([.systemLarge, .systemMedium])
       .contentMarginsDisabled()
   }
@@ -44,7 +45,7 @@ struct ScheduleView: View {
       if let day, !day.lessons.isEmpty {
         DayView(lessons: visible(day.lessons), notComing: notComing, now: entry.now)
       } else {
-        Text(day?.known == true ? "No lessons" : "Open the app to see this day")
+        Text(day?.known == true ? entry.state.texts.noLessons : entry.state.texts.unknownDay)
           .font(.system(size: 14))
           .foregroundStyle(Palette.muted)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,16 +55,18 @@ struct ScheduleView: View {
   }
 
   private func header(_ date: String, _ notComing: Bool) -> some View {
-    HStack(spacing: 0) {
-      arrow("chevron.left", "Previous day", -1)
+    let texts = entry.state.texts
+    let label = Dates.label(date, texts)
+    return HStack(spacing: 0) {
+      arrow("chevron.left", texts.previousDay, -1)
       Button(intent: MoveDayIntent(by: 0)) {
-        Text(Dates.label(date) + (notComing ? " · not coming" : ""))
+        Text(notComing ? texts.dayNotComing(label) : label)
           .font(.system(size: 15, weight: .bold))
           .lineLimit(1)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .contentShape(Rectangle())
       }
-      arrow("chevron.right", "Next day", 1)
+      arrow("chevron.right", texts.nextDay, 1)
     }
     .buttonStyle(.plain)
     .foregroundStyle(.white)

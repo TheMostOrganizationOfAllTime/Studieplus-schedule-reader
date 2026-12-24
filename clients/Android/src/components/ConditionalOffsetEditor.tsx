@@ -1,8 +1,18 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { describeCondition, describeOffset, encodeOffset, type Offset } from "../../../../lib/offsets";
+import { encodeOffset, parseOffset, type Offset } from "../../../../lib/offsets";
+import { useText } from "../i18n";
+import type { Texts } from "../i18n/en";
 import { TimeField } from "./TimeField";
 import { IconButton, Segmented, colors, ui } from "./ui";
+
+/** "First lesson 08:00–09:00: wake 60 min before" */
+function describe(condition: string, offset: string, t: Texts["specialCases"]): string {
+  const [from, to] = condition.split("-");
+  const o = parseOffset(offset);
+  const action = !o ? offset : o.kind === "before" ? t.wakeBefore(o.minutes) : t.wakeAt(o.time);
+  return `${to ? t.startsBetween(from, to) : t.startsAt(from)}: ${action}`;
+}
 
 interface Props {
   value: Record<string, string>;
@@ -10,6 +20,7 @@ interface Props {
 }
 
 export function ConditionalOffsetEditor({ value, onChange }: Props) {
+  const t = useText().specialCases;
   const [condition, setCondition] = useState<"at" | "range">("range");
   const [from, setFrom] = useState("08:00");
   const [to, setTo] = useState("09:00");
@@ -20,14 +31,14 @@ export function ConditionalOffsetEditor({ value, onChange }: Props) {
 
   const add = () => {
     if (condition === "range" && from >= to) {
-      setError("The range must end after it starts");
+      setError(t.rangeError);
       return;
     }
     let offset: Offset;
     if (action === "before") {
       const n = Number(minutes);
       if (!Number.isInteger(n) || n < 0) {
-        setError("Enter a whole number of minutes");
+        setError(t.minutesError);
         return;
       }
       offset = { kind: "before", minutes: n };
@@ -49,38 +60,38 @@ export function ConditionalOffsetEditor({ value, onChange }: Props) {
       {Object.entries(value).sort().map(([key, val]) => (
         <View key={key} style={ui.row}>
           <Text style={[ui.label, { flex: 1 }]}>
-            {describeCondition(key)}: {describeOffset(val)}
+            {describe(key, val, t)}
           </Text>
           <IconButton name="close" color={colors.danger} onPress={() => remove(key)} />
         </View>
       ))}
 
-      <Text style={[ui.label, { marginTop: 8, marginBottom: 4 }]}>If the first lesson starts…</Text>
+      <Text style={[ui.label, { marginTop: 8, marginBottom: 4 }]}>{t.ifFirst}</Text>
       <Segmented
         value={condition}
         onChange={setCondition}
         options={[
-          { value: "at", label: "At a time" },
-          { value: "range", label: "Within a range" },
+          { value: "at", label: t.atTime },
+          { value: "range", label: t.withinRange },
         ]}
       />
       <View style={ui.row}>
         <TimeField value={from} onChange={setFrom} />
         {condition === "range" && (
           <>
-            <Text style={ui.label}>to</Text>
+            <Text style={ui.label}>{t.to}</Text>
             <TimeField value={to} onChange={setTo} />
           </>
         )}
       </View>
 
-      <Text style={[ui.label, { marginBottom: 4 }]}>…wake me</Text>
+      <Text style={[ui.label, { marginBottom: 4 }]}>{t.wakeMe}</Text>
       <Segmented
         value={action}
         onChange={setAction}
         options={[
-          { value: "before", label: "X min before" },
-          { value: "at", label: "At a time" },
+          { value: "before", label: t.before },
+          { value: "at", label: t.atTime },
         ]}
       />
       <View style={ui.row}>
@@ -92,7 +103,7 @@ export function ConditionalOffsetEditor({ value, onChange }: Props) {
               onChangeText={setMinutes}
               keyboardType="number-pad"
             />
-            <Text style={ui.label}>minutes before</Text>
+            <Text style={ui.label}>{t.minutesBefore}</Text>
           </>
         ) : (
           <TimeField value={wakeAt} onChange={setWakeAt} />

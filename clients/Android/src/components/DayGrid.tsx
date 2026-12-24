@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dateKey, dateToHhmm, pad2 } from "../../../../lib/times";
 import type { Day, Lesson } from "../../../../lib/types";
 import { ignoreReason, lessonKey, placeLessons } from "../../../../lib/wake";
+import { useText } from "../i18n";
 import { lessonKind } from "../lib/sync";
 import type { Config } from "../types";
 import { colors, lessonColors } from "./ui";
@@ -90,8 +91,9 @@ function LessonBlock(props: {
   onLongPress: (l: Lesson) => void;
 }) {
   const { lesson: l, ignored, notComing, compact } = props;
+  const t = useText().schedule;
   const off = ignored !== null || notComing;
-  const status = ignored === "skip" ? "Skipped" : ignored === "rule" ? "Ignored" : notComing ? "Not coming" : null;
+  const status = ignored === "skip" ? t.skipped : ignored === "rule" ? t.ignored : notComing ? t.notComing : null;
   const minutes = minutesOf(l.end) - minutesOf(l.start);
   const time = `${dateToHhmm(l.start)}-${dateToHhmm(l.end)}`;
   const text = [styles.text, off && styles.textOff];
@@ -101,7 +103,7 @@ function LessonBlock(props: {
       onLongPress={() => props.onLongPress(l)}
       accessibilityRole="button"
       accessibilityLabel={[l.title, time, l.rooms.join(" "), status].filter(Boolean).join(", ")}
-      accessibilityHint="Opens the lesson. Hold to skip it."
+      accessibilityHint={t.lessonHint}
       style={({ pressed }) => [
         styles.block,
         { backgroundColor: lessonColors[lessonKind(l)] },

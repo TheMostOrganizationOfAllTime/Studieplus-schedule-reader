@@ -1,6 +1,7 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useText } from "../i18n";
 import { colors } from "./ui";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 /** Asks for a date or a time. Android has a dialog for that, iOS only the wheels and the calendar inside it. */
 export function PickerDialog({ mode, value, onPick, onCancel }: Props) {
+  const t = useText();
   const [chosen, setChosen] = useState(value);
   if (Platform.OS !== "ios") {
     return (
@@ -20,6 +22,8 @@ export function PickerDialog({ mode, value, onPick, onCancel }: Props) {
         mode={mode}
         is24Hour
         firstDayOfWeek={1}
+        positiveButton={{ label: t.ok }}
+        negativeButton={{ label: t.cancel }}
         onValueChange={(_event, date) => onPick(date)}
         onDismiss={onCancel}
       />
@@ -28,23 +32,23 @@ export function PickerDialog({ mode, value, onPick, onCancel }: Props) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Cancel" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={t.cancel} />
         <View style={styles.dialog}>
           <DateTimePicker
             value={chosen}
             mode={mode}
             display={mode === "date" ? "inline" : "spinner"}
-            locale="en-GB" // 24 hours and weeks from Monday, like the rest of the app
+            locale={t.locale}
             accentColor={colors.accent}
             themeVariant="light"
             onValueChange={(_event, date) => setChosen(date)}
           />
           <View style={styles.buttons}>
             <Pressable onPress={onCancel} style={styles.button} accessibilityRole="button">
-              <Text style={styles.buttonText}>Cancel</Text>
+              <Text style={styles.buttonText}>{t.cancel}</Text>
             </Pressable>
             <Pressable onPress={() => onPick(chosen)} style={styles.button} accessibilityRole="button">
-              <Text style={styles.buttonText}>OK</Text>
+              <Text style={styles.buttonText}>{t.ok}</Text>
             </Pressable>
           </View>
         </View>

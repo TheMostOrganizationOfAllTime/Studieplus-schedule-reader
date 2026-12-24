@@ -10,8 +10,9 @@ import {
 } from "../../../../lib/types";
 import { fetchClassSchedule } from "../api/server";
 import { getConfig, updateConfig } from "../config/store";
+import { text } from "../i18n";
 import type { Config } from "../types";
-import { login, loginFailureMessage } from "./unilogin";
+import { login } from "./unilogin";
 
 export interface StoredWeek {
   updatedAt: Date;
@@ -106,7 +107,7 @@ const newLoginMayHelp = (e: unknown) =>
 /** Runs `work` with the saved session and logs in again, at most once, if the session is no longer accepted. */
 async function withSession<T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> {
   const config = getConfig();
-  if (!config.utoken) throw new Error("Not logged in");
+  if (!config.utoken) throw new Error(text().errors.notLoggedIn);
 
   // The config lib/apiCore.ts expects. getWeek doesn't use the id ranges.
   const cfg: LibConfig = {
@@ -122,11 +123,11 @@ async function withSession<T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> 
 
   let renewed = false;
   const renew = async () => {
-    if (renewed) throw new Error("Studie+ did not accept the new login");
+    if (renewed) throw new Error(text().errors.loginNotAccepted);
     renewed = true;
     const result = await login(config.username, config.password, config.instnr);
     if (!result.ok) {
-      const message = loginFailureMessage[result.reason];
+      const message = text().loginFailure[result.reason];
       if (result.reason === "invalid-username" || result.reason === "invalid-password") {
         // Trying a wrong password again and again could lock the account.
         updateConfig({ utoken: null });

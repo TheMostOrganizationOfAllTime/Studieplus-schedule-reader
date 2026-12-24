@@ -3,8 +3,9 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { dateToHhmm } from "../../../../lib/times";
 import type { Lesson } from "../../../../lib/types";
-import { dayLabel, ignoreReason } from "../../../../lib/wake";
+import { ignoreReason } from "../../../../lib/wake";
 import { useConfig } from "../config/ConfigContext";
+import { useText } from "../i18n";
 import { askToSkip } from "../lib/skipping";
 import { lessonKind } from "../lib/sync";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,6 +14,7 @@ import { Button, colors, lessonColors } from "./ui";
 /** Everything Studie+ knows about one lesson. */
 export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onClose: () => void }) {
   const { config } = useConfig();
+  const t = useText();
   const insets = useSafeAreaInsets();
   if (!l) return null;
   const reason = ignoreReason(l, config);
@@ -20,11 +22,11 @@ export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onC
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.headerText} numberOfLines={2}>{l.title || "Lesson"}</Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <Text style={styles.headerText} numberOfLines={2}>{l.title || t.lesson.lesson}</Text>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.close}>
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
           </View>
@@ -32,24 +34,23 @@ export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onC
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16 }}>
             {reason && (
               <Text style={styles.ignored}>
-                {reason === "skip" ? "You are skipping this lesson." : "This lesson is ignored because of your settings."}
-                {" It doesn't affect your alarm."}
+                {reason === "skip" ? t.lesson.skipping : t.lesson.ignored}
               </Text>
             )}
             <Field
-              label={l.index ? `Lesson ${l.index}` : "Time"}
-              value={`${dayLabel(l.start)}, ${dateToHhmm(l.start)} - ${dateToHhmm(l.end)}`}
+              label={l.index ? t.lesson.number(l.index) : t.lesson.time}
+              value={`${t.dayLabel(l.start)}, ${dateToHhmm(l.start)} - ${dateToHhmm(l.end)}`}
             />
-            <Field label={l.rooms.length > 1 ? "Rooms" : "Room"} value={l.rooms.join(", ")} />
-            <Field label={l.teachers.length > 1 ? "Teachers" : "Teacher"} value={l.teachers.join(", ")} />
-            <Field label="Class" value={l.classes.join(", ")} />
-            <Field label="Remark" value={l.remark} />
-            <Field label="Homework" value={l.homework} box={lessonColors.homework} />
-            <Field label="Note" value={l.note} box={lessonColors.note} />
+            <Field label={l.rooms.length > 1 ? t.lesson.rooms : t.lesson.room} value={l.rooms.join(", ")} />
+            <Field label={l.teachers.length > 1 ? t.lesson.teachers : t.lesson.teacher} value={l.teachers.join(", ")} />
+            <Field label={t.lesson.class} value={l.classes.join(", ")} />
+            <Field label={t.lesson.remark} value={l.remark} />
+            <Field label={t.lesson.homework} value={l.homework} box={lessonColors.homework} />
+            <Field label={t.lesson.note} value={l.note} box={lessonColors.note} />
           </ScrollView>
           <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
             {l.end > new Date() && (
-              <Button title={reason ? "Don't skip" : "Skip this lesson"} onPress={() => askToSkip(l)} />
+              <Button title={reason ? t.lesson.dontSkip : t.lesson.skip} onPress={() => askToSkip(l)} />
             )}
           </View>
         </View>

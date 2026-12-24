@@ -75,9 +75,15 @@ class ScheduleWidget : AppWidgetProvider() {
       val date = shownDate(store, id)
       val day = store.plan.days.firstOrNull { it.date == date }
       val skipped = store.skipDate == date
+      val texts = context.inAppLanguage()
+      val label = Dates.label(texts, date)
       val views = RemoteViews(context.packageName, R.layout.widget_schedule)
-      views.setTextViewText(R.id.schedule_day, Dates.label(date))
-      views.setContentDescription(R.id.schedule_day, Dates.label(date) + if (skipped) ", not coming" else "")
+      views.setTextViewText(R.id.schedule_day, label)
+      views.setContentDescription(
+        R.id.schedule_day, if (skipped) texts.getString(R.string.day_not_coming, label) else label
+      )
+      views.setContentDescription(R.id.schedule_previous, texts.getString(R.string.previous_day))
+      views.setContentDescription(R.id.schedule_next, texts.getString(R.string.next_day))
       views.setInt(
         R.id.schedule_header, "setBackgroundResource",
         if (skipped) R.drawable.widget_header_off else R.drawable.widget_header
@@ -86,7 +92,8 @@ class ScheduleWidget : AppWidgetProvider() {
       views.setOnClickPendingIntent(R.id.schedule_next, move(context, id, 1))
       views.setOnClickPendingIntent(R.id.schedule_day, move(context, id, 0))
       views.setTextViewText(
-        R.id.schedule_empty, if (day?.known == true) "No lessons" else "Open the app to see this day"
+        R.id.schedule_empty,
+        texts.getString(if (day?.known == true) R.string.no_lessons else R.string.unknown_day)
       )
       views.setRemoteAdapter(
         R.id.schedule_list,

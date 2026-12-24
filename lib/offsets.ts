@@ -12,16 +12,3 @@ export function parseOffset(s: string): Offset | null {
   if (kind === "at" && /^\d{2}:\d{2}$/.test(v)) return { kind, time: v };
   return null;
 }
-
-export function describeOffset(s: string): string {
-  const o = parseOffset(s);
-  if (!o) return s;
-  return o.kind === "before"
-    ? `wake ${o.minutes} min before`
-    : `wake at ${o.time}`;
-}
-
-export function describeCondition(key: string): string {
-  const [from, to] = key.split("-");
-  return to ? `First lesson ${from}–${to}` : `First lesson at ${from}`;
-}

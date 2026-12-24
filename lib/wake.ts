@@ -8,8 +8,6 @@ import {
   dateToHhmm,
   hhmmToMinutes,
   startOfDayOf,
-  WEEKDAYS,
-  MONTHS,
 } from "./times.ts";
 import type { Day, Lesson } from "./types.ts";
 
@@ -100,28 +98,6 @@ export function wakeTimeFor(start: Date, s: WakeSettings): Date {
   return before(s.prep + s.base);
 }
 
-// ───────────────────────── text ─────────────────────────
-
-/** "Wed 9 Dec" */
-export const dayLabel = (d: Date): string =>
-  `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
-
-const LONG_WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-/** "tomorrow" or "Monday" */
-export const relativeDay = (d: Date, from: Date): string =>
-  dateKey(d) === dateKey(addDays(from, 1))
-    ? "tomorrow"
-    : LONG_WEEKDAYS[d.getDay()];
-
 // ───────────────────────── layout ─────────────────────────
 
 export interface Placed {
@@ -164,6 +140,16 @@ export function placeLessons(lessons: Lesson[]): Placed[] {
 
 // ───────────────────────── the plan ─────────────────────────
 
+/** What the plan says in its own words, in the language of whoever reads it. */
+export interface PlanTexts {
+  lesson: string; // for one without a name
+  /** "Wed 9 Dec" */
+  dayLabel: (d: Date) => string;
+  /** `from`: the day on which it is shown. */
+  homeworkFor: (d: Date, from: Date) => string;
+  noHomeworkFor: (d: Date, from: Date) => string;
+}
+
 export interface PlannedWake {
   date: string; // "2026-12-09"
   at: number; // epoch ms, like every other time in the plan
@@ -195,6 +181,7 @@ export const placeAndTime = (l: Lesson): string =>
 export function planWakes(
   days: Day[],
   s: WakeSettings,
+  texts: PlanTexts,
   now: Date,
 ): PlannedWake[] {
   if (!s.enabled) return [];
@@ -207,8 +194,8 @@ export function planWakes(
           date: dateKey(day.date),
           at: wakeTimeFor(first.start, s).getTime(),
           lessonStart: first.start.getTime(),
-          day: dayLabel(day.date),
-          title: first.title || "Lesson",
+          day: texts.dayLabel(day.date),
+          title: first.title || texts.lesson,
           text: placeAndTime(first),
         },
       ];
@@ -227,6 +214,7 @@ export function planHomework(
   days: Day[],
   s: WakeSettings,
   h: HomeworkSettings,
+  texts: PlanTexts,
   now: Date,
 ): PlannedHomework[] {
   return days.flatMap((day) => {
@@ -238,16 +226,15 @@ export function planHomework(
         : d.date > day.date && attended(d, s).length > 0,
     );
     if (!target) return [];
-    const when = relativeDay(target.date, day.date);
     const lines = target.lessons
       .filter((l) => l.homework && ignoreReason(l, s) !== "skip")
-      .map((l) => `${l.title || "Lesson"}: ${l.homework.replace(/\s+/g, " ")}`);
+      .map((l) => `${l.title || texts.lesson}: ${l.homework.replace(/\s+/g, " ")}`);
     if (lines.length === 0) {
       if (!h.whenNone) return [];
-      return [{ at, title: `No homework for ${when}`, text: "" }];
+      return [{ at, title: texts.noHomeworkFor(target.date, day.date), text: "" }];
     }
     return [
-      { at, title: `Homework for ${when}`, text: [...new Set(lines)].join("\n") },
+      { at, title: texts.homeworkFor(target.date, day.date), text: [...new Set(lines)].join("\n") },
     ];
   });
 }

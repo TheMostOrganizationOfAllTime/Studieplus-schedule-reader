@@ -1,4 +1,5 @@
 import AVFoundation
+import AlarmEngineCore
 import SwiftUI
 
 /// iOS keeps its own alarm sounds to itself, so the app brings a few.
@@ -10,20 +11,24 @@ struct SoundPicker: View {
   }
 
   static let standard = "default"
-  private static let sounds = [
-    Sound(uri: standard, title: "The iPhone's default alarm"),
-    Sound(uri: "sunrise.wav", title: "Sunrise (starts quietly)"),
-    Sound(uri: "bells.wav", title: "Bells"),
-    Sound(uri: "beeps.wav", title: "Beeps"),
-  ]
+  private static let files = [standard, "sunrise.wav", "bells.wav", "beeps.wav"]
 
-  @State var selected: String
-  let onDone: (Sound?) -> Void
+  private let texts: Texts
+  private let sounds: [Sound]
+  private let onDone: (Sound?) -> Void
+  @State private var selected: String
   @State private var player: AVAudioPlayer?
+
+  init(selected: String, texts: Texts, onDone: @escaping (Sound?) -> Void) {
+    self.texts = texts
+    self.onDone = onDone
+    sounds = Self.files.map { Sound(uri: $0, title: texts.sounds[$0] ?? $0) }
+    _selected = State(initialValue: selected)
+  }
 
   var body: some View {
     NavigationStack {
-      List(Self.sounds) { sound in
+      List(sounds) { sound in
         Button {
           selected = sound.uri
           play(sound)
@@ -36,12 +41,12 @@ struct SoundPicker: View {
         }
         .accessibilityAddTraits(sound.uri == selected ? .isSelected : [])
       }
-      .navigationTitle("Alarm sound")
+      .navigationTitle(texts.alarmSound)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { finish(nil) } }
+        ToolbarItem(placement: .cancellationAction) { Button(texts.cancel) { finish(nil) } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { finish(Self.sounds.first { $0.uri == selected }) }
+          Button(texts.done) { finish(sounds.first { $0.uri == selected }) }
         }
       }
     }

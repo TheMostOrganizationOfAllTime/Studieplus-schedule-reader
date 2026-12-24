@@ -47,7 +47,8 @@ class EngineReceiver : BroadcastReceiver() {
       val wake = Scheduler.missedWake(store, plan, now) ?: return
       store.handledDate = wake.date
       AlarmService.ring(context)
-      Notifications.show(context, plan, "morning", "First lesson: ${wake.title}", wake.text)
+      val title = context.inAppLanguage().getString(R.string.first_lesson_is, wake.title)
+      Notifications.show(context, plan, "morning", title, wake.text)
     }
   }
 }

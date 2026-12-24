@@ -1,7 +1,10 @@
+import { AlarmEngine } from "../../modules/alarm-engine";
+import { languageFor } from "../i18n/languages";
 import { DEFAULT_INSTNR } from "../lib/unilogin";
 import type { Config } from "../types";
 
 export const defaultConfig: Config = {
+  language: languageFor(AlarmEngine?.phoneLanguage()),
   enabled: true,
   useLogin: true,
   username: "",

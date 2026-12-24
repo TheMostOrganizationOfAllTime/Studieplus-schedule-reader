@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, dateKey } from "../../../../lib/times";
 import { useConfig } from "../config/ConfigContext";
+import { errorText } from "../i18n";
 import { scheduleChanged, subscribeSchedule, sync } from "../lib/sync";
 import { currentMondays, loadWeek, updateWeek, type StoredWeek } from "../lib/updateSchedule";
 
@@ -56,7 +57,7 @@ export function useWeeks(monday: Date): Weeks {
         scheduleChanged();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Internal error");
+      setError(errorText(e));
     } finally {
       if (--running.current === 0) setLoading(false);
     }

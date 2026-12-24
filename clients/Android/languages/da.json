@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSAlarmKitUsageDescription": "Appen vækker dig i tide til din første lektion.",
+    "NSLocalNetworkUsageDescription": "Nødvendigt, hvis dit skema kommer fra en klasseserver på dit eget netværk.",
+    "Localizable.strings": {
+      "Not coming tomorrow": "Kommer ikke i morgen",
+      "Turns the alarm for the next school day off, or on again.": "Slår alarmen til næste skoledag fra eller til igen."
+    }
+  }
+}

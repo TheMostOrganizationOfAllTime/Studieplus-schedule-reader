@@ -61,6 +61,8 @@ public struct Channel: Codable, Equatable, Sendable {
 }
 
 public struct Plan: Codable, Equatable, Sendable {
+  /// Missing in plans from before there was a choice.
+  public var language: String?
   public var wakes: [Wake]
   public var homework: [Homework]
   public var checks: [Check]
@@ -78,9 +80,9 @@ public struct Plan: Codable, Equatable, Sendable {
 }
 
 public enum Dates {
-  private static func formatter(_ format: String) -> DateFormatter {
+  private static func formatter(_ format: String, _ locale: String = "en_US_POSIX") -> DateFormatter {
     let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
+    f.locale = Locale(identifier: locale)
     f.dateFormat = format
     return f
   }
@@ -99,14 +101,16 @@ public enum Dates {
     return self.key((moved ?? Date()).timeIntervalSince1970 * 1000)
   }
 
-  /// "Wed 9 Dec", like dayLabel in lib/wake.ts.
-  public static func label(_ key: String) -> String { formatter("EEE d MMM").string(from: date(startOf(key))) }
+  /// "Wed 9 Dec"
+  public static func label(_ key: String, _ texts: Texts) -> String {
+    formatter(texts.dayFormat, texts.locale).string(from: date(startOf(key)))
+  }
 
   /// "today", "tomorrow" or "Mon 14 Dec"
-  public static func relative(_ key: String, _ now: Double) -> String {
+  public static func relative(_ key: String, _ now: Double, _ texts: Texts) -> String {
     let today = self.key(now)
-    if key == today { return "today" }
-    if key == plusDays(today, 1) { return "tomorrow" }
-    return label(key)
+    if key == today { return texts.today }
+    if key == plusDays(today, 1) { return texts.tomorrow }
+    return label(key, texts)
   }
 }

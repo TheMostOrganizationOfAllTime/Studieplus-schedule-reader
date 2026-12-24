@@ -40,13 +40,6 @@ export type LoginResult =
   | { ok: true; token: string; params: StudieParams | null }
   | { ok: false; reason: LoginFailure };
 
-export const loginFailureMessage: Record<LoginFailure, string> = {
-  "invalid-username": "Incorrect username",
-  "invalid-password": "Incorrect password",
-  unreachable: "Couldn't reach Studie+ servers",
-  internal: "Internal error",
-};
-
 // ───────────────────────── navigation rules ─────────────────────────
 
 /** The WebView may only visit Studie+ and Unilogin pages, since credentials get typed into them. */

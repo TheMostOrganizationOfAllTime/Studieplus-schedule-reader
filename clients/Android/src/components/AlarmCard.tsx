@@ -2,36 +2,38 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { addDays, dateKey, dateToHhmm, parseIsoDate } from "../../../../lib/times";
-import { dayLabel } from "../../../../lib/wake";
 import { useConfig } from "../config/ConfigContext";
+import { useText } from "../i18n";
 import { useEngineState } from "../hooks/useEngine";
+import type { Texts } from "../i18n/en";
 import { colors } from "./ui";
 
-function dayName(date: string): string {
+function dayName(date: string, t: Texts): string {
   const today = new Date();
-  if (date === dateKey(today)) return "today";
-  if (date === dateKey(addDays(today, 1))) return "tomorrow";
+  if (date === dateKey(today)) return t.today;
+  if (date === dateKey(addDays(today, 1))) return t.tomorrow;
   const parsed = parseIsoDate(date);
-  return parsed ? dayLabel(parsed) : date;
+  return parsed ? t.dayLabel(parsed) : date;
 }
 
 /** The next alarm, and the switch for not coming that day. The home screen widget does the same. */
 export function AlarmCard() {
   const { config } = useConfig();
+  const t = useText();
   const { skipDate, nextWake } = useEngineState();
   const off = skipDate !== null;
 
   let title: string;
   let text: string;
   if (skipDate) {
-    title = `Not coming ${dayName(skipDate)}`;
-    text = "No alarm. It turns itself back on after that.";
+    title = t.alarmCard.notComing(dayName(skipDate, t));
+    text = t.alarmCard.notComingText;
   } else if (nextWake) {
-    title = `Alarm ${dayName(nextWake.date)} at ${dateToHhmm(new Date(nextWake.at))}`;
+    title = t.alarmCard.alarm(dayName(nextWake.date, t), dateToHhmm(new Date(nextWake.at)));
     text = `${nextWake.title} · ${nextWake.text}`;
   } else {
-    title = "No alarm planned";
-    text = config.enabled ? "No lessons to get up for this week or next." : "The alarm is turned off in the settings.";
+    title = t.alarmCard.none;
+    text = config.enabled ? t.alarmCard.nothingToGetUpFor : t.alarmCard.turnedOff;
   }
 
   return (
@@ -50,10 +52,10 @@ export function AlarmCard() {
           onPress={() => AlarmEngine?.setSkipping(!off)}
           accessibilityRole="switch"
           accessibilityState={{ checked: off }}
-          accessibilityLabel="Not coming"
+          accessibilityLabel={t.alarmCard.button}
           style={[styles.button, off && { backgroundColor: "#fff", borderColor: "#fff" }]}
         >
-          <Text style={[styles.buttonText, off && { color: colors.warning }]}>{off ? "Undo" : "Not coming"}</Text>
+          <Text style={[styles.buttonText, off && { color: colors.warning }]}>{off ? t.alarmCard.undo : t.alarmCard.button}</Text>
         </Pressable>
       )}
     </View>

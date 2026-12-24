@@ -1,6 +1,6 @@
+import { text } from "../i18n";
 import {
   login,
-  loginFailureMessage,
   type LoginFailure,
   type StudieParams,
 } from "../lib/unilogin";
@@ -21,6 +21,6 @@ export async function confirmLogin(
   return {
     ok: false,
     reason: result.reason,
-    message: loginFailureMessage[result.reason],
+    message: text().loginFailure[result.reason],
   };
 }

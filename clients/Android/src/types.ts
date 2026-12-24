@@ -1,3 +1,5 @@
+import type { Language } from "./i18n/languages";
+
 export type UpdateMode = "times" | "interval";
 
 export interface ScheduleUpdateSettings {
@@ -27,6 +29,7 @@ export interface NotificationSettings {
 }
 
 export interface Config {
+  language: Language;
   enabled: boolean;
   useLogin: boolean;
   username: string;

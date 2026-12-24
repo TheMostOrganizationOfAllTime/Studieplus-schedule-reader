@@ -1,5 +1,6 @@
 import { dayFromJSON, type Day } from "../../../../lib/types";
 import { LIST_NAMES, saveList, type Lists } from "../config/lists";
+import { text } from "../i18n";
 
 const TIMEOUT_MS = 8000;
 const PRECISE_TIMEOUT_MS = 120_000;
@@ -64,7 +65,7 @@ export async function fetchClassSchedule(
   precise: boolean,
 ): Promise<Day[]> {
   const root = normalizeUrl(baseUrl);
-  if (!root || classes.length === 0) throw new Error("No server or classes chosen");
+  if (!root || classes.length === 0) throw new Error(text().errors.nothingChosen);
   const query = classes.map((c) => `class=${encodeURIComponent(c)}`).join("&");
   // "newestSchedule" makes the server compare its copy with Studie+, which can take minutes. It is
   // therefore only used right before the alarm. "student" just reads the copy.
@@ -73,7 +74,7 @@ export async function fetchClassSchedule(
     if (newest) return newest;
   }
   const stored = await getDays(`${root}/api/student?${query}`, TIMEOUT_MS);
-  if (!stored) throw new Error("Couldn't get the schedule from the server");
+  if (!stored) throw new Error(text().errors.server);
   return stored;
 }
 

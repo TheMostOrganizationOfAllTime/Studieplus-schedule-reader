@@ -1,6 +1,7 @@
 package expo.modules.alarmengine
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -10,6 +11,8 @@ import android.widget.TextView
 
 /** The screen shown over the lock screen while the alarm rings. */
 class AlarmActivity : Activity() {
+  override fun attachBaseContext(context: Context) = super.attachBaseContext(context.inAppLanguage())
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     showOverLockScreen()
@@ -18,7 +21,7 @@ class AlarmActivity : Activity() {
     val plan = Store(this).plan
     val now = Clock.now()
     val wake = plan.wakes.firstOrNull { it.date == Dates.key(now) }
-    findViewById<TextView>(R.id.alarm_date).text = Dates.label(Dates.key(now))
+    findViewById<TextView>(R.id.alarm_date).text = Dates.label(this, Dates.key(now))
     val lesson = findViewById<View>(R.id.alarm_lesson)
     if (wake == null) {
       lesson.visibility = View.GONE
@@ -32,7 +35,7 @@ class AlarmActivity : Activity() {
 
     findViewById<Button>(R.id.alarm_stop).setOnClickListener { startService(AlarmService.stopIntent(this)) }
     findViewById<Button>(R.id.alarm_snooze).apply {
-      text = "Snooze ${plan.alarm.snoozeMinutes} min"
+      text = getString(R.string.snooze_minutes, plan.alarm.snoozeMinutes)
       visibility = if (plan.alarm.snoozeMinutes > 0) View.VISIBLE else View.GONE
       setOnClickListener { startService(AlarmService.snoozeIntent(this@AlarmActivity)) }
     }

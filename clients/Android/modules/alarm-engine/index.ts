@@ -3,6 +3,7 @@
 
 import { requireOptionalNativeModule, type EventSubscription } from "expo-modules-core";
 import type { PlannedCheck, PlannedHomework, PlannedWake } from "../../../../lib/wake";
+import type { Language } from "../../src/i18n/languages";
 import type { AlarmSettings, NotificationSettings } from "../../src/types";
 
 /** A lesson as the widget draws it. */
@@ -30,6 +31,8 @@ export interface PlanDay {
 }
 
 export interface Plan {
+  /** For the texts that the native half has itself. */
+  language: Language;
   wakes: PlannedWake[];
   homework: PlannedHomework[];
   checks: PlannedCheck[];
@@ -55,6 +58,8 @@ export interface Readiness {
 export type SettingsPage = "exactAlarms" | "fullScreen" | "background" | "notifications";
 
 interface AlarmEngineModule {
+  /** The language the phone is set to, like "da". */
+  phoneLanguage(): string;
   setPlan(plan: string, background: boolean): void;
   getState(): EngineState;
   setSkipping(skip: boolean): void;

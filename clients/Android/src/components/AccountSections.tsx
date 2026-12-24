@@ -4,12 +4,15 @@ import { confirmLogin, type LoginFailure } from "../api/auth";
 import { pingServer, syncLists } from "../api/server";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
+import { useText } from "../i18n";
 import { StringListEditor } from "./StringListEditor";
 import { Button, Section, Segmented, colors, ui } from "./ui";
 
 /** Where the schedule comes from: a personal login or a class server. */
 export function AccountSections() {
   const { config, update } = useConfig();
+  const text = useText();
+  const t = text.account;
   const [serverDown, setServerDown] = useState(false);
   const [suggestions, setSuggestions] = useState<Lists>({ teachers: [], rooms: [], classes: [] });
 
@@ -45,11 +48,11 @@ export function AccountSections() {
     }
     // Only becomes true if the user explicitly confirms.
     Alert.alert(
-      "Be careful with your password",
-      "You are about to type a password into an app that isn't made by the company that password belongs to. Only continue if you trust this app.",
+      t.warningTitle,
+      t.warningText,
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "I understand", onPress: () => update({ useLogin: true }) },
+        { text: text.cancel, style: "cancel" },
+        { text: t.understand, onPress: () => update({ useLogin: true }) },
       ],
     );
   };
@@ -93,33 +96,29 @@ export function AccountSections() {
   return (
     <View>
       <Section
-        title="Where is your schedule?"
-        description={
-          config.useLogin
-            ? "Your own schedule straight from Studie+, with homework and notes, and as far back and forward as you like."
-            : "Without a login the app knows less: only this week and the next, and it can be slightly off until the check right before your alarm."
-        }
+        title={t.where}
+        description={config.useLogin ? t.loginText : t.serverText}
       >
         <Segmented
           value={config.useLogin ? "login" : "server"}
           onChange={(v) => toggleLogin(v === "login")}
           options={[
-            { value: "login", label: "My Unilogin" },
-            { value: "server", label: "Class server" },
+            { value: "login", label: t.myUnilogin },
+            { value: "server", label: t.classServer },
           ]}
         />
       </Section>
 
       {config.useLogin ? (
-        <Section title="Unilogin" description="The same login you use for Studie+. Your password is stored encrypted on this phone and only sent to Unilogin.">
+        <Section title="Unilogin" description={t.uniloginText}>
           {!config.utoken && (
             <Text style={{ color: colors.warning, marginBottom: 12 }}>
-              Be careful with your password: this app isn't made by the company it belongs to. Only continue if you trust this app.
+              {t.warning}
             </Text>
           )}
           <TextInput
             style={ui.input}
-            placeholder="Username"
+            placeholder={t.username}
             value={config.username}
             onChangeText={(username) => {
               update({ username, utoken: null }); // the session belongs to the old name
@@ -131,7 +130,7 @@ export function AccountSections() {
           {usernameError && <Text style={ui.error}>{usernameError}</Text>}
           <TextInput
             style={[ui.input, { marginTop: 8 }]}
-            placeholder="Password"
+            placeholder={t.password}
             value={config.password}
             onChangeText={(password) => {
               update({ password });
@@ -145,15 +144,15 @@ export function AccountSections() {
           {passwordError && <Text style={ui.error}>{passwordError}</Text>}
           {generalError && <Text style={ui.error}>{generalError}</Text>}
           <Button
-            title={loginBusy ? "Logging in…" : config.utoken ? "Log in again" : "Log in"}
+            title={loginBusy ? t.loggingIn : config.utoken ? t.logInAgain : t.logIn}
             onPress={tryLogin}
             disabled={loginBusy || !config.username || !config.password}
           />
-          {!!config.utoken && !loginBusy && <Text style={{ color: colors.accent, marginTop: 8 }}>You are logged in.</Text>}
+          {!!config.utoken && !loginBusy && <Text style={{ color: colors.accent, marginTop: 8 }}>{t.loggedIn}</Text>}
         </Section>
       ) : (
-        <Section title="Class server" description="The address of a server that runs this project, and the classes you are in.">
-          <Text style={[ui.label, { marginBottom: 4 }]}>Address</Text>
+        <Section title={t.classServer} description={t.classServerText}>
+          <Text style={[ui.label, { marginBottom: 4 }]}>{t.address}</Text>
           <TextInput
             style={ui.input}
             placeholder="http://192.168.1.5:3000"
@@ -164,12 +163,12 @@ export function AccountSections() {
             autoCorrect={false}
             keyboardType="url"
           />
-          {serverDown && <Text style={ui.error}>Server inaccessible</Text>}
-          <Text style={[ui.label, { marginTop: 16, marginBottom: 4 }]}>Classes</Text>
+          {serverDown && <Text style={ui.error}>{t.serverDown}</Text>}
+          <Text style={[ui.label, { marginTop: 16, marginBottom: 4 }]}>{t.classes}</Text>
           <StringListEditor
             items={config.classes}
             onChange={(classes) => update({ classes })}
-            placeholder="Add a class"
+            placeholder={t.addClass}
             suggestions={suggestions.classes}
           />
         </Section>

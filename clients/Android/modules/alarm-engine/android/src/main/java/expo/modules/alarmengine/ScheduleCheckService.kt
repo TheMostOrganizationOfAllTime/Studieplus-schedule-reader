@@ -18,12 +18,10 @@ import com.facebook.react.jstasks.HeadlessJsTaskConfig
 /** Runs the "ScheduleCheck" task from index.ts without opening the app. A foreground service, or it would get no network at night. */
 class ScheduleCheckService : HeadlessJsTaskService() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    Notifications.createChannel(
-      this, Notifications.CHECK_CHANNEL, "Checking the schedule", NotificationManager.IMPORTANCE_MIN
-    )
+    Notifications.createChannel(this, Notifications.CHECK_CHANNEL, NotificationManager.IMPORTANCE_MIN)
     val notification = NotificationCompat.Builder(this, Notifications.CHECK_CHANNEL)
       .setSmallIcon(R.drawable.engine_alarm)
-      .setContentTitle("Checking your schedule")
+      .setContentTitle(inAppLanguage().getString(R.string.checking))
       .setSilent(true)
       .build()
     ServiceCompat.startForeground(

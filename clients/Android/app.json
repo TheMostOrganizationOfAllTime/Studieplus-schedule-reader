@@ -2,14 +2,18 @@
   "expo": {
     "name": "Studie+ Alarm",
     "slug": "studieplus-alarm",
-    "version": "1.1.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "locales": {
+      "en": "./languages/en.json",
+      "da": "./languages/da.json"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.themostorganizationofalltime.studiealarm",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.themostorganizationofalltime.studiealarm"
@@ -17,6 +21,7 @@
       },
       "infoPlist": {
         "NSAlarmKitUsageDescription": "The app wakes you in time for your first lesson.",
+        "CFBundleAllowMixedLocalizations": true,
         "NSSupportsLiveActivities": true,
         "NSLocalNetworkUsageDescription": "Needed if your schedule comes from a class server on your own network.",
         "NSAppTransportSecurity": {
@@ -41,7 +46,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.themostorganizationofalltime.studiealarm",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/favicon.png"
