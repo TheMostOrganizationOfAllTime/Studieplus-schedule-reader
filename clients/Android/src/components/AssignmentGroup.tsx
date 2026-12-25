@@ -1,14 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import {
-  acceptInvitation, canChange, createGroup, getFreeStudents, invite, isValidGroupName, leaveGroup,
+  acceptInvitation, canChange, createGroup, getFreeStudents, getGroupStatus, isValidGroupName, leaveGroup, setInvited,
   type Assignment, type Group, type GroupStatus, type Person,
 } from "../../../../lib/assignments";
 import { useText } from "../i18n";
 import { change } from "../lib/assignments";
 import type { AssignmentActions } from "../screens/AssignmentScreen";
-import { Dialog, NameDialog } from "./Dialog";
+import { NameDialog } from "./Dialog";
+import { InviteDialog } from "./InviteDialog";
 import { Button, Section, colors, ui } from "./ui";
 
 /** The student's group in a group assignment: who is in it, and how to get into or out of one. */
@@ -18,7 +19,7 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
   const { assignment: a, actions } = props;
   const { own, invitations } = props.group;
   const [naming, setNaming] = useState(false);
-  const [free, setFree] = useState<Person[] | null>(null);
+  const [inviting, setInviting] = useState<{ group: Group; students: Person[] } | null>(null);
   const editable = canChange(a);
 
   const askToLeave = (group: Group) =>
@@ -27,11 +28,17 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
       { text: t.leave, style: "destructive", onPress: () => actions.act((cfg) => leaveGroup(cfg, group)) },
     ]);
 
-  const chooseStudents = (group: Group) =>
+  const chooseStudents = () =>
     actions.attempt(async () => {
-      const students = await change((cfg) => getFreeStudents(cfg, a));
-      const known = new Set([...group.members, ...group.invited].map((p) => p.id));
-      setFree(students.filter((s) => !known.has(s.id)).sort((x, y) => x.name.localeCompare(y.name)));
+      // Someone else in the group can have invited or left in the meantime.
+      const { group, free } = await change(async (cfg) => ({
+        group: (await getGroupStatus(cfg, a)).own,
+        free: await getFreeStudents(cfg, a),
+      }));
+      if (!group) return actions.reload();
+      const members = new Set(group.members.map((p) => p.id));
+      const students = new Map([...group.invited, ...free].map((p) => [p.id, p]));
+      setInviting({ group, students: [...students.values()].filter((p) => !members.has(p.id)) });
     });
 
   return (
@@ -42,7 +49,7 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
           {own.invited.map((p) => <PersonRow key={p.id} person={p} hint={t.invited} />)}
           {editable && (
             <>
-              <Button title={t.invite} onPress={() => chooseStudents(own)} disabled={actions.busy} />
+              <Button title={t.invite} onPress={chooseStudents} disabled={actions.busy} />
               <Pressable
                 onPress={() => askToLeave(own)}
                 disabled={actions.busy}
@@ -87,13 +94,14 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
           }}
         />
       )}
-      {own && free && (
+      {inviting && (
         <InviteDialog
-          students={free}
-          onCancel={() => setFree(null)}
+          students={inviting.students}
+          invited={inviting.group.invited.map((p) => p.id)}
+          onCancel={() => setInviting(null)}
           onConfirm={(ids) => {
-            setFree(null);
-            void actions.act((cfg) => invite(cfg, own, ids));
+            setInviting(null);
+            void actions.act((cfg) => setInvited(cfg, inviting.group, ids));
           }}
         />
       )}
@@ -110,43 +118,6 @@ function PersonRow({ person, hint }: { person: Person; hint?: string }) {
         {hint && <Text style={styles.muted}>{hint}</Text>}
       </View>
     </View>
-  );
-}
-
-function InviteDialog(props: { students: Person[]; onConfirm: (ids: number[]) => void; onCancel: () => void }) {
-  const t = useText().assignments;
-  const [chosen, setChosen] = useState<number[]>([]);
-  return (
-    <Dialog
-      title={t.inviteTitle}
-      confirm={t.inviteButton(chosen.length)}
-      disabled={chosen.length === 0}
-      onConfirm={() => props.onConfirm(chosen)}
-      onCancel={props.onCancel}
-    >
-      {props.students.length === 0 ? (
-        <Text style={styles.muted}>{t.noOneFree}</Text>
-      ) : (
-        <ScrollView style={{ flexShrink: 1 }}>
-          {props.students.map(({ id, name }) => {
-            const checked = chosen.includes(id);
-            return (
-              <Pressable
-                key={id}
-                onPress={() => setChosen(checked ? chosen.filter((c) => c !== id) : [...chosen, id])}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
-                android_ripple={{ color: colors.border }}
-                style={styles.person}
-              >
-                <Ionicons name={checked ? "checkbox" : "square-outline"} size={24} color={colors.accent} />
-                <Text style={[ui.label, { flex: 1 }]}>{name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
-    </Dialog>
   );
 }
 

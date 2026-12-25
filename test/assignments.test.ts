@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   acceptInvitation, canChange, createGroup, freeFileName, getAssignments, getFiles, getFileUrl, getGroupStatus,
-  invite, isValidGroupName, leaveGroup, RefusedError, renameFile, uploadFile, type Assignment,
+  isValidGroupName, leaveGroup, RefusedError, renameFile, setInvited, uploadFile, type Assignment,
 } from "../lib/assignments.ts";
 import { GwtObject, GwtWriter, longToText, textToLong, typeName, type GwtValue } from "../lib/gwt.ts";
 import type { Config } from "../lib/types.ts";
@@ -144,11 +144,11 @@ test("groups: create, invite, join and leave", async () => {
     `7|0|7${opgave("opretGruppe")}|I|java.lang.String/2004016611|a\\!b|1|2|3|4|2|5|6|50|7|`,
   );
   assert.deepEqual([own?.id, own?.name], [8, "a|b"]);
-  assert.deepEqual(own?.members, [{ id: 1, name: "Stu Dent" }]);
-  assert.deepEqual(own?.invited, [{ id: 2, name: "Kim Ny" }]);
+  assert.deepEqual(own?.members, [{ id: 1, name: "Stu Dent", firstName: "Stu", lastName: "Dent" }]);
+  assert.deepEqual(own?.invited, [{ id: 2, name: "Kim Ny", firstName: "Kim", lastName: "Ny" }]);
 
   calls = studie(NOTHING, NOTHING);
-  await invite(cfg, own!, [12, 13]);
+  await setInvited(cfg, own!, [12, 13]);
   assert.match(
     calls[0].body,
     /\|opdaterInvitationer\|java\.util\.List\|dk\.uddata\.model\.opgave\.Gruppe\/3875012373\|java\.util\.ArrayList\/4159755760\|java\.lang\.Integer\/3438268394\|/,

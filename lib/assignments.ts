@@ -73,7 +73,10 @@ const FOLDER_TYPES: Record<FolderKind, number> = { task: 5, own: 6, corrected: 7
 
 export interface Person {
   id: number;
+  /** Both names together. */
   name: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface Group {
@@ -122,7 +125,12 @@ const nameOf = (v: GwtValue | undefined): string => {
   const f = obj(v)?.fields;
   return f ? `${str(f.firstName)} ${str(f.lastName)}`.trim() : "";
 };
-const person = (o: GwtObject): Person => ({ id: num(o.fields.id), name: nameOf(o) });
+const person = (o: GwtObject): Person => ({
+  id: num(o.fields.id),
+  name: nameOf(o),
+  firstName: str(o.fields.firstName),
+  lastName: str(o.fields.lastName),
+});
 
 function toAssignment(o: GwtObject): Assignment {
   const own = o.fields;
@@ -301,13 +309,14 @@ export async function acceptInvitation(cfg: Config, group: Group): Promise<void>
   await call(cfg, "opgaveservice", "accepterInvitation", [GROUP], (w) => w.object(group.source));
 }
 
-/** Students that can be invited: the ones without a group. */
+/** Students that can be invited: the ones without a group. Those that are already invited can be among them. */
 export async function getFreeStudents(cfg: Config, a: Assignment): Promise<Person[]> {
   const answer = await call(cfg, "opgaveservice", "getFrieElever", ["I"], (w) => w.int(a.assignmentId));
   return list(answer.object()).map(person);
 }
 
-export async function invite(cfg: Config, group: Group, students: number[]): Promise<void> {
+/** Makes `students` the ones that are invited: Studie+ withdraws the invitations of anyone who isn't there. */
+export async function setInvited(cfg: Config, group: Group, students: number[]): Promise<void> {
   const ids = new GwtObject(typeName("ArrayList"), {}, students.map((value) => new GwtObject(INTEGER, { value })));
   await call(cfg, "opgaveservice", "opdaterInvitationer", ["java.util.List", GROUP], (w) =>
     w.object(ids).object(group.source),
