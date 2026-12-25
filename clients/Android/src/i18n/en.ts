@@ -2,6 +2,7 @@
 // The alarm, notifications and widgets have their own few: values/strings.xml on Android, Texts.swift on iOS.
 
 import { addDays, dateKey } from "../../../../lib/times";
+import type { Evaluation, Status } from "../../../../lib/assignments";
 import type { LoginFailure } from "../lib/unilogin";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -74,7 +75,9 @@ export const en = {
     internal: "Internal error",
     unreachable: "Couldn't reach Studie+",
     /** `code`: "HTTP 500", if there is one. */
-    badAnswer: (code?: string) => `Studie+ didn't send a schedule${code ? ` (${code})` : ""}`,
+    badAnswer: (code?: string) => `Studie+ didn't answer as expected${code ? ` (${code})` : ""}`,
+    /** `reason` is Studie+'s own text, and can be empty. */
+    refused: (reason: string) => `Studie+ didn't allow it${reason ? `: ${reason}` : ""}`,
     notLoggedIn: "Not logged in",
     loginNotAccepted: "Studie+ did not accept the new login",
     nothingChosen: "No server or classes chosen",
@@ -150,6 +153,99 @@ export const en = {
     skipText: "The alarm will act as if a skipped lesson isn't there.",
     every: (name: string) => `Every ${name}`,
     onlyThis: "Only this one",
+  },
+
+  // ───────────────────────── assignments ─────────────────────────
+
+  assignments: {
+    title: "Assignments",
+    assignment: "Assignment",
+    toDo: "To do",
+    handedIn: "Handed in",
+    evaluated: "Evaluated",
+    allSubjects: "All subjects",
+    subject: "Subject",
+    schoolYear: "School year",
+    allYears: "All school years",
+    upcoming: "Upcoming",
+    overdue: "Past the deadline",
+    noDeadline: "No deadline",
+    /** Whole days until the deadline, negative after it. */
+    due: (days: number) =>
+      days === 0 ? "today" : days === 1 ? "tomorrow" : days === -1 ? "yesterday"
+        : days > 0 ? `in ${days} days` : `${-days} days ago`,
+    group: "Group assignment",
+    none: "Nothing here",
+    noneToDo: "Nothing to do. Enjoy it!",
+    fetching: "Fetching your assignments…",
+    couldntGet: (error: string) => `Couldn't get your assignments: ${error}\n\nPull down to try again.`,
+    couldntUpdate: (error: string) => `Couldn't update: ${error}. This is what was fetched last.`,
+    updated: (day: string, time: string) => `Updated ${day} ${time}. Pull down to update.`,
+    status: {
+      open: "Not handed in",
+      handedIn: "Handed in",
+      evaluated: "Evaluated",
+      rejected: "Rejected",
+      rejectedEvaluated: "Rejected with an evaluation",
+    } satisfies Record<Status, string>,
+    evaluation: {
+      passFail: "Passed / not passed",
+      sevenStep: "7-point scale",
+      letters: "Letters",
+      oral: "Oral",
+      written: "Written",
+      ib: "IB",
+      none: "None",
+    } satisfies Record<Evaluation, string>,
+    statusLabel: "Status",
+    deadline: "Deadline",
+    closesAt: "Closes",
+    handedInAt: "Handed in",
+    teacher: "Teacher",
+    unit: "Unit",
+    studentTime: "Student time",
+    hours: (n: string) => `${n} h`,
+    evaluationLabel: "Evaluation",
+    grade: "Grade",
+    comment: "Comment",
+    description: "Description",
+    noDescription: "Your teacher didn't write a description.",
+    taskFiles: "Files from your teacher",
+    correctedFiles: "Corrected files",
+    ownFiles: "Your files",
+    groupFiles: "Your group's files",
+    noFiles: "No files yet.",
+    upload: "Upload files",
+    uploading: (name: string, percent: number) => `Uploading ${name}… ${percent}%`,
+    uploadNote: "Uploading a file doesn't hand the assignment in.",
+    needsGroup: "You can upload files once you are in a group.",
+    fileActions: (name: string) => `Rename or delete ${name}`,
+    renameTitle: "Rename file",
+    rename: "Rename",
+    delete: "Delete",
+    deleteTitle: (name: string) => `Delete ${name}?`,
+    deleteText: "It is removed from Studie+ and can't be brought back.",
+    yourGroup: "Your group",
+    noGroup: "You aren't in a group. Create one, or ask someone to invite you to theirs.",
+    noGroupClosed: "You weren't in a group.",
+    invited: "Invited, hasn't answered",
+    createGroup: "Create a group",
+    groupName: "Name of the group",
+    groupNameRule: "Up to 20 characters. Æ, ø and å count as two.",
+    create: "Create",
+    invite: "Invite classmates",
+    inviteTitle: "Who do you want to invite?",
+    inviteButton: (n: number) => (n > 0 ? `Invite ${n}` : "Invite"),
+    noOneFree: "Everyone else is already in a group or invited.",
+    leave: "Leave the group",
+    leaveTitle: (name: string) => `Leave ${name}?`,
+    leaveText: "Files you have uploaded stay with the group. To come back, someone in the group has to invite you.",
+    invitedTo: (group: string) => `You are invited to ${group}`,
+    members: (names: string) => `Members: ${names}`,
+    join: "Join",
+    handInTitle: "Hand in",
+    handInText: "You can't hand in from this app yet. Do that in Studie+.",
+    openStudie: "Open in Studie+",
   },
 
   // ───────────────────────── settings ─────────────────────────

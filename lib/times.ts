@@ -23,6 +23,10 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
+/** Days from now until then by the calendar: any time tomorrow is 1, any time yesterday -1. */
+export const daysUntil = (date: Date, now = new Date()): number =>
+  Math.round((startOfDayOf(date).getTime() - startOfDayOf(now).getTime()) / 86_400_000);
+
 /** Local midnight of the given moment. */
 export function startOfDayOf(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
