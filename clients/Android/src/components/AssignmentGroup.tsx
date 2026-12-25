@@ -67,7 +67,10 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
             invitations.map((group) => (
               <View key={group.id} style={styles.invitation}>
                 <Text style={[ui.label, { fontWeight: "600" }]}>{t.invitedTo(group.name)}</Text>
-                <Text style={styles.muted}>{t.members(group.members.map((p) => p.name).join(", "))}</Text>
+                {/* Studie+ usually leaves the members out until you have joined. */}
+                {group.members.length > 0 && (
+                  <Text style={styles.muted}>{t.members(group.members.map((p) => p.name).join(", "))}</Text>
+                )}
                 <Button
                   title={t.join}
                   onPress={() => actions.act((cfg) => acceptInvitation(cfg, group))}
