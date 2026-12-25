@@ -23,6 +23,15 @@ export const HOST = "https://all.studieplus.dk";
 const BASE = `${HOST}/skema/skema/`;
 const ENDPOINT = BASE + "skemaservice";
 const DEFAULT_STRONG_NAME = "0E790BF304400AEF7F91A082938908F3";
+
+/** One of the services behind Studie+. The schedule and the assignments are separate programs there. */
+export interface Endpoint {
+  url: string;
+  /** X-GWT-Module-Base */
+  base: string;
+  /** X-GWT-Permutation, "" to leave it out. */
+  permutation: string;
+}
 const UDATE_TYPE = "dk.uddata.gwt.comm.shared.UDate/2314285719";
 const SERVICE = "dk.uddata.services.interfaces.SkemaService";
 const LIST_TYPE =
@@ -34,7 +43,7 @@ const LIST_TYPE_DEFAULT = 0;
 const TEACHER_FLAG = 0;
 
 /** AbortSignal.timeout() where it exists (Node); a small equivalent where it doesn't (React Native). */
-function timeoutSignal(ms: number): AbortSignal {
+export function timeoutSignal(ms: number): AbortSignal {
   const native = (
     AbortSignal as unknown as { timeout?: (ms: number) => AbortSignal }
   ).timeout;
@@ -86,22 +95,23 @@ export function buildTeacherBody(
   );
 }
 
-/** Sends a request body to Studie+ and returns the raw response text. */
-async function post(
+/** Sends a request body to Studie+ and returns the raw response text. Goes to the schedule without an `endpoint`. */
+export async function post(
   cfg: Config,
   body: string,
   depth?: number,
+  endpoint: Endpoint = { url: ENDPOINT, base: BASE, permutation: cfg.permutation },
 ): Promise<string> {
   const headers: Record<string, string> = {
     "Content-Type": "text/x-gwt-rpc; charset=UTF-8",
-    "X-GWT-Module-Base": BASE,
+    "X-GWT-Module-Base": endpoint.base,
     Cookie: `instnr=${cfg.instnr}; utoken=${cfg.utoken}`,
   };
-  if (cfg.permutation) headers["X-GWT-Permutation"] = cfg.permutation;
+  if (endpoint.permutation) headers["X-GWT-Permutation"] = endpoint.permutation;
 
   let response: Awaited<ReturnType<typeof fetch>>;
   try {
-    response = await fetch(ENDPOINT, {
+    response = await fetch(endpoint.url, {
       method: "POST",
       headers,
       body,
@@ -122,7 +132,7 @@ async function post(
         );
       // cfg is a pointer so by updating the utoken here it will trickle upwards.
       cfg.utoken = await refreshToken();
-      return await post(cfg, body, (depth ?? 0) + 1);
+      return await post(cfg, body, (depth ?? 0) + 1, endpoint);
     }
 
     throw new ScheduleError(
