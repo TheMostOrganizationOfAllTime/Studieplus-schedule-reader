@@ -99,7 +99,7 @@ test("the overview has everything about an assignment", async () => {
     ),
   );
   const [open, evaluated] = await getAssignments(cfg);
-  assert.equal(calls[0].url, OPGAVE + "opgaveservice");
+  assert.equal(calls[0].url, "https://all.studieplus.dk/opgave/opgaveservice");
   assert.equal(calls[0].body, `7|0|4${opgave("getAlleAfleveringer")}|1|2|3|4|0|`);
   assert.equal(calls[0].headers.Cookie, "instnr=1; utoken=token");
 

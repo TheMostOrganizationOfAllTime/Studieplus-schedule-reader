@@ -8,6 +8,8 @@ import { buildRequest, GwtObject, GwtReader, typeName, type GwtValue, type GwtWr
 import { ScheduleError, type Config } from "./types.ts";
 
 const BASE = `${HOST}/opgave/opgave/`;
+/** Unlike the schedule's, these services aren't below the module's own address. */
+const SERVICE_BASE = `${HOST}/opgave/`;
 
 const SERVICES = {
   opgaveservice: "dk.uddata.services.interfaces.OpgaveService",
@@ -189,7 +191,7 @@ async function call(
   write: (w: GwtWriter) => void = () => {},
 ): Promise<GwtReader> {
   const send = () => {
-    const endpoint: Endpoint = { url: BASE + service, base: BASE, permutation: version.permutation };
+    const endpoint: Endpoint = { url: SERVICE_BASE + service, base: BASE, permutation: version.permutation };
     return post(
       cfg,
       buildRequest(BASE, version.strongNames[service], SERVICES[service], method, types, write),
