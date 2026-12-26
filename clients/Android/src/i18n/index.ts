@@ -1,3 +1,4 @@
+import { RefusedError } from "../../../../lib/assignments";
 import { ScheduleError } from "../../../../lib/types";
 import { useConfig } from "../config/ConfigContext";
 import { getConfig } from "../config/store";
@@ -14,6 +15,7 @@ export const text = (): Texts => languages[getConfig().language].texts;
 export function errorText(e: unknown): string {
   const { errors } = text();
   if (!(e instanceof Error)) return errors.internal;
+  if (e instanceof RefusedError) return errors.refused(e.message);
   if (!(e instanceof ScheduleError)) return e.message;
   console.warn(e.message);
   return e.message.startsWith("Could not reach") ? errors.unreachable : errors.badAnswer(/HTTP \d+/.exec(e.message)?.[0]);

@@ -1,17 +1,19 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { AppState, KeyboardAvoidingView, Linking } from "react-native";
+import { AppState, BackHandler, KeyboardAvoidingView, Linking } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
+import { AssignmentsScreen } from "./src/screens/AssignmentsScreen";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
+import { Tabs, type Tab } from "./src/components/Tabs";
 import { UniloginHost } from "./src/components/UniloginHost";
 import { colors } from "./src/components/ui";
 import { replan, sync } from "./src/lib/sync";
 import { isSetUp } from "./src/types";
 
-type Screen = "config" | "schedule";
+type Screen = "config" | Tab;
 
 export default function App() {
   return (
@@ -28,6 +30,8 @@ function Main() {
   const ready = isSetUp(config);
   // The settings are only the first thing you see while something necessary is missing.
   const [screen, setScreen] = useState<Screen>(ready ? "schedule" : "config");
+  // Where the settings were opened from.
+  const [tab, setTab] = useState<Tab>("schedule");
   const [link, setLink] = useState<LessonLink | null>(null);
   useKeepInStep();
 
@@ -49,15 +53,37 @@ function Main() {
     return () => sub.remove();
   }, [ready]);
 
+  const show = (next: Tab) => {
+    setTab(next);
+    setScreen(next);
+  };
+  // The schedule is the main screen, so that is what the back button goes to.
+  useEffect(() => {
+    if (screen !== "assignments") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      show("schedule");
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
+
+  // The class server only knows the schedule.
+  const tabs = config.useLogin && screen !== "config" && <Tabs tab={screen} onChange={show} />;
+
   return (
     // The app is drawn behind the keyboard, so without this it covers the field you type in.
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }} edges={["top", "left", "right"]}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: tabs ? "#fff" : colors.bg }} edges={["bottom"]}>
           {screen === "config" ? (
-            <ConfigScreen onClose={() => setScreen("schedule")} />
+            <ConfigScreen onClose={() => setScreen(config.useLogin ? tab : "schedule")} />
+          ) : screen === "assignments" ? (
+            <AssignmentsScreen onOpenSettings={() => setScreen("config")} tabs={tabs} />
           ) : (
-            <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
+            <>
+              <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
+              {tabs}
+            </>
           )}
           <UniloginHost />
         </SafeAreaView>
