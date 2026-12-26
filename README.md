@@ -14,6 +14,7 @@ The repository has two parts:
 - Lets you skip a single lesson (hold it), or always ignore a subject, teacher or room. Skipped lessons are faded and crossed out.
 - Has a **Not coming** button for sick days. It turns off the next alarm and turns itself back on afterwards.
 - Notifies you of the homework for the next school day when your last lesson is over, and of your first lesson when the alarm rings.
+- Shows your assignments, with deadlines, descriptions, grades and files. You can create, join and leave groups, and upload, rename and delete your files. Handing in has to be done in Studie+ for now. Only with your own Unilogin.
 - Has two home screen widgets: the schedule, and the Not coming button.
 - Speaks English and Danish. It starts in the language of your phone, and you can change it on the first screen or at the bottom of the settings. What your teachers write stays as it is.
 
@@ -24,6 +25,7 @@ The repository has two parts:
 | Schedule            | Exactly yours              | Put together from your classes, so it can be slightly off          |
 | Checked before the alarm | Yes                   | Yes, the server then compares its copy with Studie+               |
 | Weeks               | Any, past and future       | This week and the next. Past days only if you choose to save them |
+| Assignments         | Yes                        | No                                                                |
 | Your password       | Stored encrypted on the phone | Not needed                                                     |
 
 You should **never _EVER_** type your password into a program that asks for it unless you trust it and understand what it does with it. This app only sends it to Unilogin's own pages, over https. You can check that yourself in [`unilogin.ts`](clients/Android/src/lib/unilogin.ts).

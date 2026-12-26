@@ -28,7 +28,7 @@ const weekFile = (monday: Date) =>
   new File(Paths.document, weekFileName(monday));
 
 /** Whose schedule a file holds, so another user's schedule is never shown after switching. */
-const ownerOf = (c: Config) =>
+export const ownerOf = (c: Config) =>
   c.useLogin ? `login:${c.instnr}:${c.username.trim().toLowerCase()}` : "server";
 
 function saveWeek(monday: Date, days: Day[]): void {
@@ -66,9 +66,9 @@ export function currentMondays(now = new Date()): [Date, Date] {
   return [monday, addDays(monday, 7)];
 }
 
-// Only one update at a time: two logins at once would cancel each other.
+// Only one thing at a time: two logins at once would cancel each other.
 let queue: Promise<unknown> = Promise.resolve();
-function exclusive<T>(work: () => Promise<T>): Promise<T> {
+export function exclusive<T>(work: () => Promise<T>): Promise<T> {
   const run = queue.then(work, work);
   queue = run.catch(() => {});
   return run;
@@ -104,8 +104,14 @@ let lastForcedLogin = 0;
 const newLoginMayHelp = (e: unknown) =>
   e instanceof Error && /HTTP 500|\/\/EX|redirected the request/.test(e.message);
 
-/** Runs `work` with the saved session and logs in again, at most once, if the session is no longer accepted. */
-async function withSession<T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> {
+/**
+ * Runs `work` with the saved session and logs in again, at most once, if the session is no longer accepted.
+ * `alsoFor` says which other errors could mean that. Only to be used inside of `exclusive`.
+ */
+export async function withSession<T>(
+  work: (cfg: LibConfig) => Promise<T>,
+  alsoFor: (e: unknown) => boolean = () => false,
+): Promise<T> {
   const config = getConfig();
   if (!config.utoken) throw new Error(text().errors.notLoggedIn);
 
@@ -145,7 +151,7 @@ async function withSession<T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> 
   try {
     return await work(cfg);
   } catch (e) {
-    if (!newLoginMayHelp(e)) throw e;
+    if (!newLoginMayHelp(e) && !alsoFor(e)) throw e;
     if (!renewed) {
       if (Date.now() - lastForcedLogin < RELOGIN_COOLDOWN_MS) throw e;
       lastForcedLogin = Date.now();
