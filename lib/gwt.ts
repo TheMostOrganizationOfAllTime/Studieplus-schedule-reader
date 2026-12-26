@@ -30,7 +30,7 @@ const fields = (spec: string): Fields =>
 
 // Fields nobody needs are only numbered: they still have to be read to get to the next one.
 const USER =
-  "u1:o id:o lastName:s u4:o u5:s u6:s u7:o firstName:s u9:s u10:o u11:o initials:s u13:s u14:o u15:o " +
+  "u1:o id:o u3:s u4:o lastName:s u6:s u7:o firstName:s u9:s u10:o u11:o initials:s u13:s u14:o u15:o " +
   "u16:o u17:o u18:o u19:o role:o u21:o u22:o u23:s u24:s u25:s u26:s";
 
 const TYPES: Record<string, Fields> = Object.fromEntries(

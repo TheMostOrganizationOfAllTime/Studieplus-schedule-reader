@@ -91,6 +91,8 @@ export function AssignmentScreen({ listed, onLoaded, onClose }: Props) {
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={{ padding: 16 }}
+        // Also counts for the dialogs opened from here: otherwise the first tap only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => attempt(load)} colors={[colors.accent]} />}
       >
         <Section title={a.title || t.assignment} description={[a.subject, a.className].filter(Boolean).join(" · ")}>

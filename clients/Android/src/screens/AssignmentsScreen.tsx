@@ -174,7 +174,15 @@ function AssignmentRow({ assignment: a, onPress }: { assignment: Assignment; onP
           {a.status.startsWith("rejected") && <Text style={styles.urgent}>{` · ${t.status.rejected}`}</Text>}
         </Text>
       </View>
-      {a.isGroup && <Ionicons name="people-outline" size={20} color={colors.muted} accessibilityLabel={t.group} />}
+      <View style={styles.side}>
+        {a.studentTime > 0 && (
+          <View style={styles.time} accessible accessibilityLabel={`${t.studentTime}: ${t.hours(String(a.studentTime))}`}>
+            <Ionicons name="time-outline" size={16} color={colors.muted} />
+            <Text style={styles.timeText}>{t.hours(String(a.studentTime))}</Text>
+          </View>
+        )}
+        {a.isGroup && <Ionicons name="people-outline" size={20} color={colors.muted} accessibilityLabel={t.group} />}
+      </View>
       {!!a.feedback?.grade && <Text style={styles.grade}>{a.feedback.grade}</Text>}
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
@@ -192,6 +200,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: "600", color: colors.text },
   subject: { fontSize: 14, color: colors.muted },
   deadline: { fontSize: 14, color: colors.text },
+  side: { alignItems: "flex-end", gap: 6 },
+  time: { flexDirection: "row", alignItems: "center", gap: 3 },
+  timeText: { fontSize: 14, color: colors.text },
   urgent: { color: colors.danger, fontWeight: "600" },
   grade: {
     fontSize: 16, fontWeight: "700", color: colors.accent, backgroundColor: colors.gutter,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
-  acceptInvitation, canChange, createGroup, freeFileName, getAssignments, getFiles, getFileUrl, getGroupStatus,
+  acceptInvitation, canChange, createGroup, freeFileName, getAssignments, getFiles, getFileUrl, getFreeStudents, getGroupStatus,
   isValidGroupName, leaveGroup, RefusedError, renameFile, setInvited, uploadFile, type Assignment,
 } from "../lib/assignments.ts";
 import { GwtObject, GwtWriter, longToText, textToLong, typeName, type GwtValue } from "../lib/gwt.ts";
@@ -277,4 +277,15 @@ test("a new version of Studie+ is found by itself", async () => {
     new Response("", { status: 500 }), `'${permutation}'`, `'opgaveservice','${one}','ressourceservice','${two}'`,
   );
   await assert.rejects(getGroupStatus(cfg, a), /HTTP 500/);
+});
+
+test("the last name is the fifth thing Studie+ says about a person", async () => {
+  const a = await example();
+  // In the order of Studie+'s own program: id 7, "Ny" fifth and "Kim" eighth.
+  const own = Array(19).fill(0);
+  const values = [1, 1, 2, ...own, 0, 5, 7, 0, 0, 3, 0, 0, 4, ...Array(18).fill(0)];
+  studie(`//OK[${values.reverse().join(",")},${JSON.stringify([
+    typeName("ArrayList"), typeName("Elev"), "Ny", "Kim", typeName("Integer"),
+  ])},0,7]`);
+  assert.deepEqual(await getFreeStudents(cfg, a), [{ id: 7, name: "Kim Ny", firstName: "Kim", lastName: "Ny" }]);
 });

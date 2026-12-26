@@ -26,7 +26,8 @@ export function InviteDialog({ students, invited, onConfirm, onCancel }: Props) 
   const sorted = useMemo(() => sortPeople(students, order, descending), [students, order, descending]);
   const shown = useMemo(() => searchPeople(sorted, search), [sorted, search]);
   // The choices have nothing to do with the search, so they stay when it changes.
-  const added = sorted.filter((p) => chosen.includes(p.id) && !invited.includes(p.id));
+  const selected = sorted.filter((p) => chosen.includes(p.id));
+  const added = selected.filter((p) => !invited.includes(p.id));
   const withdrawn = invited.some((id) => !chosen.includes(id));
   const toggle = (id: number) =>
     setChosen((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
@@ -80,9 +81,9 @@ export function InviteDialog({ students, invited, onConfirm, onCancel }: Props) 
               <Ionicons name={descending ? "arrow-up" : "arrow-down"} size={16} color={colors.accent} />
             </Pressable>
           </View>
-          {added.length > 0 && (
+          {selected.length > 0 && (
             <ScrollView style={styles.chosen} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-              {added.map((p) => (
+              {selected.map((p) => (
                 <Pressable
                   key={p.id}
                   onPress={() => toggle(p.id)}
