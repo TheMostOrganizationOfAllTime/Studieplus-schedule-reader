@@ -54,6 +54,14 @@ class AlarmSettings(
   val volumePercent: Int?
 )
 
+/** When the "not coming" widget opens the app instead of doing it itself. */
+class Absence(
+  /** The user wants to choose a reason first. */
+  val ask: Boolean,
+  /** The day that has a reason in Studie+, which only the app can take back. */
+  val registered: String?
+)
+
 class Plan(
   val language: String,
   val wakes: List<Wake>,
@@ -62,6 +70,7 @@ class Plan(
   val checks: List<Check>,
   val days: List<PlanDay>,
   val alarm: AlarmSettings,
+  val absence: Absence,
   private val channels: JSONObject
 ) {
   fun isEnabled(channel: String) = channels.optJSONObject(channel)?.optBoolean("enabled") ?: false
@@ -109,6 +118,9 @@ class Plan(
           ringMinutes = alarm.optInt("ringFor", 10).coerceAtLeast(1),
           volumePercent = if (alarm.isNull("volume")) null else alarm.optInt("volume")
         ),
+        absence = (o.optJSONObject("absence") ?: JSONObject()).let {
+          Absence(it.optBoolean("ask"), it.stringOrNull("registered"))
+        },
         channels = o.optJSONObject("channels") ?: JSONObject()
       )
     }

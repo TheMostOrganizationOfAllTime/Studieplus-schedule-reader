@@ -64,8 +64,8 @@ class EngineTest {
     """{"key":"2026-12-09T08:15|$title","start":$start,"end":$end,"time":"${Dates.hhmm(start)}-${Dates.hhmm(end)}","title":"$title",
       "teachers":"abc","rooms":"D2221","kind":"$kind","ignored":$ignored,$place}"""
 
-  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en", deadlines: String = "") =
-    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,"deadlines":[$deadlines],
+  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en", deadlines: String = "", absence: String = "{}") =
+    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,"absence":$absence,"deadlines":[$deadlines],
       "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false},
       "deadlines":{"enabled":true,"silent":false},"invitations":{"enabled":true,"silent":true}}}"""
 
@@ -460,6 +460,33 @@ class EngineTest {
     SkipWidget().onReceive(app, Intent("expo.modules.alarmengine.TOGGLE_SKIP"))
     assertEquals("Not coming tomorrow", title())
     draw("skip-on", inflate(SkipWidget.views(app)), 170, 60)
+  }
+
+  @Test
+  fun `the not coming widget opens the app when Studie+ needs a reason`() {
+    val tap = {
+      shadowOf(app).clearNextStartedActivities()
+      inflate(SkipWidget.views(app)).findViewById<View>(R.id.skip_root).performClick()
+      shadowOf(Looper.getMainLooper()).idle()
+      shadowOf(app).nextStartedActivity?.dataString
+    }
+    assertNull(tap())
+    Scheduler.setSkipping(app, false)
+
+    load(plan(twoDays, absence = """{"ask":true,"registered":null}"""))
+    assertEquals("studiealarm://skip?date=2026-12-09", tap())
+    assertNull(store.skipDate)
+    Scheduler.setSkipping(app, true)
+    assertNull(tap()) // only the alarm was turned off
+
+    Scheduler.setSkipping(app, true)
+    load(plan(twoDays, absence = """{"ask":false,"registered":"2026-12-09"}"""))
+    assertEquals("studiealarm://undo?date=2026-12-09", tap())
+    assertEquals("2026-12-09", store.skipDate)
+
+    Scheduler.setSkipping(app, false)
+    load(plan(absence = """{"ask":true,"registered":null}"""))
+    assertEquals("studiealarm://skip?date=2026-12-09", tap())
   }
 
   @Test

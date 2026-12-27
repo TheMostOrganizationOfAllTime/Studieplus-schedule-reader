@@ -6,9 +6,10 @@ import { File, FileMode, Paths } from "expo-file-system";
 import { fetch } from "expo/fetch";
 import { timeoutSignal } from "../../../lib/apiCore";
 import {
-  freeFileName, getAssignment, getAssignments, getFiles, getGroupStatus, RefusedError, uploadFile,
+  freeFileName, getAssignment, getAssignments, getFiles, getGroupStatus, uploadFile,
   type Assignment, type FolderKind, type GroupStatus, type Resource,
 } from "../../../lib/assignments";
+import { RefusedError } from "../../../lib/program";
 import type { Config as LibConfig } from "../../../lib/types";
 import { getConfig } from "../config/store";
 import { exclusive, ownerOf, withSession } from "./updateSchedule";

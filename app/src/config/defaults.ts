@@ -32,6 +32,8 @@ export const defaultConfig: Config = {
   prep: 30,
   base: 30,
   conditionalOffset: {},
+  notComing: { registerAbsence: false, alwaysShow: false },
+  registeredAbsence: null,
   scheduleUpdate: {
     mode: "times",
     interval: "03:00",

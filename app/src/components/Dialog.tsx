@@ -3,16 +3,23 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, Vi
 import { useText } from "../i18n";
 import { colors, ui } from "./ui";
 
-/** A box on top of the screen with something to fill in, and buttons to go through with it or not. */
+/** A box on top of the screen with something to fill in or choose, and buttons to go through with it or not. */
 export function Dialog(props: {
   title: string;
-  confirm: string;
+  /** Left out if choosing something is what goes through with it. */
+  confirm?: string;
+  cancel?: string;
   disabled?: boolean;
-  onConfirm: () => void;
+  /** Something is going on that has to finish first. */
+  busy?: boolean;
+  onConfirm?: () => void;
   onCancel: () => void;
   children: ReactNode;
 }) {
   const t = useText();
+  const cancel = () => {
+    if (!props.busy) props.onCancel();
+  };
   const button = (title: string, onPress: () => void, disabled = false) => (
     <Pressable
       onPress={onPress}
@@ -25,15 +32,15 @@ export function Dialog(props: {
     </Pressable>
   );
   return (
-    <Modal transparent animationType="fade" onRequestClose={props.onCancel} statusBarTranslucent navigationBarTranslucent>
+    <Modal transparent animationType="fade" onRequestClose={cancel} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={props.onCancel} accessibilityLabel={t.cancel} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityLabel={t.cancel} />
         <View style={styles.dialog}>
           <Text style={styles.title}>{props.title}</Text>
           {props.children}
           <View style={styles.buttons}>
-            {button(t.cancel, props.onCancel)}
-            {button(props.confirm, props.onConfirm, props.disabled)}
+            {button(props.cancel ?? t.cancel, cancel, props.busy)}
+            {props.confirm && button(props.confirm, () => props.onConfirm?.(), props.disabled || props.busy)}
           </View>
         </View>
       </KeyboardAvoidingView>

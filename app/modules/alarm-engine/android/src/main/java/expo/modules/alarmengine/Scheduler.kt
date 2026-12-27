@@ -66,14 +66,14 @@ object Scheduler {
       now >= it.at && now < it.lessonStart && it.date != store.handledDate && it.date != store.skipDate
     }
 
-  /** Turns "not coming" on or off for the next day with an alarm, or tomorrow if there is none. */
+  /** The day that "not coming" is about: the next one with an alarm, or tomorrow if there is none. */
+  fun dayToSkip(store: Store, plan: Plan, now: Long): String =
+    nextWake(store, plan, now)?.date ?: Dates.plusDays(Dates.key(now), 1)
+
+  /** Turns "not coming" on or off. */
   fun setSkipping(context: Context, skip: Boolean) {
     val store = Store(context)
-    val now = Clock.now()
-    store.skipDate = when {
-      !skip -> null
-      else -> nextWake(store, store.plan, now)?.date ?: Dates.plusDays(Dates.key(now), 1)
-    }
+    store.skipDate = if (skip) dayToSkip(store, store.plan, Clock.now()) else null
     stateChanged(context)
   }
 

@@ -14,6 +14,8 @@ const table = [
   "<div>Read chapter 1.<br>Then 2.</div>",
   "Bring a pen", // 10
   "Bring a <b>pen</b>",
+  "dk.uddata.model.skema.Frava/3783712898", // 12
+  "-",
 ];
 
 /** One lesson on Mon 7 Dec 2026, cut down to the parts that are read here. The numbers are in file order. */
@@ -47,5 +49,15 @@ test("lessons get their homework and notes", () => {
       ],
       `with "${owner}" before the class`,
     );
+  }
+});
+
+test("a reason for absence isn't a lesson", () => {
+  // Mon 7 Dec 2026, 7:30 to 16:00
+  const dates = "30,7,7,11,126,1,2,0,0,16,7,11,126,1,2";
+  const changed = "15,59,17,6,11,126,2,1";
+  for (const rest of [`${changed},4242,3,77,31,3`, `${changed},-12,77,-9`, "-14,-12,77,-9"]) {
+    const [day] = parseSchedule(response([lesson(8, 5000001), `${dates},13,13,${rest},12,1`, lesson(10, 5000002)]));
+    assert.deepEqual(day.lessons.map((l) => l.eventId), [5000001, 5000002], rest);
   }
 });

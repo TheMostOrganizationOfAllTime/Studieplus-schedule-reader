@@ -12,7 +12,7 @@ The repository has two parts:
 - Sets an alarm for the first lesson of every day, and checks the schedule again before it rings in case something was moved or cancelled.
 - Shows the schedule in the colors of Studie+: **blue** has homework, **green** has a note, **yellow** has neither. Tap a lesson for the details.
 - Lets you skip a single lesson (hold it), or always ignore a subject, teacher or room. Skipped lessons are faded and crossed out.
-- Has a **Not coming** button for sick days. It turns off the next alarm and turns itself back on afterwards.
+- Has a **Not coming** button for sick days. It turns off the next alarm and turns itself back on afterwards. If you turn it on, it also asks which reason for absence to register in Studie+. Only with your own Unilogin.
 - Notifies you of the homework for the next school day when your last lesson is over, and of your first lesson when the alarm rings.
 - Shows your assignments, with deadlines, descriptions, grades and files. You can create, join and leave groups, and upload, rename and delete your files. Handing in has to be done in Studie+ for now. Only with your own Unilogin.
 - Notifies you when you are invited to a group, with a button to join it. If you turn it on, it also tells you when an assignment has been evaluated, and a notification counts down to each deadline, earlier for assignments with more student time. The app looks for news every other hour, or as often as you choose.
@@ -86,10 +86,12 @@ On Android, open the settings in the app and press one of the lines under **Home
 On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget**, and search for **Studie+ Alarm**.
 
 - **Schedule**: scroll up and down in the day (Android), use the arrows to change day, press the date to get back, and tap a lesson to open it in the app.
-- **Not coming tomorrow**: blue means you're coming and shows when the alarm rings. Orange means the alarm is off. Tap to switch.
+- **Not coming tomorrow**: blue means you're coming and shows when the alarm rings. Orange means the alarm is off. Tap to switch. If the app is set to register absence in Studie+, a tap opens the app, where you choose the reason.
 
 ### Good to know
 
+- The **Not coming** button is above the schedule when an alarm is planned. **Advanced** has a setting that always shows it.
+- **Undo** also takes back the reason for absence that the app registered in Studie+. Reasons you gave in Studie+ yourself are left alone.
 - The alarm also rings when the phone is on silent. On Android it uses the phone's alarm volume, or its own if you set one under **Advanced**. On iPhone it uses the ringtone volume.
 - The alarm works without internet. It then follows the last schedule that was fetched.
 - If a lesson you skipped is moved to another time, it counts again, so you aren't left sleeping because of an old choice. Skip it again if you still aren't going.

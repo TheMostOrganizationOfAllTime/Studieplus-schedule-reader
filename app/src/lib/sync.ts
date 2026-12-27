@@ -18,6 +18,7 @@ import { configSaved, getConfig, initConfig } from "../config/store";
 import { errorText, text } from "../i18n";
 import { joinGroup, notifyEvaluated, notifyInvitations, planDeadlineNotifications, type JoinRequest } from "./assignmentNews";
 import { loadStored, updateAssignments, type StoredAssignments } from "./assignments";
+import { asksForReason, registeredAbsence } from "./absenceSettings";
 import { isSetUp } from "../types";
 import {
   currentMondays,
@@ -111,6 +112,10 @@ async function buildPlan(): Promise<Plan> {
       };
     }),
     alarm: config.alarm,
+    absence: {
+      ask: asksForReason(config),
+      registered: (usable && registeredAbsence(config)?.date) || null,
+    },
     channels: config.notifications,
   };
 }

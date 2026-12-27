@@ -1,11 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { addDays, dateKey, dateToHhmm, parseIsoDate } from "../../../lib/times";
 import { useConfig } from "../config/ConfigContext";
-import { useText } from "../i18n";
+import { getConfig } from "../config/store";
+import { errorText, useText } from "../i18n";
 import { useEngineState } from "../hooks/useEngine";
 import type { Texts } from "../i18n/en";
+import { asksForReason, nextDay, registeredAbsence } from "../lib/absenceSettings";
+import { takeBack, undoNotComing } from "../lib/notComing";
+import { NotComingDialog } from "./NotComingDialog";
 import { colors } from "./ui";
 
 function dayName(date: string, t: Texts): string {
@@ -16,49 +21,112 @@ function dayName(date: string, t: Texts): string {
   return parsed ? t.dayLabel(parsed) : date;
 }
 
+/** The "not coming" widget was tapped, and it needs the app for that. */
+export interface SkipLink {
+  date: string;
+  undo: boolean;
+}
+
 /** The next alarm, and the switch for not coming that day. The home screen widget does the same. */
-export function AlarmCard() {
+export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void }) {
   const { config } = useConfig();
-  const t = useText();
+  const text = useText();
+  const t = text.alarmCard;
   const { skipDate, nextWake } = useEngineState();
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const off = skipDate !== null;
+  const absence = registeredAbsence(config);
+  const registered = absence?.date === skipDate ? absence : null;
+  // Taking it back failed, or the alarm was turned on again without the app.
+  const left = absence && !registered && !busy && (absence.removing || absence.date > dateKey(new Date())) ? absence : null;
+
+  const attempt = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await work();
+    } catch (e) {
+      Alert.alert(text.notComing.notRemovedTitle, errorText(e), [{ text: text.ok }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const press = () => {
+    if (off) return void attempt(undoNotComing);
+    if (asksForReason(config)) setAsking(nextDay(nextWake));
+    else AlarmEngine?.setSkipping(true);
+  };
+
+  // Android can hand over the same link again much later, so it only counts while it still fits.
+  useEffect(() => {
+    if (!props.link) return;
+    props.onLinkUsed();
+    const { date, undo } = props.link;
+    const state = AlarmEngine?.getState();
+    if (!state) return;
+    if (!undo) {
+      if (state.skipDate === null && nextDay(state.nextWake) === date) setAsking(date);
+    } else if (state.skipDate === date) {
+      Alert.alert(
+        text.notComing.undoTitle(dayName(date, text)),
+        text.notComing.undoText(registeredAbsence(getConfig())?.name),
+        [
+          { text: text.cancel, style: "cancel" },
+          { text: text.notComing.undoButton, onPress: () => void attempt(undoNotComing) },
+        ],
+      );
+    }
+  }, [props.link]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let title: string;
-  let text: string;
+  let detail: string;
   if (skipDate) {
-    title = t.alarmCard.notComing(dayName(skipDate, t));
-    text = t.alarmCard.notComingText;
+    title = t.notComing(dayName(skipDate, text));
+    detail = registered ? t.registered(registered.name) : t.notComingText;
   } else if (nextWake) {
-    title = t.alarmCard.alarm(dayName(nextWake.date, t), dateToHhmm(new Date(nextWake.at)));
-    text = `${nextWake.title} · ${nextWake.text}`;
+    title = t.alarm(dayName(nextWake.date, text), dateToHhmm(new Date(nextWake.at)));
+    detail = `${nextWake.title} · ${nextWake.text}`;
   } else {
-    title = t.alarmCard.none;
-    text = config.enabled ? t.alarmCard.nothingToGetUpFor : t.alarmCard.turnedOff;
+    title = t.none;
+    detail = config.enabled ? t.nothingToGetUpFor : t.turnedOff;
   }
 
   return (
-    <View style={[styles.card, off && { backgroundColor: colors.warning, borderColor: colors.warning }]}>
-      <Ionicons
-        name={off || !nextWake ? "notifications-off" : "alarm"}
-        size={24}
-        color={off ? "#fff" : colors.accent}
-      />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.title, off && { color: "#fff" }]}>{title}</Text>
-        <Text style={[styles.text, off && { color: "#fff" }]} numberOfLines={2}>{text}</Text>
+    <>
+      <View style={[styles.card, off && { backgroundColor: colors.warning, borderColor: colors.warning }]}>
+        <Ionicons
+          name={off || !nextWake ? "notifications-off" : "alarm"}
+          size={24}
+          color={off ? "#fff" : colors.accent}
+        />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.title, off && { color: "#fff" }]}>{title}</Text>
+          <Text style={[styles.text, off && { color: "#fff" }]} numberOfLines={2}>{detail}</Text>
+        </View>
+        {(off || nextWake || config.notComing.alwaysShow) && (
+          <Pressable
+            onPress={press}
+            disabled={busy}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: off, busy }}
+            accessibilityLabel={t.button}
+            style={[styles.button, off && { backgroundColor: "#fff", borderColor: "#fff" }, busy && { opacity: 0.5 }]}
+          >
+            <Text style={[styles.buttonText, off && { color: colors.warning }]}>{off ? t.undo : t.button}</Text>
+          </Pressable>
+        )}
       </View>
-      {(off || nextWake) && (
-        <Pressable
-          onPress={() => AlarmEngine?.setSkipping(!off)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: off }}
-          accessibilityLabel={t.alarmCard.button}
-          style={[styles.button, off && { backgroundColor: "#fff", borderColor: "#fff" }]}
-        >
-          <Text style={[styles.buttonText, off && { color: colors.warning }]}>{off ? t.alarmCard.undo : t.alarmCard.button}</Text>
-        </Pressable>
+      {left && (
+        <View style={styles.card}>
+          <Ionicons name="document-text-outline" size={24} color={colors.warning} />
+          <Text style={[styles.text, { flex: 1, color: colors.text }]}>{text.notComing.left(left.name, dayName(left.date, text))}</Text>
+          <Pressable onPress={() => attempt(takeBack)} accessibilityRole="button" style={styles.button}>
+            <Text style={styles.buttonText}>{text.notComing.remove}</Text>
+          </Pressable>
+        </View>
       )}
-    </View>
+      {asking && <NotComingDialog date={asking} dayName={dayName(asking, text)} onClose={() => setAsking(null)} />}
+    </>
   );
 }
 

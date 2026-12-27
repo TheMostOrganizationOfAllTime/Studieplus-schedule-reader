@@ -9,7 +9,7 @@ import {
 } from "../../../lib/times";
 import type { Day, Lesson } from "../../../lib/types";
 import { attended, defaultDay, lessonKey } from "../../../lib/wake";
-import { AlarmCard } from "../components/AlarmCard";
+import { AlarmCard, type SkipLink } from "../components/AlarmCard";
 import { DayGrid, GUTTER } from "../components/DayGrid";
 import { Header } from "../components/Header";
 import { LessonSheet } from "../components/LessonSheet";
@@ -33,6 +33,8 @@ export interface LessonLink {
 
 interface Props {
   link: LessonLink | null;
+  skipLink: SkipLink | null;
+  onSkipLinkUsed: () => void;
   onOpenSettings: () => void;
 }
 
@@ -53,7 +55,7 @@ export function ScheduleScreen(props: Props) {
 const findDay = (week: StoredWeek | null | undefined, date: Date): Day | undefined =>
   week?.days.find((d) => dateKey(d.date) === dateKey(date));
 
-function Schedule({ start, link, onOpenSettings }: Props & { start: Date }) {
+function Schedule({ start, link, skipLink, onSkipLinkUsed, onOpenSettings }: Props & { start: Date }) {
   const { config, update } = useConfig();
   const text = useText();
   const t = text.schedule;
@@ -140,7 +142,7 @@ function Schedule({ start, link, onOpenSettings }: Props & { start: Date }) {
           <Text style={styles.warningText}>{t.permission}</Text>
         </Pressable>
       )}
-      <AlarmCard />
+      <AlarmCard link={skipLink} onLinkUsed={onSkipLinkUsed} />
 
       <View style={styles.weekBar}>
         <ArrowButton name="chevron-back" label={t.previousWeek} onPress={() => goTo(addDays(day, -7))} />

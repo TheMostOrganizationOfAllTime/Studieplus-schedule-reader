@@ -1,4 +1,4 @@
-import { RefusedError } from "../../../lib/assignments";
+import { RefusedError } from "../../../lib/program";
 import { ScheduleError } from "../../../lib/types";
 import { useConfig } from "../config/ConfigContext";
 import { getConfig } from "../config/store";

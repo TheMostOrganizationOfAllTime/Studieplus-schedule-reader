@@ -3,33 +3,28 @@
 //
 // Handing an assignment in can't be taken back, and is left out on purpose.
 
-import { HOST, post, timeoutSignal, type Endpoint } from "./apiCore.ts";
-import { buildRequest, GwtObject, GwtReader, typeName, type GwtValue, type GwtWriter } from "./gwt.ts";
+import { HOST } from "./apiCore.ts";
+import { GwtObject, typeName, type GwtValue } from "./gwt.ts";
+import { connect, RefusedError } from "./program.ts";
 import { ScheduleError, type Config } from "./types.ts";
 
-const BASE = `${HOST}/opgave/opgave/`;
-/** Unlike the schedule's, these services aren't below the module's own address. */
-const SERVICE_BASE = `${HOST}/opgave/`;
-
-const SERVICES = {
-  opgaveservice: "dk.uddata.services.interfaces.OpgaveService",
-  ressourceservice: "dk.uddata.services.interfaces.RessourceService",
-};
-type Service = keyof typeof SERVICES;
-
-/** What Studie+ checks to see that a call comes from its current version. See findVersion. */
-export interface Version {
-  permutation: string;
-  strongNames: Record<Service, string>;
-}
-
-let version: Version = {
-  permutation: "88F967703C830CD414D9604908399A64",
-  strongNames: {
-    opgaveservice: "CDC73E80BB28ACADA6031BDF0859DF03",
-    ressourceservice: "7BDAD68D62AEDE8123742853F43E426C",
+const call = connect({
+  base: `${HOST}/opgave/opgave/`,
+  // Unlike the schedule's, these services aren't below the module's own address.
+  serviceBase: `${HOST}/opgave/`,
+  script: "opgave.nocache.js",
+  services: {
+    opgaveservice: "dk.uddata.services.interfaces.OpgaveService",
+    ressourceservice: "dk.uddata.services.interfaces.RessourceService",
   },
-};
+  version: {
+    permutation: "88F967703C830CD414D9604908399A64",
+    strongNames: {
+      opgaveservice: "CDC73E80BB28ACADA6031BDF0859DF03",
+      ressourceservice: "7BDAD68D62AEDE8123742853F43E426C",
+    },
+  },
+});
 
 // ───────────────────────── what an assignment is ─────────────────────────
 
@@ -186,78 +181,6 @@ const toResource = (o: GwtObject): Resource => ({
   kind: (["file", "note", "link"] as const)[num(obj(o.fields.kind)?.fields.ordinal)],
 });
 
-// ───────────────────────── calling Studie+ ─────────────────────────
-
-/** Studie+ understood the call but refused it. The message is Studie+'s own, or empty. */
-export class RefusedError extends Error {}
-
-async function call(
-  cfg: Config,
-  service: Service,
-  method: string,
-  types: string[],
-  write: (w: GwtWriter) => void = () => {},
-): Promise<GwtReader> {
-  const send = () => {
-    const endpoint: Endpoint = { url: SERVICE_BASE + service, base: BASE, permutation: version.permutation };
-    return post(
-      cfg,
-      buildRequest(BASE, version.strongNames[service], SERVICES[service], method, types, write),
-      0,
-      endpoint,
-    );
-  };
-
-  let text: string | null = null;
-  let failure: unknown = null;
-  try {
-    text = await send();
-  } catch (e) {
-    if (!(e instanceof Error) || !e.message.startsWith("HTTP 500")) throw e;
-    failure = e;
-  }
-  // Both mean the call wasn't carried out because Studie+ has a new version.
-  if (text === null || text.includes("IncompatibleRemoteServiceException")) {
-    const known = JSON.stringify(version);
-    version = await findVersion(cfg);
-    if (JSON.stringify(version) !== known) text = await send();
-    else if (text === null) throw failure;
-  }
-
-  if (text.startsWith("//EX")) throw new RefusedError(new GwtReader(text.slice(4)).messages().join(" "));
-  if (!text.startsWith("//OK"))
-    throw new ScheduleError(`Studie+ did not answer the request:\n  ${text.slice(0, 300)}`);
-  return new GwtReader(text.slice(4));
-}
-
-/** Reads from the assignment page's own program what the current version is. */
-async function findVersion(cfg: Config): Promise<Version> {
-  const get = async (file: string) => {
-    try {
-      const response = await fetch(BASE + file, {
-        headers: { Cookie: `instnr=${cfg.instnr}; utoken=${cfg.utoken}` },
-        credentials: "omit",
-        signal: timeoutSignal(30_000),
-      });
-      return response.ok ? await response.text() : "";
-    } catch (e) {
-      throw new ScheduleError(`Could not reach Studie+: ${(e as Error).message}`);
-    }
-  };
-  const permutation = /'([0-9A-F]{32})'/.exec(await get("opgave.nocache.js"))?.[1];
-  if (!permutation) return version;
-  const program = await get(`${permutation}.cache.js`);
-  const strongName = (service: Service) =>
-    new RegExp(String.raw`${service}[\\'",\s]+([0-9A-F]{32})`).exec(program)?.[1] ?? version.strongNames[service];
-  return {
-    permutation,
-    strongNames: {
-      opgaveservice: strongName("opgaveservice"),
-      ressourceservice: strongName("ressourceservice"),
-    },
-  };
-}
-
 const STRING = typeName("String");
 const INTEGER = typeName("Integer");
 const GROUP = typeName("Gruppe");
@@ -339,7 +262,7 @@ export async function getFileUrl(cfg: Config, file: Resource): Promise<string> {
     file.kind === "link"
       ? await call(cfg, "ressourceservice", "hentRessourceUrlText", ["I"], (w) => w.int(file.id))
       : await call(cfg, "ressourceservice", "hentRessourceUrl", ["I", STRING], (w) => w.int(file.id).string(""));
-  const url = new URL(answer.string() ?? "", BASE).href;
+  const url = new URL(answer.string() ?? "", `${HOST}/opgave/opgave/`).href;
   if (!/^https?:\/\//.test(url)) throw new RefusedError("");
   return url;
 }

@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.RemoteViews
 
 /** A button on the home screen: coming tomorrow, or not. */
@@ -50,12 +51,23 @@ class SkipWidget : AppWidgetProvider() {
       }
       views.setOnClickPendingIntent(
         R.id.skip_root,
-        PendingIntent.getBroadcast(
+        link(store, now)?.let { ScheduleWidget.open(context, it) } ?: PendingIntent.getBroadcast(
           context, 0, Intent(context, SkipWidget::class.java).setAction(ACTION_TOGGLE),
           PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
       )
       return views
+    }
+
+    /** What to open in the app, if a tap needs more than the alarm. See App.tsx. */
+    private fun link(store: Store, now: Long): Uri? {
+      val plan = store.plan
+      val skipped = store.skipDate
+      return when {
+        skipped != null -> if (skipped == plan.absence.registered) Uri.parse("studiealarm://undo?date=$skipped") else null
+        plan.absence.ask -> Uri.parse("studiealarm://skip?date=${Scheduler.dayToSkip(store, plan, now)}")
+        else -> null
+      }
     }
 
     /** "today", "tomorrow" or "Mon 14 Dec" */

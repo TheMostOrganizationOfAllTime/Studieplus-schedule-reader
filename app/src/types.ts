@@ -28,6 +28,21 @@ export interface NotificationSettings {
   silent: boolean;
 }
 
+/** A reason for absence that the app has registered in Studie+. */
+export interface RegisteredAbsence {
+  /** Whose login it was, see ownerOf in lib/updateSchedule.ts. */
+  owner: string;
+  date: string;
+  id: number;
+  reasonId: number;
+  /** In Studie+'s words. */
+  name: string;
+  from: number;
+  to: number;
+  /** The user has asked to take it back, but Studie+ hasn't confirmed it. */
+  removing: boolean;
+}
+
 export interface Config {
   language: Language;
   enabled: boolean;
@@ -51,6 +66,13 @@ export interface Config {
   prep: number; // minutes from waking up to leaving
   base: number; // minutes of travel
   conditionalOffset: Record<string, string>;
+  notComing: {
+    /** Personal login only: ask which reason for absence to register in Studie+. */
+    registerAbsence: boolean;
+    /** Show the button when no alarm is planned too. */
+    alwaysShow: boolean;
+  };
+  registeredAbsence: RegisteredAbsence | null;
   scheduleUpdate: ScheduleUpdateSettings;
   /** When there are no notifications about deadlines, and usually no checks of the assignments. */
   night: Night;

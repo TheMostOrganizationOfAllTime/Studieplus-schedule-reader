@@ -89,6 +89,19 @@ final class EngineStateTests: XCTestCase {
     XCTAssertNil(s.activeSkip(at("2026-12-09", 0)))
   }
 
+  func testTheWidgetOpensTheAppForAReason() {
+    var s = state([wake(tuesday, 7)])
+    let now = at(monday, 20)
+    XCTAssertNil(s.skipLink(now))
+    s.plan.absence = Absence(ask: true, registered: nil)
+    XCTAssertEqual(s.skipLink(now)?.absoluteString, "studiealarm://skip?date=2026-12-08")
+    XCTAssertEqual(s.skipLink(at(tuesday, 8))?.absoluteString, "studiealarm://skip?date=2026-12-09")
+    s.setSkipping(true, now: now)
+    XCTAssertNil(s.skipLink(now), "without a reason in Studie+ only the alarm has to be turned on again")
+    s.plan.absence = Absence(ask: false, registered: tuesday)
+    XCTAssertEqual(s.skipLink(now)?.absoluteString, "studiealarm://undo?date=2026-12-08")
+  }
+
   func testADayNeverRingsTwice() {
     var s = state([wake(monday, 7)])
     hand(&s, s.plan.wakes[0])
@@ -192,6 +205,7 @@ final class EngineStateTests: XCTestCase {
     XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("deadlines"))
     let read = try JSONDecoder().decode(EngineState.self, from: saved)
     XCTAssertTrue(read.activeDeadlines(0).isEmpty)
+    XCTAssertNil(read.skipLink(0))
     XCTAssertEqual(read.plan.wakes.count, 1)
   }
 }

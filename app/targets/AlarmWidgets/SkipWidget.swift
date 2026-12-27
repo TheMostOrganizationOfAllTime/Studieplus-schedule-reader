@@ -21,20 +21,25 @@ struct SkipView: View {
     let texts = entry.state.texts
     let skipped = entry.state.activeSkip(entry.now)
     let next = entry.state.nextWake(entry.now)
-    Button(intent: ToggleSkipIntent()) {
-      VStack(alignment: .leading, spacing: 4) {
-        Image(systemName: skipped != nil ? "bell.slash.fill" : "alarm.fill").font(.system(size: 30))
-        Spacer(minLength: 0)
-        Text(title(skipped, next, texts)).font(.system(size: 17, weight: .bold)).minimumScaleFactor(0.7)
-        Text(skipped != nil ? texts.tapToUndo : next.map { texts.alarmAt(Dates.hhmm($0.at)) } ?? "")
-          .font(.system(size: 14))
-      }
-      .foregroundStyle(.white)
-      .padding(16)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .contentShape(Rectangle())
+    let link = entry.state.skipLink(entry.now)
+    let content = VStack(alignment: .leading, spacing: 4) {
+      Image(systemName: skipped != nil ? "bell.slash.fill" : "alarm.fill").font(.system(size: 30))
+      Spacer(minLength: 0)
+      Text(title(skipped, next, texts)).font(.system(size: 17, weight: .bold)).minimumScaleFactor(0.7)
+      Text(skipped != nil ? texts.tapToUndo : next.map { texts.alarmAt(Dates.hhmm($0.at)) } ?? "")
+        .font(.system(size: 14))
     }
-    .buttonStyle(.plain)
+    .foregroundStyle(.white)
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
+    Group {
+      if let link {
+        content.widgetURL(link)
+      } else {
+        Button(intent: ToggleSkipIntent()) { content }.buttonStyle(.plain)
+      }
+    }
     .containerBackground(skipped != nil ? Palette.warning : Palette.accent, for: .widget)
   }
 

@@ -133,8 +133,8 @@ class ScheduleWidget : AppWidgetProvider() {
     fun link(key: String?): Uri? = key?.let { Uri.parse("studiealarm://lesson?key=${Uri.encode(it)}") }
 
     /** `template`: the lessons in the list fill in their own link, which newer versions only allow if it is mutable. */
-    fun open(context: Context, key: String? = null, template: Boolean = false): PendingIntent {
-      val intent = Intent(Intent.ACTION_VIEW, link(key)).setComponent(Scheduler.openApp(context).component)
+    fun open(context: Context, link: Uri? = null, template: Boolean = false): PendingIntent {
+      val intent = Intent(Intent.ACTION_VIEW, link).setComponent(Scheduler.openApp(context).component)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       val flag = when {
         !template -> PendingIntent.FLAG_IMMUTABLE
@@ -230,7 +230,7 @@ class DayFactory(private val context: Context, private val id: Int) : RemoteView
     block.setViewVisibility(R.id.lesson_time, if (minutes < 30) View.GONE else View.VISIBLE)
     block.setViewVisibility(R.id.lesson_bottom, if (minutes < 45) View.GONE else View.VISIBLE)
     // Inside a list Android accepts only one of these. Which one depends on its version.
-    block.setOnClickPendingIntent(R.id.lesson, ScheduleWidget.open(context, lesson.key))
+    block.setOnClickPendingIntent(R.id.lesson, ScheduleWidget.open(context, ScheduleWidget.link(lesson.key)))
     block.setOnClickFillInIntent(R.id.lesson, Intent().setData(ScheduleWidget.link(lesson.key)))
     return block
   }

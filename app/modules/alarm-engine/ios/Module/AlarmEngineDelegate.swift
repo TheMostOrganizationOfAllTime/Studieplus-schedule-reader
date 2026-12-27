@@ -20,7 +20,7 @@ public class AlarmEngineDelegate: ExpoAppDelegateSubscriber, UNUserNotificationC
   public func application(
     _ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    if url.host == "lesson" || url.host == "assignment" { Self.link = url.absoluteString }
+    if ["lesson", "assignment", "skip", "undo"].contains(url.host) { Self.link = url.absoluteString }
     return false
   }
 
