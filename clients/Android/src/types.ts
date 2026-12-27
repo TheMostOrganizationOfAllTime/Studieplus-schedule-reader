@@ -1,5 +1,6 @@
 import type { DeadlineSettings } from "../../../lib/deadlines";
 import type { AssignmentCheckSettings, RoutineSettings } from "../../../lib/wake";
+import type { Night } from "../../../lib/times";
 import type { Language } from "./i18n/languages";
 
 export interface ScheduleUpdateSettings extends RoutineSettings {
@@ -51,6 +52,8 @@ export interface Config {
   base: number; // minutes of travel
   conditionalOffset: Record<string, string>;
   scheduleUpdate: ScheduleUpdateSettings;
+  /** When there are no notifications about deadlines, and usually no checks of the assignments. */
+  night: Night;
   /** For the notifications about them. */
   assignmentUpdate: AssignmentCheckSettings;
   alarm: AlarmSettings;

@@ -2,7 +2,7 @@
 // Platform-neutral and without side effects, like wake.ts.
 
 import { canChange, type Assignment } from "./assignments.ts";
-import { dateToHhmm, hhmmToMinutes, isBetween, startOfDayOf } from "./times.ts";
+import { dateToHhmm, hhmmToMinutes, isBetween, startOfDayOf, type Night } from "./times.ts";
 
 export interface DeadlineSettings {
   /** Hours before the deadline. */
@@ -11,9 +11,8 @@ export interface DeadlineSettings {
   earlier: boolean;
   /** With `earlier`: extra hours of notice for every hour of student time. */
   perHour: number;
-  /** "HH:mm". Nothing appears between `latest` in the evening and `earliest` in the morning, but at `latest` instead. */
-  latest: string;
-  earliest: string;
+  /** What would appear at night comes this many hours before the night instead. */
+  beforeNight: number;
 }
 
 const HOUR_MS = 3_600_000;
@@ -22,14 +21,14 @@ const HOUR_MS = 3_600_000;
 export const hoursBefore = (studentTime: number, s: DeadlineSettings): number =>
   s.before + (s.earlier ? studentTime * s.perHour : 0);
 
-/** When to announce a deadline. At night that is moved to the evening before, so there is never less time. */
-export function announceAt(deadline: Date, studentTime: number, s: DeadlineSettings): Date {
+/** When to announce a deadline. Never at night, but before it, so there is never less time than asked for. */
+export function announceAt(deadline: Date, studentTime: number, s: DeadlineSettings, night: Night): Date {
   const at = new Date(deadline.getTime() - hoursBefore(studentTime, s) * HOUR_MS);
   const time = dateToHhmm(at);
-  if (!isBetween(time, s.latest, s.earliest)) return at;
+  if (!isBetween(time, night.from, night.to)) return at;
   const evening = startOfDayOf(at);
-  if (time < s.latest) evening.setDate(evening.getDate() - 1);
-  evening.setMinutes(hhmmToMinutes(s.latest));
+  if (time < night.from) evening.setDate(evening.getDate() - 1);
+  evening.setMinutes(hhmmToMinutes(night.from) - s.beforeNight * 60);
   return evening;
 }
 
@@ -41,11 +40,11 @@ export interface Deadline {
 }
 
 /** Every deadline that is still ahead, except for what has been handed in. The closest is first. */
-export const planDeadlines = (assignments: Assignment[], s: DeadlineSettings, now: Date): Deadline[] =>
+export const planDeadlines = (assignments: Assignment[], s: DeadlineSettings, night: Night, now: Date): Deadline[] =>
   assignments
     .flatMap((a) =>
       a.deadline && a.deadline > now && canChange(a, now)
-        ? [{ assignment: a, from: announceAt(a.deadline, a.studentTime, s).getTime(), deadline: a.deadline.getTime() }]
+        ? [{ assignment: a, from: announceAt(a.deadline, a.studentTime, s, night).getTime(), deadline: a.deadline.getTime() }]
         : [],
     )
     .sort((a, b) => a.deadline - b.deadline);

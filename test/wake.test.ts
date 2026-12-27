@@ -14,6 +14,7 @@ import {
   planWakes,
   specialCaseFor,
   wakeTimeFor,
+  type PlannedCheck,
   type PlanTexts,
   type WakeSettings,
 } from "../lib/wake.ts";
@@ -34,6 +35,8 @@ const texts: PlanTexts = {
   homeworkFor: (d, from) => `Homework for ${dateKey(d)}, on ${dateKey(from)}`,
   noHomeworkFor: (d) => `No homework for ${dateKey(d)}`,
 };
+
+const night = { from: "23:00", to: "07:00" };
 
 const monday = new Date(2026, 11, 7);
 
@@ -159,23 +162,23 @@ test("a day keeps its date when it was written in another time zone", () => {
 test("assignments are checked on their own, but not at night", () => {
   const at = (day: number, h: number, m = 0) => new Date(2026, 11, 7 + day, h, m);
   const shown = (checks: { at: number }[]) => checks.map((c) => `${dateKey(new Date(c.at)).slice(8)} ${dateToHhmm(new Date(c.at))}`);
-  const c = { mode: "interval" as const, times: ["12:00"], interval: "02:00", atNight: false, nightFrom: "23:00", nightTo: "07:00" };
-  const plan = (patch = {}, others: Parameters<typeof planAssignmentChecks>[1] = []) =>
-    shown(planAssignmentChecks({ ...c, ...patch }, others, at(0, 18, 30), at(0, 19))).slice(0, 4);
+  const c = { mode: "interval" as const, times: ["12:00"], interval: "02:00", atNight: false };
+  const plan = (patch = {}, others: PlannedCheck[] = [], n = night) =>
+    shown(planAssignmentChecks({ ...c, ...patch }, n, others, at(0, 18, 30), at(0, 19))).slice(0, 4);
   assert.deepEqual(plan(), ["07 20:30", "07 22:30", "08 07:00", "08 08:30"]);
   assert.deepEqual(plan({ atNight: true }), ["07 20:30", "07 22:30", "08 00:30", "08 02:30"]);
   assert.deepEqual(plan({ mode: "times", times: ["23:30"] }).slice(0, 2), ["07 23:30", "08 23:30"]);
-  assert.deepEqual(plan({ nightFrom: "20:00", nightTo: "21:15" }), ["07 21:15", "07 22:30", "08 00:30", "08 02:30"]);
+  assert.deepEqual(plan({}, [], { from: "20:00", to: "21:15" }), ["07 21:15", "07 22:30", "08 00:30", "08 02:30"]);
   // A check of the schedule at almost the same time does both.
   assert.equal(plan({}, [{ at: at(0, 20, 35).getTime(), reason: "wake", date: "2026-12-07" }])[0], "07 22:30");
 });
 
 test("a check of the schedule only includes the assignments when it is about time", () => {
   const at = (h: number, m = 0) => new Date(2026, 11, 7, h, m);
-  const c = { mode: "interval" as const, times: [], interval: "02:00", atNight: false, nightFrom: "23:00", nightTo: "07:00" };
-  assert.equal(assignmentsDue(c, null, at(12)), true);
-  assert.equal(assignmentsDue(c, at(12), at(13)), false);
-  assert.equal(assignmentsDue(c, at(12), at(13, 55)), true);
-  assert.equal(assignmentsDue(c, at(12), at(18)), true);
-  assert.equal(assignmentsDue(c, at(22), new Date(2026, 11, 8, 5)), false);
+  const c = { mode: "interval" as const, times: [], interval: "02:00", atNight: false };
+  assert.equal(assignmentsDue(c, night, null, at(12)), true);
+  assert.equal(assignmentsDue(c, night, at(12), at(13)), false);
+  assert.equal(assignmentsDue(c, night, at(12), at(13, 55)), true);
+  assert.equal(assignmentsDue(c, night, at(12), at(18)), true);
+  assert.equal(assignmentsDue(c, night, at(22), new Date(2026, 11, 8, 5)), false);
 });

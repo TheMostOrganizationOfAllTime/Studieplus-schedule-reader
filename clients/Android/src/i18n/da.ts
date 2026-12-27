@@ -364,8 +364,10 @@ export const da: Texts = {
     perHourHint: "For hver elevtime",
     earlierExample: (none, studentTime, some) =>
       `Ingen elevtid: ${none} før.\n${studentTime} t elevtid: ${some} før.`,
-    night: "Aldrig om natten",
-    nightHint: "Den kommer i stedet om aftenen, når natten begynder.",
+    beforeNight: "Før natten",
+    beforeNightHint: "Hvor længe før den en notifikation kommer, som ellers ville komme om natten",
+    night: "Nat",
+    nightText: "Ingen nye notifikationer om afleveringsfrister, og appen kigger ikke efter nyt om opgaver, medmindre du vælger det under Avanceret.",
     invitations: "Invitationer til grupper",
     invitationsText:
       "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Under Avanceret vælger du, hvor tit appen leder efter dem.",
@@ -447,7 +449,7 @@ export const da: Texts = {
     assignmentsTextIos:
       "Hvornår appen skal kigge efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem. iPhone har det sidste ord og gør det som regel sjældnere.",
     nightPause: "Hold pause om natten",
-    nightPauseHint: "Så telefonen ikke bliver vækket af det",
+    nightPauseHint: (from, to) => `Fra ${from} til ${to}. Du kan ændre det under Notifikationer`,
     updatedAssignments: "Opdaterede dine opgaver",
   },
 };

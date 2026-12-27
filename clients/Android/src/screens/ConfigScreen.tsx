@@ -233,6 +233,9 @@ function NotificationsPage() {
               </>
             )}
           </Section>
+          <Section title={t.night} description={t.nightText}>
+            <TimeRange {...config.night} onChange={(from, to) => update({ night: { from, to } })} />
+          </Section>
         </>
       )}
       <Section title={t.problems} description={t.problemsText}>
@@ -276,11 +279,9 @@ function DeadlineSettings() {
           </Text>
         </>
       )}
-      <Text style={ui.label}>{t.night}</Text>
-      <Text style={{ fontSize: 13, color: colors.muted, marginBottom: 6 }}>{t.nightHint}</Text>
-      <TimeRange
-        from={deadlines.latest} to={deadlines.earliest}
-        onChange={(latest, earliest) => set({ latest, earliest })}
+      <Stepper
+        label={t.beforeNight} hint={t.beforeNightHint} value={deadlines.beforeNight}
+        onChange={(beforeNight) => set({ beforeNight })} unit={text.hours} step={1} max={12}
       />
     </>
   );

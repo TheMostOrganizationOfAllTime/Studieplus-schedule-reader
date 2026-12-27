@@ -74,7 +74,7 @@ async function buildPlan(): Promise<Plan> {
     ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
     : [];
   if (usable && wantsAssignments()) {
-    checks.push(...planAssignmentChecks(config.assignmentUpdate, checks, await assignmentsCheckedAt(), now));
+    checks.push(...planAssignmentChecks(config.assignmentUpdate, config.night, checks, await assignmentsCheckedAt(), now));
     checks.sort((a, b) => a.at - b.at);
   }
 
@@ -188,7 +188,7 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
   try {
     // The alarm comes first.
     if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
-    if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, await assignmentsCheckedAt(), new Date()))
+    if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, config.night, await assignmentsCheckedAt(), new Date()))
       await checkAssignments(true).catch((e) => {
         if (e instanceof LoginRejectedError) throw e;
         // Tried again at the next check. The schedule and the alarm are fine.

@@ -394,8 +394,10 @@ export const en = {
     perHourHint: "For every student hour",
     earlierExample: (none: string, studentTime: number, some: string) =>
       `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
-    night: "Never at night",
-    nightHint: "It comes in the evening, when the night starts, instead.",
+    beforeNight: "Before the night",
+    beforeNightHint: "How long before it a notification comes that would have come at night",
+    night: "Night",
+    nightText: "No new notifications about deadlines, and the app doesn't look for news about assignments unless you choose that under Advanced.",
     invitations: "Group invitations",
     invitationsText:
       "When someone invites you to their group, with a button to join it. Under Advanced you choose how often the app looks for them.",
@@ -477,7 +479,7 @@ export const en = {
     assignmentsTextIos:
       "When the app should look for new deadlines, group invitations and evaluations, if you get notifications about any of them. The iPhone has the last word, and usually does it less often.",
     nightPause: "Pause at night",
-    nightPauseHint: "So the phone isn't woken up for this",
+    nightPauseHint: (from: string, to: string) => `From ${from} to ${to}. You can change that under Notifications`,
     updatedAssignments: "Updated your assignments",
   },
 };

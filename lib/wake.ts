@@ -8,6 +8,7 @@ import {
   dateToHhmm,
   hhmmToMinutes,
   isBetween,
+  type Night,
   startOfDayOf,
 } from "./times.ts";
 import type { Day, Lesson } from "./types.ts";
@@ -321,9 +322,6 @@ export function planChecks(
 export interface AssignmentCheckSettings extends RoutineSettings {
   /** Only with an interval: chosen times always count. */
   atNight: boolean;
-  /** "HH:mm" */
-  nightFrom: string;
-  nightTo: string;
 }
 
 /**
@@ -335,6 +333,7 @@ const TOGETHER_MS = 15 * 60_000;
 /** When to fetch the assignments, apart from the `others` that are close enough to do it too. */
 export function planAssignmentChecks(
   c: AssignmentCheckSettings,
+  night: Night,
   others: PlannedCheck[],
   lastUpdate: Date | null,
   now: Date,
@@ -343,9 +342,9 @@ export function planAssignmentChecks(
   const times = planRoutine(c, lastUpdate, now).map((at) => {
     const morning = new Date(at);
     const time = dateToHhmm(morning);
-    if (!quiet || !isBetween(time, c.nightFrom, c.nightTo)) return at;
-    if (time >= c.nightTo) morning.setDate(morning.getDate() + 1);
-    morning.setHours(0, hhmmToMinutes(c.nightTo), 0, 0);
+    if (!quiet || !isBetween(time, night.from, night.to)) return at;
+    if (time >= night.to) morning.setDate(morning.getDate() + 1);
+    morning.setHours(0, hhmmToMinutes(night.to), 0, 0);
     return morning.getTime();
   });
   return [...new Set(times)]
@@ -354,6 +353,6 @@ export function planAssignmentChecks(
 }
 
 /** Whether a check of the schedule that runs now should also check the assignments. */
-export const assignmentsDue = (c: AssignmentCheckSettings, lastUpdate: Date | null, now: Date): boolean =>
+export const assignmentsDue = (c: AssignmentCheckSettings, night: Night, lastUpdate: Date | null, now: Date): boolean =>
   !lastUpdate ||
-  planAssignmentChecks(c, [], lastUpdate, lastUpdate).some(({ at }) => at <= now.getTime() + TOGETHER_MS);
+  planAssignmentChecks(c, night, [], lastUpdate, lastUpdate).some(({ at }) => at <= now.getTime() + TOGETHER_MS);

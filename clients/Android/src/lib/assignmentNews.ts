@@ -25,7 +25,7 @@ export async function planDeadlineNotifications(now: Date): Promise<PlanDeadline
   if (!config.useLogin || !deadlines.enabled) return [];
   const t = text();
   const stored = await loadStored();
-  return planDeadlines(stored?.assignments ?? [], deadlines, now).map(({ assignment: a, from, deadline }) => ({
+  return planDeadlines(stored?.assignments ?? [], deadlines, config.night, now).map(({ assignment: a, from, deadline }) => ({
     key: `${a.id}@${deadline}`,
     from,
     deadline,
