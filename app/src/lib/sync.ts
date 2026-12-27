@@ -1,0 +1,216 @@
+// Keeps everything in step: fetched schedule + settings -> plan -> native alarms, notifications and widgets.
+
+import { AlarmEngine, type Plan } from "../../modules/alarm-engine";
+import { addDays, dateKey, dateToHhmm } from "../../../lib/times";
+import type { Day } from "../../../lib/types";
+import {
+  assignmentsDue,
+  ignoreReason,
+  lessonKey,
+  placeLessons,
+  planAssignmentChecks,
+  planChecks,
+  planHomework,
+  planWakes,
+  type PlannedCheck,
+} from "../../../lib/wake";
+import { configSaved, getConfig, initConfig } from "../config/store";
+import { errorText, text } from "../i18n";
+import { joinGroup, notifyEvaluated, notifyInvitations, planDeadlineNotifications, type JoinRequest } from "./assignmentNews";
+import { loadStored, updateAssignments, type StoredAssignments } from "./assignments";
+import { isSetUp } from "../types";
+import {
+  currentMondays,
+  loadWeek,
+  LoginRejectedError,
+  updateSchedule,
+} from "./updateSchedule";
+
+// ───────────────────────── telling the screens about new schedules ─────────────────────────
+
+const listeners = new Set<() => void>();
+
+/** Called every time a stored schedule may have changed. */
+export function subscribeSchedule(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export const scheduleChanged = (): void => listeners.forEach((l) => l());
+
+// ───────────────────────── the plan ─────────────────────────
+
+/** This and next week as stored, with the time of the oldest of the two updates. */
+export async function loadCurrent(): Promise<{ days: Day[]; updatedAt: Date | null }> {
+  const weeks = await Promise.all(currentMondays().map(loadWeek));
+  const days = weeks.flatMap((w) => w?.days ?? []);
+  const times = weeks.flatMap((w) => (w ? [w.updatedAt.getTime()] : []));
+  return { days, updatedAt: times.length ? new Date(Math.min(...times)) : null };
+}
+
+/** The last time a fetch was tried, so a failing one is retried at the usual pace. */
+let lastAttempt: Date | null = null;
+let lastAssignments: Date | null = null;
+
+/** Whether there is any reason to look for news about assignments. */
+function wantsAssignments(): boolean {
+  const { useLogin, notifications: n } = getConfig();
+  return useLogin && (n.invitations.enabled || n.deadlines.enabled || n.evaluations.enabled);
+}
+
+const assignmentsCheckedAt = async (): Promise<Date | null> => lastAssignments ?? (await loadStored())?.updatedAt ?? null;
+
+async function buildPlan(): Promise<Plan> {
+  const config = getConfig();
+  const now = new Date();
+  const { days, updatedAt } = await loadCurrent();
+  const usable = isSetUp(config);
+  const t = text();
+  const texts = { ...t.plan, dayLabel: t.dayLabel };
+  const wakes = usable ? planWakes(days, config, texts, now) : [];
+  const { homework } = config.notifications;
+
+  const checks = usable
+    ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
+    : [];
+  if (usable && wantsAssignments()) {
+    checks.push(...planAssignmentChecks(config.assignmentUpdate, config.night, checks, await assignmentsCheckedAt(), now));
+    checks.sort((a, b) => a.at - b.at);
+  }
+
+  // The widget can also look back at last week, if it is stored.
+  const [monday] = currentMondays(now);
+  const lastWeek = (await loadWeek(addDays(monday, -7)))?.days ?? [];
+  const byDate = new Map([...lastWeek, ...days].map((d) => [dateKey(d.date), d]));
+
+  return {
+    language: config.language,
+    wakes,
+    homework: homework.enabled ? planHomework(days, config, homework, texts, now) : [],
+    deadlines: await planDeadlineNotifications(now),
+    checks,
+    days: Array.from({ length: 21 }, (_, i) => {
+      const date = addDays(monday, i - 7);
+      const day = byDate.get(dateKey(date));
+      return {
+        date: dateKey(date),
+        label: t.dayLabel(date),
+        known: day !== undefined,
+        lessons: placeLessons(day?.lessons ?? []).map(({ lesson: l, ...place }) => ({
+          key: lessonKey(l),
+          start: l.start.getTime(),
+          end: l.end.getTime(),
+          time: `${dateToHhmm(l.start)}-${dateToHhmm(l.end)}`,
+          title: l.title || "?",
+          teachers: l.teachers.join(", "),
+          rooms: l.rooms.join(", "),
+          kind: lessonKind(l),
+          ignored: ignoreReason(l, config),
+          ...place,
+        })),
+      };
+    }),
+    alarm: config.alarm,
+    channels: config.notifications,
+  };
+}
+
+/** What Studie+ colors a lesson by: blue with homework, green with only a note, otherwise yellow. */
+export const lessonKind = (l: { homework: string; note: string }) =>
+  l.homework ? "homework" : l.note ? "note" : "plain";
+
+/** Recalculates alarms, notifications and widgets from the stored schedule and the settings. */
+export async function replan(background = false): Promise<void> {
+  const plan = await buildPlan();
+  AlarmEngine?.setPlan(JSON.stringify(plan), background);
+}
+
+/** Fetches this and next week and updates everything that depends on them. */
+export async function sync(options: { precise?: boolean; background?: boolean } = {}): Promise<void> {
+  lastAttempt = new Date();
+  try {
+    await updateSchedule(options.precise);
+    scheduleChanged();
+  } finally {
+    // Also after a failure: the next check still has to be planned.
+    await replan(options.background);
+  }
+}
+
+/** Fetches the assignments and updates everything that depends on them. */
+export async function syncAssignments(background = false): Promise<StoredAssignments> {
+  lastAssignments = new Date();
+  try {
+    const before = await loadStored();
+    const stored = await updateAssignments();
+    if (before) notifyEvaluated(before.assignments, stored.assignments);
+    return stored;
+  } finally {
+    // What has been handed in no longer needs a countdown. Also after a failure, like in sync.
+    await replan(background);
+  }
+}
+
+/** Looks for everything there can be a notification about, if the user wants any of them. */
+export async function checkAssignments(background = false): Promise<void> {
+  if (!wantsAssignments()) return;
+  const { assignments } = await syncAssignments(background);
+  await notifyInvitations(assignments);
+}
+
+// ───────────────────────── background checks ─────────────────────────
+
+export interface CheckRequest {
+  /** "button": the button of a notification was tapped. */
+  reason: PlannedCheck["reason"] | "button";
+  /** What that button is for. */
+  work?: string;
+  /** iOS only gives most checks half a minute, too little for the class server to compare its copy with Studie+. */
+  short?: boolean;
+}
+
+/** Whether there is still a check to come before the next alarm. Then there is no reason to worry anyone yet. */
+function checksAgain(): boolean {
+  const { checkBefore, lastCheck } = getConfig().scheduleUpdate;
+  const wake = AlarmEngine?.getState().nextWake;
+  return !!wake && checkBefore > lastCheck && wake.at - Date.now() > (lastCheck + 1) * 60_000;
+}
+
+/** Runs without any screen, started by the native side at the times planned in planChecks. */
+export async function backgroundCheck({ reason, work, short = false }: CheckRequest): Promise<void> {
+  await initConfig();
+  if (reason === "button") {
+    await joinGroup(JSON.parse(work ?? "{}") as JoinRequest);
+    return configSaved();
+  }
+  const config = getConfig();
+  if (!isSetUp(config)) return;
+  try {
+    // The alarm comes first.
+    if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
+    if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, config.night, await assignmentsCheckedAt(), new Date()))
+      await checkAssignments(true).catch((e) => {
+        if (e instanceof LoginRejectedError) throw e;
+        // Tried again at the next check. The schedule and the alarm are fine.
+        console.warn("Could not check the assignments", e);
+      });
+  } catch (e) {
+    const message = errorText(e);
+    console.warn(`Background check (${reason}) failed:`, message);
+    const { problems } = text();
+    if (config.notifications.problems.enabled) {
+      if (e instanceof LoginRejectedError) {
+        AlarmEngine?.notifyProblem(
+          problems.loginTitle,
+          problems.login(message),
+        );
+      } else if (reason === "wake" && !checksAgain()) {
+        AlarmEngine?.notifyProblem(
+          problems.checkTitle,
+          problems.check(message),
+        );
+      }
+    }
+  }
+  await configSaved();
+}

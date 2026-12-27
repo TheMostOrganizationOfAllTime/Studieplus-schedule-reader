@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test the native part
-        working-directory: clients/Android/modules/alarm-engine/ios/Core
+        working-directory: app/modules/alarm-engine/ios/Core
         run: swift test
 
   build:
@@ -36,13 +36,13 @@ jobs:
           node-version: 22
 
       - name: Prepare the app
-        working-directory: clients/Android
+        working-directory: app
         run: |
           npm ci
           npx expo prebuild --platform ios
 
       - name: Build the app
-        working-directory: clients/Android/ios
+        working-directory: app/ios
         run: |
           set -o pipefail
           xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
@@ -50,7 +50,7 @@ jobs:
             | tee build.log | grep -E "error:|warning: .*(AlarmEngine|AlarmWidgets)|\*\* BUILD|^The following|^\s\(" || { tail -60 build.log; exit 1; }
 
       - name: Pack the IPA
-        working-directory: clients/Android/ios
+        working-directory: app/ios
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/StudieAlarm.app Payload/

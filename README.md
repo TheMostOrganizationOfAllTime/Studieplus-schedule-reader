@@ -4,7 +4,7 @@ An alarm clock that reads your schedule from Studie+ and sets itself, so you nev
 
 The repository has two parts:
 
-- **The app** (`clients/Android`, also for iPhone) shows your schedule, wakes you in time for your first lesson and tells you about homework. With your own Unilogin it needs nothing else.
+- **The app** (`app`, also for iPhone) shows your schedule, wakes you in time for your first lesson and tells you about homework. With your own Unilogin it needs nothing else.
 - **The class server** (`server`) is for people who don't want to type their Unilogin into an app. One person [hosts it](#hosting-the-class-server), and everyone else only tells the app which classes they are in.
 
 ## What the app does
@@ -29,7 +29,7 @@ The repository has two parts:
 | Assignments         | Yes                        | No                                                                |
 | Your password       | Stored encrypted on the phone | Not needed                                                     |
 
-You should **never _EVER_** type your password into a program that asks for it unless you trust it and understand what it does with it. This app only sends it to Unilogin's own pages, over https. You can check that yourself in [`unilogin.ts`](clients/Android/src/lib/unilogin.ts).
+You should **never _EVER_** type your password into a program that asks for it unless you trust it and understand what it does with it. This app only sends it to Unilogin's own pages, over https. You can check that yourself in [`unilogin.ts`](app/src/lib/unilogin.ts).
 
 ### Android or iPhone?
 
@@ -105,7 +105,7 @@ You need [Node.js](https://nodejs.org) 22, JDK 17 and [Android Studio](https://d
 
 ```
 git clone https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader
-cd Studieplus-schedule-reader/clients/Android
+cd Studieplus-schedule-reader/app
 npm install
 npx expo run:android --variant release
 ```
@@ -203,9 +203,9 @@ TZ=Europe/Copenhagen npm run server
 ## How it works
 
 - `lib` is shared by the server and the app. `apiCore.ts` and `decoder.ts` fetch and read a schedule, and `wake.ts` decides which lessons count, when to wake you and what to notify you about.
-- `clients/Android/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
-- `clients/Android/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
-- `clients/Android/targets/AlarmWidgets` has the iPhone widgets.
+- `app/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
+- `app/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
+- `app/targets/AlarmWidgets` has the iPhone widgets.
 
 To add a language, translate `src/i18n/en.ts` and add it to `languages.ts` next to it. The native parts have a few texts of their own: `android/src/main/res/values/strings.xml` and `ios/Core/Sources/Texts.swift` in `alarm-engine`, and `languages/en.json` for what the iPhone itself asks.
 
