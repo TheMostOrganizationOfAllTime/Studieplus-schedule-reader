@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   acceptInvitation, canChange, createGroup, freeFileName, getAssignments, getFiles, getFileUrl, getFreeStudents, getGroupStatus,
-  isValidGroupName, leaveGroup, RefusedError, renameFile, setInvited, uploadFile, type Assignment,
+  isValidGroupName, leaveGroup, renameFile, setInvited, uploadFile, type Assignment,
 } from "../lib/assignments.ts";
 import { GwtObject, GwtWriter, longToText, textToLong, typeName, type GwtValue } from "../lib/gwt.ts";
+import { RefusedError } from "../lib/program.ts";
 import type { Config } from "../lib/types.ts";
 
 const cfg = { instnr: "1", utoken: "token", permutation: "", strongName: "" } as Config;

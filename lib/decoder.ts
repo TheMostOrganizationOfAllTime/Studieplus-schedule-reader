@@ -215,6 +215,15 @@ export function decodeLessons(text: string): Lesson[] {
   );
   const entryRe = build(akt, (n) => String.raw`,-?\d+,(\d+),\d+,\d+,\d+,${n}`);
   const idRe = build(int, (n) => String.raw`,\d+,${n},(\d+),${n},`);
+  // A reason for absence also has a start and an end, but isn't a lesson. What follows its dates:
+  //   <2 strings>,<changed at>,<student id>,<id>,<reason>,<Frava>
+  // Everything but the strings and the id is a negative number if it was sent before.
+  const absenceRe = build(
+    indexOfClass(table, "dk.uddata.model.skema.Frava/"),
+    (n) =>
+      String.raw`,\d+,\d+,(?:(?:\d+,){7}\d+|-\d+|0)(?:,(?:\d+,${int}|-\d+|0)),-?\d+,(?:\d+,${int}|-\d+|0),${n}(?!\d)`,
+    "y",
+  );
   const id7Re = build(int, (n) => String.raw`(?<![\d-])(\d{7,}),${n}(?!\d)`);
 
   const matches = [...text.matchAll(LESSON_RE)];
@@ -242,6 +251,7 @@ export function decodeLessons(text: string): Lesson[] {
         ? (matches[n + 1].index ?? text.length)
         : text.length;
     const seg = text.slice(segStart, segEnd);
+    if (absenceRe && execFrom(absenceRe, text, segStart)) return;
 
     const idMatch =
       (idRe && execFrom(idRe, seg)) || (id7Re && execFrom(id7Re, seg)) || null;

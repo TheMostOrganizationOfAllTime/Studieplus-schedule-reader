@@ -70,6 +70,13 @@ export interface Plan {
   checks: PlannedCheck[];
   days: PlanDay[];
   alarm: AlarmSettings;
+  /** When the "not coming" widget opens the app instead of doing it itself. */
+  absence: {
+    /** The user wants to choose a reason first. */
+    ask: boolean;
+    /** The day that has a reason in Studie+, which only the app can take back. */
+    registered: string | null;
+  };
   channels: Record<NotificationKind, NotificationSettings>;
 }
 

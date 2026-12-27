@@ -6,6 +6,7 @@ import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
 import { AssignmentsScreen, type AssignmentLink } from "./src/screens/AssignmentsScreen";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
+import type { SkipLink } from "./src/components/AlarmCard";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
 import { Tabs, type Tab } from "./src/components/Tabs";
 import { UniloginHost } from "./src/components/UniloginHost";
@@ -34,6 +35,7 @@ function Main() {
   const [tab, setTab] = useState<Tab>("schedule");
   const [link, setLink] = useState<LessonLink | null>(null);
   const [assignment, setAssignment] = useState<AssignmentLink | null>(null);
+  const [skipLink, setSkipLink] = useState<SkipLink | null>(null);
   useKeepInStep();
 
   // Also when the login stops working while the app is open.
@@ -41,13 +43,18 @@ function Main() {
     if (!ready) setScreen("config");
   }, [ready]);
 
-  // A lesson that was tapped in the widget, or a notification about an assignment.
+  // Something that was tapped in a widget, or a notification about an assignment.
   useEffect(() => {
     const open = (url?: string | null) => {
       const id = url?.match(/^studiealarm:\/\/assignment\?id=(\d+)$/)?.[1];
       if (id && ready && config.useLogin) {
         setAssignment({ id: Number(id) });
         return show("assignments");
+      }
+      const skip = url?.match(/^studiealarm:\/\/(skip|undo)\?date=([\d-]+)$/);
+      if (skip && ready) {
+        setSkipLink({ date: skip[2], undo: skip[1] === "undo" });
+        return show("schedule");
       }
       const key = url?.match(/^studiealarm:\/\/lesson\?key=(.+)$/)?.[1];
       if (!key) return;
@@ -90,7 +97,12 @@ function Main() {
             <AssignmentsScreen link={assignment} onOpenSettings={() => setScreen("config")} tabs={tabs} />
           ) : (
             <>
-              <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />
+              <ScheduleScreen
+                link={link}
+                skipLink={skipLink}
+                onSkipLinkUsed={() => setSkipLink(null)}
+                onOpenSettings={() => setScreen("config")}
+              />
               {tabs}
             </>
           )}

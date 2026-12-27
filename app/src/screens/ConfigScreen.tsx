@@ -131,6 +131,16 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
         <Button title={t.tryAlarm} onPress={() => AlarmEngine?.testAlarm()} />
       </Section>
 
+      {config.useLogin && (
+        <Section title={text.notComing.title}>
+          <Toggle
+            label={text.notComing.register} hint={text.notComing.registerHint}
+            value={config.notComing.registerAbsence}
+            onChange={(registerAbsence) => update({ notComing: { ...config.notComing, registerAbsence } })}
+          />
+        </Section>
+      )}
+
       <Section title={t.widgets}>
         <LinkRow
           icon="calendar-outline" label={t.addSchedule} hint={t.addScheduleHint}
@@ -364,6 +374,14 @@ function AdvancedPage() {
           )}
         </Section>
       )}
+
+      <Section title={text.notComing.title}>
+        <Toggle
+          label={text.notComing.alwaysShow} hint={text.notComing.alwaysShowHint}
+          value={config.notComing.alwaysShow}
+          onChange={(alwaysShow) => update({ notComing: { ...config.notComing, alwaysShow } })}
+        />
+      </Section>
 
       <ScheduleUpdateSection />
       {config.useLogin && <AssignmentUpdateSection />}

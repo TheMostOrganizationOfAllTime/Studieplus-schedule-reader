@@ -88,10 +88,23 @@ public struct EngineState: Codable, Equatable, Sendable {
     return missed
   }
 
-  /// Turns "not coming" on or off for the next day with an alarm, or tomorrow if there is none.
+  /// The day that "not coming" is about: the next one with an alarm, or tomorrow if there is none.
+  private func dayToSkip(_ now: Double) -> String {
+    nextWake(now)?.date ?? Dates.plusDays(Dates.key(now), 1)
+  }
+
+  /// What the "not coming" widget opens in the app, if a tap needs more than the alarm. See App.tsx.
+  public func skipLink(_ now: Double) -> URL? {
+    if let skipped = activeSkip(now) {
+      return skipped == plan.absence?.registered ? URL(string: "studiealarm://undo?date=\(skipped)") : nil
+    }
+    return plan.absence?.ask == true ? URL(string: "studiealarm://skip?date=\(dayToSkip(now))") : nil
+  }
+
+  /// Turns "not coming" on or off.
   public mutating func setSkipping(_ skip: Bool, now: Double) {
     settle(now)
-    skipDate = skip ? nextWake(now)?.date ?? Dates.plusDays(Dates.key(now), 1) : nil
+    skipDate = skip ? dayToSkip(now) : nil
   }
 
   // ───────────────────────── deadlines ─────────────────────────

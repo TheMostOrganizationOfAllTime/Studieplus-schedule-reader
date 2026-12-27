@@ -73,6 +73,24 @@ const TYPES: Record<string, Fields> = Object.fromEntries(
     "dk.uddata.model.ressourcer.RessourceObjektType/3745084519": "ordinal:i",
     "dk.uddata.model.ressourcer.RessourceUpload/2657137291":
       "headers:o parts:i partSize:l url:s u5:i uploadId:s",
+    // Your own schedule. Only its beginning: the lessons come after this, and decoder.ts reads those.
+    "dk.uddata.model.skema.PersSkemaData/2623342155":
+      "reasonTypes:o p2:o p3:o p4:o p5:o absences:o p7:o p8:o p9:i p10:i p11:i p12:i p13:i p14:o p15:b p16:i p17:i " +
+      "p18:o students:o",
+    "dk.uddata.model.bruger.Skemaelev/1918340907": "s1:o s2:o s3:o lastName:s s5:o firstName:s id:o initials:s s9:s",
+    "dk.uddata.model.skema.Aarstyp/3436335387": "kind:o id:o usableBy:i t4:o name:s inactive:b t7:o",
+    "dk.uddata.model.skema.Aarstyp$AarsagsType/1185577946": "ordinal:i",
+    "dk.uddata.model.skema.Aarstyp$AmuKode/1890370738": "ordinal:i",
+    "dk.uddata.model.skema.Aarstyp$Status/2076508582": "ordinal:i",
+    "dk.uddata.model.skema.Frava/3783712898":
+      "type:o id:i student:o changedAt:o f5:s f6:s to:o from:o status:o text:s",
+    "dk.uddata.model.skema.Frava$Status/90299290": "ordinal:i",
+    "dk.uddata.model.skema.Frareg/1291651799": "r1:i r2:i r3:i r4:o",
+    "dk.uddata.model.skema.Frareg$Status/15407941": "ordinal:i",
+    "dk.uddata.model.skema.Fraver/3718962541": "f1:o f2:i f3:i f4:o f5:o f6:i f7:s f8:s f9:i f10:o",
+    "dk.uddata.model.skema.Fraver$Status/768439696": "ordinal:i",
+    "dk.uddata.model.skema.Fravk/3596276343": "k1:s k2:s k3:s k4:o k5:o",
+    "dk.uddata.model.skema.Fravk$FravkStatus/1669850998": "ordinal:i",
   }).map(([type, spec]) => [type, fields(spec)]),
 );
 

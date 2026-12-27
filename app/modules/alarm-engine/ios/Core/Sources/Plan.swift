@@ -81,6 +81,14 @@ public struct AlarmSettings: Codable, Equatable, Sendable {
   public var snooze: Int
 }
 
+/// When the "not coming" widget opens the app instead of doing it itself.
+public struct Absence: Codable, Equatable, Sendable {
+  /// The user wants to choose a reason first.
+  public var ask: Bool
+  /// The day that has a reason in Studie+, which only the app can take back.
+  public var registered: String?
+}
+
 public struct Channel: Codable, Equatable, Sendable {
   public var enabled: Bool
   public var silent: Bool
@@ -96,6 +104,8 @@ public struct Plan: Codable, Equatable, Sendable {
   public var checks: [Check]
   public var days: [PlanDay]
   public var alarm: AlarmSettings
+  /// Missing in plans from before the app could register it.
+  public var absence: Absence?
   public var channels: [String: Channel]
 
   public static let empty = Plan(
