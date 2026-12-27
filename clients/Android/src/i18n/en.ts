@@ -40,6 +40,10 @@ export const en = {
   silent: "Silent",
   minutes: "min",
   seconds: "sec",
+  days: "days",
+  hours: "h",
+  from: "From",
+  to: "to",
   less: "less",
   more: "more",
 
@@ -54,6 +58,13 @@ export const en = {
   duration: (hours: number, minutes: number) =>
     [hours > 0 && `${hours} h`, (minutes > 0 || hours === 0) && `${minutes} min`].filter(Boolean).join(" "),
 
+  /** "2 days 12 h" */
+  daysAndHours: (hours: number) => {
+    const days = Math.floor(hours / 24);
+    const rest = hours % 24;
+    return [days > 0 && `${days} ${days === 1 ? "day" : "days"}`, (rest > 0 || days === 0) && `${rest} h`].filter(Boolean).join(" ");
+  },
+
   // ───────────────────────── notifications ─────────────────────────
 
   plan: {
@@ -66,6 +77,22 @@ export const en = {
     login: (error: string) => `${error}. Until then the alarm follows the last schedule that was fetched.`,
     checkTitle: "Couldn't check today's schedule",
     check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
+  },
+
+  /** Notifications about assignments. */
+  news: {
+    due: (day: string, time: string, studentTime: number) =>
+      `Due ${day} at ${time}${studentTime > 0 ? ` · ${studentTime} h of student time` : ""}`,
+    evaluated: (title: string) => `Evaluated: ${title}`,
+    rejected: (title: string) => `Rejected: ${title}`,
+    grade: (grade: string) => `Grade: ${grade}`,
+    forAssignment: (title: string) => `Group assignment: ${title}`,
+    joining: (group: string) => `Joining ${group}…`,
+    joined: (group: string) => `You have joined ${group}`,
+    notJoined: (group: string) => `You haven't joined ${group}`,
+    inOtherGroup: (group: string) => `You are already in ${group}.`,
+    invitationGone: "The invitation is no longer there.",
+    tryAgain: "Try again",
   },
 
   // ───────────────────────── errors ─────────────────────────
@@ -355,6 +382,28 @@ export const en = {
     whenNone: "Also when there is none",
     firstLesson: "First lesson",
     firstLessonText: "When the alarm rings: what your first lesson is, where and when.",
+    deadlines: "Deadlines",
+    deadlinesText:
+      "One notification for each assignment, with a timer that counts down to the deadline. It goes away when you have handed in or swipe it away.",
+    deadlinesTextIos:
+      "One notification for each assignment. When 8 hours are left, a timer on the lock screen counts down to the deadline, if you have opened the app since the assignment was given.",
+    before: "How long before",
+    earlier: "Earlier for more student time",
+    earlierHint: "So you hear about the big assignments first",
+    perHour: "Extra time",
+    perHourHint: "For every student hour",
+    earlierExample: (none: string, studentTime: number, some: string) =>
+      `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
+    beforeNight: "Before the night",
+    beforeNightHint: (last: string, morning: string) => `What would come between ${last} and ${morning} comes at ${last}`,
+    night: "Night",
+    nightText: "No new notifications about deadlines, and the app doesn't look for news about assignments unless you choose that under Advanced.",
+    invitations: "Group invitations",
+    invitationsText:
+      "When someone invites you to their group, with a button to join it. Under Advanced you choose how often the app looks for them.",
+    evaluations: "Evaluations",
+    evaluationsText: "When a teacher has evaluated an assignment. Under Advanced you choose how often the app looks.",
+    showGrade: "Show the grade",
     problems: "Problems",
     problemsText: "When the app couldn't check your schedule before the alarm, or has to be logged in again.",
   },
@@ -418,9 +467,20 @@ export const en = {
     interval: "Update every (hh:mm)",
     lastCheck: "Last check before the alarm",
     lastCheckHint: "If your first lesson was cancelled or moved, the alarm moves too",
+    firstCheck: "Early check before the alarm",
+    firstCheckHint: "Finds out in time if you have to get up earlier",
+    noFirstCheck: "Off. You could be woken too late if a lesson is moved forward",
     updateNow: "Update now",
     updating: "Updating…",
     updated: "Updated this and next week",
+    assignments: "Assignment updates",
+    assignmentsText:
+      "When the app looks for new deadlines, group invitations and evaluations on its own, if you get notifications about any of them.",
+    assignmentsTextIos:
+      "When the app should look for new deadlines, group invitations and evaluations, if you get notifications about any of them. The iPhone has the last word, and usually does it less often.",
+    nightPause: "Pause at night",
+    nightPauseHint: (from: string, to: string) => `From ${from} to ${to}. You can change that under Notifications`,
+    updatedAssignments: "Updated your assignments",
   },
 };
 

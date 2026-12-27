@@ -12,7 +12,8 @@ enum BackgroundChecks {
   private static let night = "com.themostorganizationofalltime.studiealarm.night"
   private static let nightHours = 5.0
 
-  @MainActor private static var running: (task: BGTask, view: UIView)?
+  /// Only one at a time: JavaScript doesn't say which one it has finished.
+  @MainActor private static var running: (view: UIView, done: (Bool) -> Void)?
 
   static func register() {
     for (id, short) in [(refresh, true), (night, false)] {
@@ -50,19 +51,37 @@ enum BackgroundChecks {
   @MainActor
   private static func run(_ task: BGTask, short: Bool) {
     plan() // first, so that a check that goes wrong isn't the last one
-    guard running == nil, let view = check(short: short) else { return task.setTaskCompleted(success: false) }
-    running = (task, view)
+    guard running == nil, let view = check([
+      "reason": Store.read().checkReason(Dates.now()), "short": short,
+    ]) else { return task.setTaskCompleted(success: false) }
+    running = (view, { success in
+      plan()
+      task.setTaskCompleted(success: success)
+    })
     task.expirationHandler = {
       DispatchQueue.main.async { end(success: false) }
     }
   }
 
+  /// Does what the button of a notification is for. Returns false if iOS didn't give it enough time.
   @MainActor
-  private static func check(short: Bool) -> UIView? {
+  static func work(_ work: String) async -> Bool {
+    let app = UIApplication.shared
+    let extraTime = app.beginBackgroundTask { MainActor.assumeIsolated { end(success: false) } }
+    defer { app.endBackgroundTask(extraTime) }
+    while running != nil { try? await Task.sleep(for: .milliseconds(200)) }
+    return await withCheckedContinuation { result in
+      guard let view = check(["reason": "button", "work": work]) else { return result.resume(returning: false) }
+      running = (view, { result.resume(returning: $0) })
+    }
+  }
+
+  @MainActor
+  private static func check(_ properties: [String: Any]) -> UIView? {
     let provider = UIApplication.shared.delegate as? ExpoReactNativeFactoryProvider
     let view = provider?.reactNativeFactory?.rootViewFactory.view(
       withModuleName: "ScheduleCheck",
-      initialProperties: ["reason": Store.read().checkReason(Dates.now()), "short": short]
+      initialProperties: properties
     )
     // The login only clicks what is visible, so the page needs a size.
     view?.frame = CGRect(x: 0, y: 0, width: 360, height: 640)
@@ -79,9 +98,8 @@ enum BackgroundChecks {
 
   @MainActor
   private static func end(success: Bool) {
-    guard let (task, _) = running else { return }
+    guard let done = running?.done else { return }
     running = nil
-    plan()
-    task.setTaskCompleted(success: success)
+    done(success)
   }
 }

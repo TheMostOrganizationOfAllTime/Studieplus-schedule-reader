@@ -22,6 +22,10 @@ class Wake(
 
 class Homework(val at: Long, val title: String, val text: String)
 
+class Deadline(
+  val key: String, val from: Long, val deadline: Long, val title: String, val text: String, val link: String
+)
+
 class Check(val at: Long, val reason: String, val date: String?)
 
 class PlanLesson(
@@ -54,6 +58,7 @@ class Plan(
   val language: String,
   val wakes: List<Wake>,
   val homework: List<Homework>,
+  val deadlines: List<Deadline>,
   val checks: List<Check>,
   val days: List<PlanDay>,
   val alarm: AlarmSettings,
@@ -77,6 +82,12 @@ class Plan(
           )
         },
         homework = o.list("homework") { Homework(it.getLong("at"), it.getString("title"), it.getString("text")) },
+        deadlines = o.list("deadlines") {
+          Deadline(
+            it.getString("key"), it.getLong("from"), it.getLong("deadline"),
+            it.getString("title"), it.getString("text"), it.getString("link")
+          )
+        },
         checks = o.list("checks") { Check(it.getLong("at"), it.getString("reason"), it.stringOrNull("date")) },
         days = o.list("days") { day ->
           PlanDay(
@@ -143,9 +154,23 @@ class Store(context: Context) {
       prefs.edit().putLong("snoozeUntil", value).commit()
     }
 
+  /** Keys of the countdowns that are due and have been shown before, so they don't make a sound again. */
+  var shownDeadlines: Set<String>
+    get() = prefs.getStringSet("shownDeadlines", null).orEmpty()
+    set(value) = putSet("shownDeadlines", value)
+
+  /** Keys of the countdowns that the user swiped away. */
+  var dismissedDeadlines: Set<String>
+    get() = prefs.getStringSet("dismissedDeadlines", null).orEmpty()
+    set(value) = putSet("dismissedDeadlines", value)
+
   /** The day a schedule widget has been moved to, or null for the default one. */
   fun widgetDate(id: Int): String? = prefs.getString("widget-$id", null)
   fun setWidgetDate(id: Int, date: String?) = put("widget-$id", date)
+
+  private fun putSet(key: String, value: Set<String>) {
+    if (value != prefs.getStringSet(key, null).orEmpty()) prefs.edit().putStringSet(key, value.toSet()).commit()
+  }
 
   private fun put(key: String, value: String?) {
     prefs.edit().putString(key, value).commit()

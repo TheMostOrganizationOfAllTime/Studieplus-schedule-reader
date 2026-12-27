@@ -22,6 +22,12 @@ public struct EngineState: Codable, Equatable, Sendable {
   public var widgetDate: String?
   public var widgetUntil: Double = 0
 
+  /// When iOS shows, or has shown, the notification about a deadline. By key, like the next one.
+  /// Both are missing in states from before the app had them.
+  public var announced: [String: Double]?
+  /// The deadlines that iOS has been asked to count down to.
+  public var countdowns: Set<String>?
+
   public init() {}
 
   public var texts: Texts { .of(plan.language) }
@@ -88,6 +94,50 @@ public struct EngineState: Codable, Equatable, Sendable {
     skipDate = skip ? nextWake(now)?.date ?? Dates.plusDays(Dates.key(now), 1) : nil
   }
 
+  // ───────────────────────── deadlines ─────────────────────────
+
+  public func activeDeadlines(_ now: Double) -> [Deadline] {
+    (plan.deadlines ?? []).filter { $0.deadline > now }
+  }
+
+  /// The notifications that iOS should still show, and when. No time means now.
+  /// Each is only shown once, unless the deadline is moved.
+  public mutating func announcements(_ now: Double) -> [(deadline: Deadline, at: Double?)] {
+    var times: [String: Double] = [:]
+    var result: [(deadline: Deadline, at: Double?)] = []
+    for d in activeDeadlines(now) {
+      if d.from > now {
+        times[d.key] = d.from
+        result.append((d, d.from))
+      } else if let shown = announced?[d.key], shown <= now {
+        times[d.key] = shown
+      } else {
+        times[d.key] = now
+        result.append((d, nil))
+      }
+    }
+    announced = times
+    return result
+  }
+
+  /// iOS stops a countdown after eight hours, and doesn't allow many at a time.
+  private static let countdownHours = 8.0
+  private static let maxCountdowns = 3
+
+  /// The next deadlines that iOS hasn't been asked to count down to, and when that should start.
+  public func countdownsToRequest(_ now: Double) -> [(deadline: Deadline, start: Double)] {
+    activeDeadlines(now)
+      .sorted { $0.deadline < $1.deadline }
+      .prefix(Self.maxCountdowns)
+      .filter { countdowns?.contains($0.key) != true }
+      .map { ($0, max($0.from, $0.deadline - Self.countdownHours * 3_600_000)) }
+  }
+
+  /// Remembered until the deadline has passed, so a countdown that the user removed doesn't come back.
+  public mutating func countdownRequested(_ key: String, now: Double) {
+    countdowns = (countdowns ?? []).union([key]).intersection(activeDeadlines(now).map(\.key))
+  }
+
   // ───────────────────────── checks ─────────────────────────
 
   /// iOS picks the moment itself and often takes its time, so the check before the alarm is asked for twice.
@@ -102,11 +152,17 @@ public struct EngineState: Codable, Equatable, Sendable {
     return times.filter { $0 > now }.min()
   }
 
-  /// Why a check that runs now is made: "wake" when it decides about an alarm that is close.
+  /// Why a check that runs now is made: "wake" when it decides about an alarm that is close, and "assignments"
+  /// when it isn't time for the schedule yet.
   public func checkReason(_ now: Double) -> String {
-    guard let wake = wakesToRing(now).first else { return "routine" }
-    let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
-    return now >= first - Self.extraCheckMinutes * 60_000 ? "wake" : "routine"
+    if let wake = wakesToRing(now).first {
+      let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
+      if now >= first - Self.extraCheckMinutes * 60_000 { return "wake" }
+    }
+    // Every check makes a new plan, so these are the ones that haven't been made. The ones for an alarm no longer
+    // matter when it has rung or was skipped.
+    let due = plan.checks.filter { $0.at <= now && $0.date == nil }
+    return !due.isEmpty && due.allSatisfy { $0.reason == "assignments" } ? "assignments" : "routine"
   }
 
   // ───────────────────────── the schedule widget ─────────────────────────

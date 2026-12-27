@@ -37,4 +37,14 @@
   <string name="channel_morning">Dagens første lektion</string>
   <string name="channel_problems">Problemer med skemaet</string>
   <string name="channel_with_sound">%s (med lyd)</string>
+  <string name="checking_assignments">Tjekker dine opgaver</string>
+  <string name="working">Et øjeblik</string>
+  <string name="channel_deadlines">Afleveringsfrister</string>
+  <string name="channel_invitations">Invitationer til grupper</string>
+  <string name="channel_evaluations">Rettede opgaver</string>
+
+  <plurals name="countdown_days">
+    <item quantity="one">%d dag %%s</item>
+    <item quantity="other">%d dage %%s</item>
+  </plurals>
 </resources>

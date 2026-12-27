@@ -17,6 +17,32 @@ public struct Homework: Codable, Equatable, Sendable {
   public var text: String
 }
 
+public struct Deadline: Codable, Hashable, Sendable {
+  /// The same for as long as the deadline isn't moved.
+  public var key: String
+  /// When to tell about it.
+  public var from: Double
+  public var deadline: Double
+  public var title: String
+  public var text: String
+  public var link: String
+}
+
+/// See index.ts. JavaScript sends it when it finds something new.
+public struct AppNotification: Codable, Equatable, Sendable {
+  public struct Button: Codable, Equatable, Sendable {
+    public var title: String
+    public var waiting: String
+    public var work: String
+  }
+  public var kind: String
+  public var id: String
+  public var title: String
+  public var text: String
+  public var link: String
+  public var button: Button?
+}
+
 public struct Check: Codable, Equatable, Sendable {
   public var at: Double
   public var reason: String
@@ -65,6 +91,8 @@ public struct Plan: Codable, Equatable, Sendable {
   public var language: String?
   public var wakes: [Wake]
   public var homework: [Homework]
+  /// Missing in plans from before the app had them.
+  public var deadlines: [Deadline]?
   public var checks: [Check]
   public var days: [PlanDay]
   public var alarm: AlarmSettings

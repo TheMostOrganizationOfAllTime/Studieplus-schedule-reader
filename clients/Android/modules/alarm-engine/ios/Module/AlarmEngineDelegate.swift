@@ -1,9 +1,10 @@
+import AlarmEngineCore
 import ExpoModulesCore
 import UserNotifications
 
 /// Things that have to be ready before the app has finished launching.
 public class AlarmEngineDelegate: ExpoAppDelegateSubscriber, UNUserNotificationCenterDelegate {
-  /// The last lesson that was tapped in the widget. React Native loses it if the app had been started
+  /// The last link that was tapped in the widget or a notification. React Native loses it if the app had been started
   /// in the background before, so JavaScript picks it up here.
   nonisolated(unsafe) static var link: String?
 
@@ -19,7 +20,7 @@ public class AlarmEngineDelegate: ExpoAppDelegateSubscriber, UNUserNotificationC
   public func application(
     _ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    if url.host == "lesson" { Self.link = url.absoluteString }
+    if url.host == "lesson" || url.host == "assignment" { Self.link = url.absoluteString }
     return false
   }
 
@@ -32,5 +33,23 @@ public class AlarmEngineDelegate: ExpoAppDelegateSubscriber, UNUserNotificationC
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
     [.banner, .list, .sound]
+  }
+
+  // iOS lets the app run until this returns.
+  public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    let info = response.notification.request.content.userInfo
+    if response.actionIdentifier == Engine.buttonAction {
+      guard let json = info[Engine.contentInfo] as? String,
+        let notification = try? JSONDecoder().decode(AppNotification.self, from: Data(json.utf8)),
+        let button = notification.button else { return }
+      Engine.showWaiting(notification)
+      // If iOS stopped it, the button comes back.
+      if await !BackgroundChecks.work(button.work) { Engine.show(notification) }
+      await Engine.settled()
+    } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+      let link = info[Engine.linkInfo] as? String, let url = URL(string: link) {
+      Self.link = link
+      await MainActor.run { UIApplication.shared.open(url) }
+    }
   }
 }

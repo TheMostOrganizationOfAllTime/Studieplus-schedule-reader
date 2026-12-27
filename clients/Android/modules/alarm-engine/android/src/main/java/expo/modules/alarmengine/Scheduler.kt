@@ -13,6 +13,9 @@ object Scheduler {
   const val SNOOZE_OVER = "expo.modules.alarmengine.SNOOZE_OVER"
   const val SKIP_OVER = "expo.modules.alarmengine.SKIP_OVER"
   const val HOMEWORK = "expo.modules.alarmengine.HOMEWORK"
+  const val DEADLINE = "expo.modules.alarmengine.DEADLINE"
+  const val DEADLINE_DISMISSED = "expo.modules.alarmengine.DEADLINE_DISMISSED"
+  const val BUTTON = "expo.modules.alarmengine.BUTTON"
   const val CHECK = "expo.modules.alarmengine.CHECK"
   const val REFRESH_WIDGETS = "expo.modules.alarmengine.REFRESH_WIDGETS"
   const val EXTRA_TIME = "time"
@@ -35,6 +38,9 @@ object Scheduler {
 
     val homework = plan.homework.firstOrNull { it.at > now }
     set(context, HOMEWORK, homework?.at)
+
+    Deadlines.update(context, store, plan, now)
+    set(context, DEADLINE, Deadlines.nextChange(plan, now))
 
     val check = plan.checks.firstOrNull {
       it.at > now && (it.date == null || (it.date != store.skipDate && it.date != store.handledDate))

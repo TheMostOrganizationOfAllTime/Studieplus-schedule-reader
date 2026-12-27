@@ -91,6 +91,12 @@ public class AlarmEngineModule: Module {
       Task { await Engine.notifyProblem(title, text) }
     }
 
+    Function("notify") { (json: String) in
+      Engine.show(try JSONDecoder().decode(AppNotification.self, from: Data(json.utf8)))
+    }
+
+    Function("removeNotification") { (id: String) in Engine.remove(id) }
+
     Function("finishCheck") { BackgroundChecks.finish() }
 
     Function("takeLink") { () -> String? in

@@ -121,6 +121,9 @@ final class EngineStateTests: XCTestCase {
     XCTAssertEqual(s.checkReason(at(tuesday, 4.5)), "wake")
     s.setSkipping(true, now: at(monday, 20))
     XCTAssertEqual(s.nextCheck(at(monday, 20)), at(tuesday, 16))
+    s.plan.checks.insert(Check(at: at(tuesday, 14), reason: "assignments", date: nil), at: 1)
+    XCTAssertEqual(s.checkReason(at(tuesday, 15)), "assignments")
+    XCTAssertEqual(s.checkReason(at(tuesday, 17)), "routine")
   }
 
   func testTheWidgetFollowsTheDay() {
@@ -152,5 +155,43 @@ final class EngineStateTests: XCTestCase {
     XCTAssertEqual(moments.first, now)
     XCTAssertEqual(moments, moments.sorted())
     XCTAssertTrue(moments.contains(at(monday, 7)) && moments.contains(at(tuesday, 0)))
+  }
+
+  private func deadline(_ from: Double, _ due: Double) -> Deadline {
+    Deadline(key: "1@\(Int(due))", from: from, deadline: due, title: "Essay", text: "", link: "")
+  }
+
+  func testAnnouncesEachDeadlineOnce() {
+    var s = state([])
+    let due = at(tuesday, 22)
+    s.plan.deadlines = [deadline(at(monday, 20), due)]
+    XCTAssertEqual(s.announcements(at(monday, 12)).map(\.at), [at(monday, 20)])
+    // Still waiting, so it has to be planned again with everything else.
+    XCTAssertEqual(s.announcements(at(monday, 13)).map(\.at), [at(monday, 20)])
+    // iOS has shown it in the meantime.
+    XCTAssertTrue(s.announcements(at(monday, 21)).isEmpty)
+    // A deadline that is moved, or found late, is news.
+    s.plan.deadlines = [deadline(at(monday, 20), due + hour)]
+    XCTAssertEqual(s.announcements(at(monday, 21)).map(\.at), [nil])
+    XCTAssertTrue(s.announcements(at(monday, 22)).isEmpty)
+    XCTAssertTrue(s.activeDeadlines(due + hour).isEmpty)
+  }
+
+  func testCountsDownForTheLastEightHours() {
+    var s = state([])
+    let due = at(tuesday, 22)
+    s.plan.deadlines = [deadline(at(monday, 20), due), deadline(at(tuesday, 20), due)]
+    s.plan.deadlines?[1].key = "2"
+    XCTAssertEqual(s.countdownsToRequest(at(monday, 12)).map(\.start), [due - 8 * hour, at(tuesday, 20)])
+    s.countdownRequested("2", now: at(monday, 12))
+    XCTAssertEqual(s.countdownsToRequest(at(monday, 13)).map(\.start), [due - 8 * hour])
+  }
+
+  func testReadsTheStateFromBeforeAssignments() throws {
+    let saved = try JSONEncoder().encode(state([wake(monday, 7)]))
+    XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("deadlines"))
+    let read = try JSONDecoder().decode(EngineState.self, from: saved)
+    XCTAssertTrue(read.activeDeadlines(0).isEmpty)
+    XCTAssertEqual(read.plan.wakes.count, 1)
   }
 }

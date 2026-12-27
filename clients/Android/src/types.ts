@@ -1,12 +1,12 @@
+import type { DeadlineSettings } from "../../../lib/deadlines";
+import type { AssignmentCheckSettings, RoutineSettings } from "../../../lib/wake";
+import type { Night } from "../../../lib/times";
 import type { Language } from "./i18n/languages";
 
-export type UpdateMode = "times" | "interval";
-
-export interface ScheduleUpdateSettings {
-  mode: UpdateMode;
-  interval: string; // "HH:mm", used when mode is "interval"
-  times: string[]; // ["HH:mm", ...], used when mode is "times"
-  checkBefore: number; // minutes before the alarm
+export interface ScheduleUpdateSettings extends RoutineSettings {
+  /** Minutes before the alarm, see CheckSettings in lib/wake.ts. */
+  checkBefore: number;
+  lastCheck: number;
 }
 
 export interface AlarmSettings {
@@ -52,6 +52,10 @@ export interface Config {
   base: number; // minutes of travel
   conditionalOffset: Record<string, string>;
   scheduleUpdate: ScheduleUpdateSettings;
+  /** When there are no notifications about deadlines, and usually no checks of the assignments. */
+  night: Night;
+  /** For the notifications about them. */
+  assignmentUpdate: AssignmentCheckSettings;
   alarm: AlarmSettings;
   notifications: {
     homework: NotificationSettings & {
@@ -59,6 +63,10 @@ export interface Config {
       whenNone: boolean;
     };
     morning: NotificationSettings;
+    /** This and the next two need a personal login. */
+    invitations: NotificationSettings;
+    deadlines: NotificationSettings & DeadlineSettings;
+    evaluations: NotificationSettings & { showGrade: boolean };
     problems: NotificationSettings;
   };
   /** Class server only: keep days that have passed. */
