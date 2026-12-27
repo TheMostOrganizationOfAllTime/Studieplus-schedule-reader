@@ -34,18 +34,18 @@ jobs:
           npm test
 
       - name: Prepare the app
-        working-directory: clients/Android
+        working-directory: app
         run: |
           npm ci
           npx tsc --noEmit
           npx expo prebuild --platform android --no-install
 
       - name: Test the native part
-        working-directory: clients/Android/android
+        working-directory: app/android
         run: ./gradlew :alarm-engine:testDebugUnitTest --no-daemon
 
       - name: Build the APK
-        working-directory: clients/Android/android
+        working-directory: app/android
         run: |
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a --no-daemon
           mv app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/studieplus-alarm.apk"
