@@ -9,13 +9,14 @@ import { LanguageSection } from "../components/LanguageSection";
 import { ReadinessSection } from "../components/ReadinessSection";
 import { ScheduleUpdateSection } from "../components/ScheduleUpdateSection";
 import { StringListEditor } from "../components/StringListEditor";
-import { Button, Dropdown, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
+import { Button, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
 import type { Texts } from "../i18n/en";
 import { hoursBefore } from "../../../../lib/deadlines";
-import { TimeField } from "../components/TimeField";
+import { DurationField } from "../components/DurationField";
+import { TimeRange } from "../components/TimeRange";
 import { checkAssignments, loadCurrent } from "../lib/sync";
 import { isSetUp, type AlarmSettings, type Config } from "../types";
 
@@ -244,10 +245,6 @@ function NotificationsPage() {
   );
 }
 
-/** Hours before the deadline. */
-const BEFORE = [1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 144, 168, 240, 336, 504];
-/** Extra hours for every hour of student time. */
-const PER_HOUR = [2, 4, 6, 8, 12, 16, 24, 48];
 /** For the example in the settings. */
 const EXAMPLE_STUDENT_TIME = 6;
 
@@ -258,22 +255,17 @@ function DeadlineSettings() {
   const { deadlines } = config.notifications;
   const set = (patch: Partial<typeof deadlines>) =>
     update({ notifications: { ...config.notifications, deadlines: { ...deadlines, ...patch } } });
-  const options = (hours: number[], label: (time: string) => string) =>
-    hours.map((h) => ({ value: String(h), label: label(text.daysAndHours(h)) }));
 
   return (
     <>
       <Toggle label={text.silent} value={deadlines.silent} onChange={(silent) => set({ silent })} />
-      <Dropdown
-        icon="hourglass-outline" label={t.deadlines} value={String(deadlines.before)}
-        onChange={(before) => set({ before: Number(before) })} options={options(BEFORE, t.before)}
-      />
+      <DurationField label={t.before} hours={deadlines.before} onChange={(before) => set({ before })} />
       <Toggle label={t.earlier} hint={t.earlierHint} value={deadlines.earlier} onChange={(earlier) => set({ earlier })} />
       {deadlines.earlier && (
         <>
-          <Dropdown
-            icon="add-outline" label={t.earlier} value={String(deadlines.perHour)}
-            onChange={(perHour) => set({ perHour: Number(perHour) })} options={options(PER_HOUR, t.perHour)}
+          <DurationField
+            label={t.perHour} hint={t.perHourHint} hours={deadlines.perHour}
+            onChange={(perHour) => set({ perHour })}
           />
           <Text style={{ color: colors.muted, marginVertical: 10 }}>
             {t.earlierExample(
@@ -284,9 +276,12 @@ function DeadlineSettings() {
           </Text>
         </>
       )}
-      <Row label={t.latest} hint={t.latestHint}>
-        <TimeField value={deadlines.latest} onChange={(latest) => set({ latest })} />
-      </Row>
+      <Text style={ui.label}>{t.night}</Text>
+      <Text style={{ fontSize: 13, color: colors.muted, marginBottom: 6 }}>{t.nightHint}</Text>
+      <TimeRange
+        from={deadlines.latest} to={deadlines.earliest}
+        onChange={(latest, earliest) => set({ latest, earliest })}
+      />
     </>
   );
 }

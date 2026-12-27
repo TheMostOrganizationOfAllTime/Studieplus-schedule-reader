@@ -169,6 +169,13 @@ export interface CheckRequest {
   short?: boolean;
 }
 
+/** Whether there is still a check to come before the next alarm. Then there is no reason to worry anyone yet. */
+function checksAgain(): boolean {
+  const { checkBefore, lastCheck } = getConfig().scheduleUpdate;
+  const wake = AlarmEngine?.getState().nextWake;
+  return !!wake && checkBefore > lastCheck && wake.at - Date.now() > (lastCheck + 1) * 60_000;
+}
+
 /** Runs without any screen, started by the native side at the times planned in planChecks. */
 export async function backgroundCheck({ reason, work, short = false }: CheckRequest): Promise<void> {
   await initConfig();
@@ -197,7 +204,7 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
           problems.loginTitle,
           problems.login(message),
         );
-      } else if (reason === "wake") {
+      } else if (reason === "wake" && !checksAgain()) {
         AlarmEngine?.notifyProblem(
           problems.checkTitle,
           problems.check(message),

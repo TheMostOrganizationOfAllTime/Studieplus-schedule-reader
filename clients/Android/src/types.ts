@@ -3,7 +3,9 @@ import type { AssignmentCheckSettings, RoutineSettings } from "../../../lib/wake
 import type { Language } from "./i18n/languages";
 
 export interface ScheduleUpdateSettings extends RoutineSettings {
-  checkBefore: number; // minutes before the alarm
+  /** Minutes before the alarm, see CheckSettings in lib/wake.ts. */
+  checkBefore: number;
+  lastCheck: number;
 }
 
 export interface AlarmSettings {

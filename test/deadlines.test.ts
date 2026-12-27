@@ -4,7 +4,7 @@ import type { Assignment } from "../lib/assignments.ts";
 import { announceAt, newlyEvaluated, planDeadlines, type DeadlineSettings } from "../lib/deadlines.ts";
 
 const settings = (patch: Partial<DeadlineSettings> = {}): DeadlineSettings => ({
-  before: 48, earlier: false, perHour: 12, latest: "20:00", ...patch,
+  before: 48, earlier: false, perHour: 12, latest: "20:00", earliest: "07:00", ...patch,
 });
 
 const assignment = (patch: Partial<Assignment>): Assignment => ({
@@ -31,6 +31,10 @@ test("never announces at night, but the evening before", () => {
   assert.deepEqual(announceAt(new Date(2027, 0, 20, 8), 0, settings({ before: 3 })), new Date(2027, 0, 19, 20));
   assert.deepEqual(announceAt(new Date(2027, 0, 20, 20), 0, settings()), new Date(2027, 0, 18, 20));
   assert.deepEqual(announceAt(new Date(2027, 0, 20, 7), 0, settings()), new Date(2027, 0, 18, 7));
+  const late = settings({ latest: "01:00", earliest: "09:00" });
+  assert.deepEqual(announceAt(new Date(2027, 0, 20, 8), 0, late), new Date(2027, 0, 18, 1));
+  assert.deepEqual(announceAt(new Date(2027, 0, 20, 0, 30), 0, late), new Date(2027, 0, 18, 0, 30));
+  assert.deepEqual(announceAt(new Date(2027, 0, 20, 3), 0, settings({ earliest: "20:00" })), new Date(2027, 0, 18, 3));
 });
 
 test("only plans deadlines that are ahead and not handed in", () => {

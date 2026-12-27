@@ -24,10 +24,20 @@ export function ScheduleUpdateSection() {
       <Stepper
         label={t.lastCheck}
         hint={t.lastCheckHint}
+        value={settings.lastCheck}
+        onChange={(lastCheck) => set({ lastCheck })}
+        unit={text.minutes}
+        step={1}
+        min={1}
+        max={60}
+      />
+      <Stepper
+        label={t.firstCheck}
+        hint={settings.checkBefore > settings.lastCheck ? t.firstCheckHint : t.noFirstCheck}
         value={settings.checkBefore}
         onChange={(checkBefore) => set({ checkBefore })}
         unit={text.minutes}
-        min={10}
+        step={10}
         max={240}
       />
       <UpdateNow update={sync} done={t.updated} />

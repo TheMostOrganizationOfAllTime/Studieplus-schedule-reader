@@ -7,6 +7,7 @@ import {
   dateKey,
   dateToHhmm,
   hhmmToMinutes,
+  isBetween,
   startOfDayOf,
 } from "./times.ts";
 import type { Day, Lesson } from "./types.ts";
@@ -255,8 +256,10 @@ export interface RoutineSettings {
 }
 
 export interface CheckSettings extends RoutineSettings {
-  /** Minutes before the alarm at which the schedule is checked one last time. */
+  /** Minutes before the alarm. Early enough to find a lesson that has been moved forward. 0 = not at all. */
   checkBefore: number;
+  /** Minutes before the alarm at which the schedule is checked one last time. */
+  lastCheck: number;
 }
 
 const HOMEWORK_CHECK_MINUTES = 3;
@@ -293,11 +296,10 @@ export function planChecks(
   lastUpdate: Date | null,
   now: Date,
 ): PlannedCheck[] {
-  const checks: PlannedCheck[] = wakes.map((w) => ({
-    at: w.at - c.checkBefore * 60_000,
-    reason: "wake",
-    date: w.date,
-  }));
+  const before = c.checkBefore > c.lastCheck ? [c.checkBefore, c.lastCheck] : [c.lastCheck];
+  const checks: PlannedCheck[] = wakes.flatMap((w) =>
+    before.map((minutes) => ({ at: w.at - minutes * 60_000, reason: "wake" as const, date: w.date })),
+  );
   if (homework) {
     for (const day of days) {
       const end = lastEnd(day, s);
@@ -319,17 +321,16 @@ export function planChecks(
 export interface AssignmentCheckSettings extends RoutineSettings {
   /** Only with an interval: chosen times always count. */
   atNight: boolean;
+  /** "HH:mm" */
+  nightFrom: string;
+  nightTo: string;
 }
 
-const NIGHT = { from: "23:00", to: "07:00" };
-
-/** A check of the schedule that is this close also checks the assignments, so the phone only wakes up once. */
-const TOGETHER_MS = 10 * 60_000;
-
-const inNight = (at: number): boolean => {
-  const time = dateToHhmm(new Date(at));
-  return time >= NIGHT.from || time < NIGHT.to;
-};
+/**
+ * A check of the schedule that is this close also checks the assignments, so the phone only wakes up once.
+ * Android can also hold back a second check for some minutes, and the one before the alarm mustn't be late.
+ */
+const TOGETHER_MS = 15 * 60_000;
 
 /** When to fetch the assignments, apart from the `others` that are close enough to do it too. */
 export function planAssignmentChecks(
@@ -340,14 +341,15 @@ export function planAssignmentChecks(
 ): PlannedCheck[] {
   const quiet = c.mode === "interval" && !c.atNight;
   const times = planRoutine(c, lastUpdate, now).map((at) => {
-    if (!quiet || !inNight(at)) return at;
     const morning = new Date(at);
-    if (dateToHhmm(morning) >= NIGHT.from) morning.setDate(morning.getDate() + 1);
-    morning.setHours(0, hhmmToMinutes(NIGHT.to), 0, 0);
+    const time = dateToHhmm(morning);
+    if (!quiet || !isBetween(time, c.nightFrom, c.nightTo)) return at;
+    if (time >= c.nightTo) morning.setDate(morning.getDate() + 1);
+    morning.setHours(0, hhmmToMinutes(c.nightTo), 0, 0);
     return morning.getTime();
   });
   return [...new Set(times)]
-    .filter((at) => !others.some((o) => o.date === null && Math.abs(o.at - at) <= TOGETHER_MS))
+    .filter((at) => !others.some((o) => Math.abs(o.at - at) <= TOGETHER_MS))
     .map((at) => ({ at, reason: "assignments", date: null }));
 }
 

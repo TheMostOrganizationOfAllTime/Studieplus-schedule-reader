@@ -2,7 +2,7 @@
 // Platform-neutral and without side effects, like wake.ts.
 
 import { canChange, type Assignment } from "./assignments.ts";
-import { dateToHhmm, hhmmToMinutes, startOfDayOf } from "./times.ts";
+import { dateToHhmm, hhmmToMinutes, isBetween, startOfDayOf } from "./times.ts";
 
 export interface DeadlineSettings {
   /** Hours before the deadline. */
@@ -11,12 +11,11 @@ export interface DeadlineSettings {
   earlier: boolean;
   /** With `earlier`: extra hours of notice for every hour of student time. */
   perHour: number;
-  /** "HH:mm". Nothing appears between this and the morning, but at this time instead. */
+  /** "HH:mm". Nothing appears between `latest` in the evening and `earliest` in the morning, but at `latest` instead. */
   latest: string;
+  earliest: string;
 }
 
-/** The night ends at this time, unless the user has chosen an even earlier one to be the latest. */
-const MORNING = "07:00";
 const HOUR_MS = 3_600_000;
 
 /** How many hours before its deadline an assignment is announced, apart from the nights. */
@@ -27,9 +26,9 @@ export const hoursBefore = (studentTime: number, s: DeadlineSettings): number =>
 export function announceAt(deadline: Date, studentTime: number, s: DeadlineSettings): Date {
   const at = new Date(deadline.getTime() - hoursBefore(studentTime, s) * HOUR_MS);
   const time = dateToHhmm(at);
-  if (s.latest <= MORNING || (time >= MORNING && time <= s.latest)) return at;
+  if (!isBetween(time, s.latest, s.earliest)) return at;
   const evening = startOfDayOf(at);
-  if (time < MORNING) evening.setDate(evening.getDate() - 1);
+  if (time < s.latest) evening.setDate(evening.getDate() - 1);
   evening.setMinutes(hhmmToMinutes(s.latest));
   return evening;
 }

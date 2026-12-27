@@ -70,6 +70,10 @@ export function hhmmToMinutes(s: string): number {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
+/** Whether a time is in a part of the day like "23:00" to "07:00". Empty if both ends are the same. */
+export const isBetween = (hhmm: string, from: string, to: string): boolean =>
+  from <= to ? hhmm >= from && hhmm < to : hhmm >= from || hhmm < to;
+
 export const dateToHhmm = (d: Date) =>
   `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 

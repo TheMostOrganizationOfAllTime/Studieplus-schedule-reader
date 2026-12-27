@@ -13,6 +13,10 @@ export const da: Texts = {
   locale: "da-DK",
   language: "Sprog",
 
+  days: "dage",
+  hours: "t",
+  from: "Fra",
+  to: "til",
   back: "Tilbage",
   cancel: "Annuller",
   close: "Luk",
@@ -353,14 +357,15 @@ export const da: Texts = {
       "Én notifikation for hver opgave, med et ur, der tæller ned til fristen. Den forsvinder, når du har afleveret eller stryger den væk.",
     deadlinesTextIos:
       "Én notifikation for hver opgave. Når der er 8 timer tilbage, tæller et ur på låseskærmen ned til fristen, hvis du har åbnet appen, siden opgaven blev stillet.",
-    before: (time) => `${time} før`,
+    before: "Hvor lang tid før",
     earlier: "Tidligere ved mere elevtid",
     earlierHint: "Så du hører om de store opgaver først",
-    perHour: (time) => `${time} tidligere pr. elevtime`,
+    perHour: "Ekstra tid",
+    perHourHint: "For hver elevtime",
     earlierExample: (none, studentTime, some) =>
       `Ingen elevtid: ${none} før.\n${studentTime} t elevtid: ${some} før.`,
-    latest: "Senest om aftenen",
-    latestHint: "I stedet for mellem dette tidspunkt og 07:00",
+    night: "Aldrig om natten",
+    nightHint: "Den kommer i stedet om aftenen, når natten begynder.",
     invitations: "Invitationer til grupper",
     invitationsText:
       "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Under Avanceret vælger du, hvor tit appen leder efter dem.",
@@ -430,6 +435,9 @@ export const da: Texts = {
     interval: "Opdater hver (tt:mm)",
     lastCheck: "Sidste tjek før alarmen",
     lastCheckHint: "Hvis din første lektion er aflyst eller flyttet, flytter alarmen sig også",
+    firstCheck: "Tidligt tjek før alarmen",
+    firstCheckHint: "Opdager i tide, hvis du skal tidligere op",
+    noFirstCheck: "Fra. Du kan blive vækket for sent, hvis en lektion rykkes frem",
     updateNow: "Opdater nu",
     updating: "Opdaterer…",
     updated: "Opdaterede denne uge og den næste",
@@ -438,8 +446,8 @@ export const da: Texts = {
       "Hvornår appen selv kigger efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem.",
     assignmentsTextIos:
       "Hvornår appen skal kigge efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem. iPhone har det sidste ord og gør det som regel sjældnere.",
-    atNight: "Også om natten",
-    atNightHint: "Ellers holder den pause fra 23:00 til 07:00",
+    nightPause: "Hold pause om natten",
+    nightPauseHint: "Så telefonen ikke bliver vækket af det",
     updatedAssignments: "Opdaterede dine opgaver",
   },
 };

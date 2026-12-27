@@ -40,6 +40,10 @@ export const en = {
   silent: "Silent",
   minutes: "min",
   seconds: "sec",
+  days: "days",
+  hours: "h",
+  from: "From",
+  to: "to",
   less: "less",
   more: "more",
 
@@ -383,14 +387,15 @@ export const en = {
       "One notification for each assignment, with a timer that counts down to the deadline. It goes away when you have handed in or swipe it away.",
     deadlinesTextIos:
       "One notification for each assignment. When 8 hours are left, a timer on the lock screen counts down to the deadline, if you have opened the app since the assignment was given.",
-    before: (time: string) => `${time} before`,
+    before: "How long before",
     earlier: "Earlier for more student time",
     earlierHint: "So you hear about the big assignments first",
-    perHour: (time: string) => `${time} earlier per student hour`,
+    perHour: "Extra time",
+    perHourHint: "For every student hour",
     earlierExample: (none: string, studentTime: number, some: string) =>
       `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
-    latest: "Latest in the evening",
-    latestHint: "Instead of between this time and 07:00",
+    night: "Never at night",
+    nightHint: "It comes in the evening, when the night starts, instead.",
     invitations: "Group invitations",
     invitationsText:
       "When someone invites you to their group, with a button to join it. Under Advanced you choose how often the app looks for them.",
@@ -460,6 +465,9 @@ export const en = {
     interval: "Update every (hh:mm)",
     lastCheck: "Last check before the alarm",
     lastCheckHint: "If your first lesson was cancelled or moved, the alarm moves too",
+    firstCheck: "Early check before the alarm",
+    firstCheckHint: "Finds out in time if you have to get up earlier",
+    noFirstCheck: "Off. You could be woken too late if a lesson is moved forward",
     updateNow: "Update now",
     updating: "Updating…",
     updated: "Updated this and next week",
@@ -468,8 +476,8 @@ export const en = {
       "When the app looks for new deadlines, group invitations and evaluations on its own, if you get notifications about any of them.",
     assignmentsTextIos:
       "When the app should look for new deadlines, group invitations and evaluations, if you get notifications about any of them. The iPhone has the last word, and usually does it less often.",
-    atNight: "Also at night",
-    atNightHint: "Otherwise it pauses from 23:00 to 07:00",
+    nightPause: "Pause at night",
+    nightPauseHint: "So the phone isn't woken up for this",
     updatedAssignments: "Updated your assignments",
   },
 };
