@@ -159,8 +159,9 @@ public struct EngineState: Codable, Equatable, Sendable {
       let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
       if now >= first - Self.extraCheckMinutes * 60_000 { return "wake" }
     }
-    // Every check makes a new plan, so these are the ones that haven't been made.
-    let due = plan.checks.filter { $0.at <= now }
+    // Every check makes a new plan, so these are the ones that haven't been made. The ones for an alarm no longer
+    // matter when it has rung or was skipped.
+    let due = plan.checks.filter { $0.at <= now && $0.date == nil }
     return !due.isEmpty && due.allSatisfy { $0.reason == "assignments" } ? "assignments" : "routine"
   }
 
