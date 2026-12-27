@@ -86,6 +86,7 @@ async function buildPlan(): Promise<Plan> {
 
   return {
     language: config.language,
+    dark: config.darkMode,
     wakes,
     homework: homework.enabled ? planHomework(days, config, homework, texts, now) : [],
     deadlines: await planDeadlineNotifications(now),

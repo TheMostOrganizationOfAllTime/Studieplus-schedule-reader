@@ -64,6 +64,8 @@ class Absence(
 
 class Plan(
   val language: String,
+  /** For the widgets. */
+  val dark: Boolean,
   val wakes: List<Wake>,
   val homework: List<Homework>,
   val deadlines: List<Deadline>,
@@ -84,6 +86,7 @@ class Plan(
       val alarm = o.optJSONObject("alarm") ?: JSONObject()
       return Plan(
         language = o.optString("language", "en"),
+        dark = o.optBoolean("dark"),
         wakes = o.list("wakes") {
           Wake(
             it.getString("date"), it.getLong("at"), it.getLong("lessonStart"),

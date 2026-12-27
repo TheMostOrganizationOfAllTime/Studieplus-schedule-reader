@@ -60,6 +60,12 @@ final class EngineStateTests: XCTestCase {
     XCTAssertEqual(try JSONDecoder().decode(EngineState.self, from: saved).texts.snooze, "Snooze")
   }
 
+  func testReadsTheDarkMode() throws {
+    let json = { (dark: String) in #"{\#(dark)"wakes":[],"homework":[],"checks":[],"days":[],"alarm":{"sound":null,"snooze":9},"channels":{}}"# }
+    XCTAssertEqual(try Plan.parse(json(#""dark":true,"#)).dark, true)
+    XCTAssertNil(try Plan.parse(json("")).dark, "from before there was one")
+  }
+
   func testSkippingLastsUntilTheAlarmWouldHaveRung() {
     var s = state([wake(monday, 7), wake(tuesday, 7)])
     s.setSkipping(true, now: at(monday, 6))

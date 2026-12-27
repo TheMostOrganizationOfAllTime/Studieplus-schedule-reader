@@ -9,7 +9,7 @@ import { ignoreReason, lessonKey, placeLessons } from "../../../lib/wake";
 import { useText } from "../i18n";
 import { lessonKind } from "../lib/sync";
 import type { Config } from "../types";
-import { colors, lessonColors } from "./ui";
+import { themed, useColors } from "./colors";
 
 const HOUR = 72;
 export const GUTTER = 48;
@@ -28,6 +28,7 @@ interface Props {
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 export const DayGrid = memo(function DayGrid({ days, config, skipDate, compact, onPress, onLongPress }: Props) {
+  const styles = useStyles();
   const lessons = days.flatMap((d) => d.lessons);
   const from = Math.min(8, ...lessons.map((l) => l.start.getHours()));
   const to = Math.max(16, ...lessons.map((l) => Math.ceil(minutesOf(l.end) / 60)));
@@ -90,6 +91,8 @@ function LessonBlock(props: {
   onPress: (l: Lesson) => void;
   onLongPress: (l: Lesson) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { lesson: l, ignored, notComing, compact } = props;
   const t = useText().schedule;
   const off = ignored !== null || notComing;
@@ -106,7 +109,7 @@ function LessonBlock(props: {
       accessibilityHint={t.lessonHint}
       style={({ pressed }) => [
         styles.block,
-        { backgroundColor: lessonColors[lessonKind(l)] },
+        { backgroundColor: colors.lesson[lessonKind(l)] },
         compact && { paddingHorizontal: 3 },
         off && styles.blockOff,
         pressed && styles.blockPressed,
@@ -127,8 +130,8 @@ function LessonBlock(props: {
         >
           {l.title || "?"}
         </Text>
-        {!compact && (l.homework || l.note) !== "" && <Ionicons name="document-text" size={14} color="#555" />}
-        {!compact && l.remark !== "" && <Ionicons name="information-circle" size={15} color="#555" />}
+        {!compact && (l.homework || l.note) !== "" && <Ionicons name="document-text" size={14} color={colors.lessonIcon} />}
+        {!compact && l.remark !== "" && <Ionicons name="information-circle" size={15} color={colors.lessonIcon} />}
       </View>
       {minutes >= 45 && (
         <View style={styles.line}>
@@ -142,6 +145,7 @@ function LessonBlock(props: {
 
 /** The red line at the current time, like on Studie+, but behind the lessons: across a name it would look crossed out. */
 function NowLine({ date, top }: { date: Date; top: (d: Date) => number }) {
+  const styles = useStyles();
   const [now, setNow] = useState(() => new Date());
   const isToday = dateKey(date) === dateKey(now);
   useEffect(() => {
@@ -156,7 +160,7 @@ function NowLine({ date, top }: { date: Date; top: (d: Date) => number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   gutter: { width: GUTTER, backgroundColor: colors.gutter, borderRightWidth: 1, borderColor: colors.gutterLine },
   gutterHour: { height: HOUR, borderTopWidth: 1, borderColor: colors.gutterLine },
   gutterText: { fontSize: 12, color: colors.muted, textAlign: "right", paddingRight: 5, paddingTop: 1 },
@@ -170,16 +174,16 @@ const styles = StyleSheet.create({
     flex: 1, borderRadius: 2, paddingHorizontal: 8, paddingVertical: 4, overflow: "hidden",
     borderWidth: 1, borderColor: "transparent", gap: 1,
   },
-  blockOff: { opacity: 0.45, borderStyle: "dashed", borderColor: "#55606b" },
+  blockOff: { opacity: 0.45, borderStyle: "dashed", borderColor: colors.lessonOffBorder },
   blockPressed: { borderColor: colors.outline, borderWidth: 2 },
   line: { flexDirection: "row", alignItems: "center", gap: 6 },
-  text: { fontSize: 13, color: "#333" },
-  textOff: { color: "#111" },
+  text: { fontSize: 13, color: colors.lessonText },
+  textOff: { color: colors.lessonTextOff },
   time: { fontSize: 11, fontWeight: "700", flex: 1 },
-  status: { fontSize: 11, fontWeight: "700", color: "#111" },
+  status: { fontSize: 11, fontWeight: "700", color: colors.lessonTextOff },
   title: { fontSize: 15, fontWeight: "700", flex: 1 },
   struck: { textDecorationLine: "line-through" },
   teacher: { flex: 1 },
   now: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: colors.now },
   nowDot: { position: "absolute", left: -5, top: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.now },
-});
+}));

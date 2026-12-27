@@ -2,12 +2,15 @@ import { Platform, Text, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { useReadiness } from "../hooks/useEngine";
 import { useText } from "../i18n";
-import { Button, Section, colors, ui } from "./ui";
+import { useColors } from "./colors";
+import { Button, Section, useUi } from "./ui";
 
 const iOS = Platform.OS === "ios";
 
 /** Lists what the phone still blocks. Shows nothing when all is well. */
 export function ReadinessSection() {
+  const colors = useColors();
+  const ui = useUi();
   const t = useText().readiness;
   const { readiness, askNotifications } = useReadiness();
   const missing = [

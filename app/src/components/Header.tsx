@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useText } from "../i18n";
-import { colors, type IconName } from "./ui";
+import { themed } from "./colors";
+import type { IconName } from "./ui";
 
 interface HeaderAction {
   icon: IconName;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function Header({ title, onBack, actions = [] }: Props) {
+  const styles = useStyles();
   const t = useText();
   const button = ({ icon, label, onPress }: HeaderAction) => (
     <Pressable
@@ -38,11 +40,11 @@ export function Header({ title, onBack, actions = [] }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56,
-    paddingHorizontal: 12, backgroundColor: colors.accent,
+    paddingHorizontal: 12, backgroundColor: colors.header,
   },
   title: { flex: 1, fontSize: 20, fontWeight: "700", color: "#fff", marginLeft: 4 },
   button: { padding: 6 },
-});
+}));

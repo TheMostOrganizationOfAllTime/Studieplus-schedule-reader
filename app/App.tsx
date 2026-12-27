@@ -1,6 +1,7 @@
+import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { AppState, BackHandler, KeyboardAvoidingView, Linking } from "react-native";
+import { Appearance, AppState, BackHandler, KeyboardAvoidingView, Linking } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
@@ -10,7 +11,7 @@ import type { SkipLink } from "./src/components/AlarmCard";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
 import { Tabs, type Tab } from "./src/components/Tabs";
 import { UniloginHost } from "./src/components/UniloginHost";
-import { colors } from "./src/components/ui";
+import { useColors } from "./src/components/colors";
 import { replan, sync } from "./src/lib/sync";
 import { isSetUp } from "./src/types";
 
@@ -27,6 +28,7 @@ export default function App() {
 }
 
 function Main() {
+  const colors = useColors();
   const { config } = useConfig();
   const ready = isSetUp(config);
   // The settings are only the first thing you see while something necessary is missing.
@@ -37,6 +39,10 @@ function Main() {
   const [assignment, setAssignment] = useState<AssignmentLink | null>(null);
   const [skipLink, setSkipLink] = useState<SkipLink | null>(null);
   useKeepInStep();
+
+  // For what the phone draws itself: the keyboard, questions and the date and time pickers.
+  const scheme = config.darkMode ? "dark" : "light";
+  useEffect(() => Appearance.setColorScheme(scheme), [scheme]);
 
   // Also when the login stops working while the app is open.
   useEffect(() => {
@@ -89,8 +95,8 @@ function Main() {
   return (
     // The app is drawn behind the keyboard, so without this it covers the field you type in.
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }} edges={["top", "left", "right"]}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: tabs ? "#fff" : colors.bg }} edges={["bottom"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.header }} edges={["top", "left", "right"]}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: tabs ? colors.card : colors.bg }} edges={["bottom"]}>
           {screen === "config" ? (
             <ConfigScreen onClose={() => setScreen(config.useLogin ? tab : "schedule")} />
           ) : screen === "assignments" ? (
@@ -109,6 +115,8 @@ function Main() {
           <UniloginHost />
         </SafeAreaView>
         <StatusBar style="light" />
+        {/* The color of the buttons, not of the bar. */}
+        <NavigationBar style={config.darkMode ? "light" : "dark"} />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );

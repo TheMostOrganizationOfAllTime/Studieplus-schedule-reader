@@ -1,35 +1,26 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState, type ComponentProps, type ReactNode } from "react";
-import { useText } from "../i18n";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { useText } from "../i18n";
+import { themed, useColors } from "./colors";
 
-export const colors = {
-  bg: "#f4f5f7", card: "#ffffff", text: "#111827", muted: "#5b6b7a",
-  accent: "#2c6a93", danger: "#dc2626", border: "#e5e7eb", warning: "#b4530a",
-  // From Studie+ itself
-  selected: "#6fb3e0", gridLine: "#a0c8e2", gutter: "#ecf2f7", gutterLine: "#bcd4e5",
-  now: "#e5484d", outline: "#f59942",
-};
-
-/** What the lesson colors mean in Studie+, on white at the 75% opacity it uses. */
-export const lessonColors = { homework: "#aad9ff", note: "#b3dab3", plain: "#fff3d4" };
-
-export const ui = StyleSheet.create({
+export const useUi = themed((colors) => StyleSheet.create({
   input: {
     borderWidth: 1, borderColor: colors.border, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8, fontSize: 16,
-    color: colors.text, backgroundColor: "#fff",
+    color: colors.text, backgroundColor: colors.card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
   label: { fontSize: 16, color: colors.text },
   error: { color: colors.danger, marginTop: 4 },
-});
+}));
 
 export function Section(props: {
   title: string;
   description?: string;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{props.title}</Text>
@@ -42,6 +33,8 @@ export function Section(props: {
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
 export function IconButton(props: { name: IconName; onPress: () => void; color?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={props.onPress} hitSlop={8} style={styles.iconButton}>
       <Ionicons name={props.name} size={24} color={props.color ?? colors.accent} />
@@ -50,6 +43,7 @@ export function IconButton(props: { name: IconName; onPress: () => void; color?:
 }
 
 export function Button(props: { title: string; onPress: () => void; disabled?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={props.onPress}
@@ -63,6 +57,8 @@ export function Button(props: { title: string; onPress: () => void; disabled?: b
 
 /** A line with a label on the left and a control on the right. */
 export function Row(props: { label: string; hint?: string; children: ReactNode }) {
+  const styles = useStyles();
+  const ui = useUi();
   return (
     <View style={[ui.row, { minHeight: 44 }]}>
       <View style={{ flex: 1 }}>
@@ -77,14 +73,15 @@ export function Row(props: { label: string; hint?: string; children: ReactNode }
 export function Toggle(props: {
   label: string; hint?: string; value: boolean; onChange: (v: boolean) => void;
 }) {
+  const colors = useColors();
   return (
     <Row label={props.label} hint={props.hint}>
       <Switch
         value={props.value}
         onValueChange={props.onChange}
         accessibilityLabel={props.label}
-        trackColor={{ true: colors.selected, false: "#cbd5df" }}
-        thumbColor={props.value ? colors.accent : "#f4f5f7"}
+        trackColor={{ true: colors.selected, false: colors.trackOff }}
+        thumbColor={props.value ? colors.thumbOn : colors.thumbOff}
       />
     </Row>
   );
@@ -95,6 +92,8 @@ export function Stepper(props: {
   label: string; hint?: string; value: number; onChange: (v: number) => void;
   unit: string; step?: number; min?: number; max?: number;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const t = useText();
   const { value, step = 5, min = 0, max = 600 } = props;
   const to = (v: number) => props.onChange(Math.min(max, Math.max(min, v)));
@@ -121,6 +120,9 @@ export function Stepper(props: {
 
 /** Opens another page. */
 export function LinkRow(props: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   return (
     <Pressable
       onPress={props.onPress}
@@ -142,6 +144,9 @@ export function LinkRow(props: { icon: IconName; label: string; hint?: string; o
 export function Dropdown<T extends string>(props: {
   icon: IconName; label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const [open, setOpen] = useState(false);
   const chosen = props.options.find((o) => o.value === props.value)?.label ?? "";
   return (
@@ -186,6 +191,8 @@ export function Segmented<T extends string>(props: {
   value: T;
   onChange: (v: T) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.segmented}>
       {props.options.map((o) => {
@@ -204,7 +211,7 @@ export function Segmented<T extends string>(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   section: {
     backgroundColor: colors.card, borderRadius: 12, padding: 16, marginBottom: 16,
   },
@@ -222,10 +229,10 @@ const styles = StyleSheet.create({
     borderRadius: 8, overflow: "hidden", marginBottom: 8,
   },
   segment: { flex: 1, paddingVertical: 8, alignItems: "center" },
-  segmentActive: { backgroundColor: colors.accent },
+  segmentActive: { backgroundColor: colors.fill },
   button: {
-    backgroundColor: colors.accent, borderRadius: 8,
+    backgroundColor: colors.fill, borderRadius: 8,
     paddingVertical: 12, alignItems: "center", marginTop: 8,
   },
   buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-});
+}));

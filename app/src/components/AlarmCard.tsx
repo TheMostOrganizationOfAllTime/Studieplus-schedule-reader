@@ -11,7 +11,7 @@ import type { Texts } from "../i18n/en";
 import { asksForReason, nextDay, registeredAbsence } from "../lib/absenceSettings";
 import { takeBack, undoNotComing } from "../lib/notComing";
 import { NotComingDialog } from "./NotComingDialog";
-import { colors } from "./ui";
+import { themed, useColors } from "./colors";
 
 function dayName(date: string, t: Texts): string {
   const today = new Date();
@@ -29,6 +29,8 @@ export interface SkipLink {
 
 /** The next alarm, and the switch for not coming that day. The home screen widget does the same. */
 export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { config } = useConfig();
   const text = useText();
   const t = text.alarmCard;
@@ -93,7 +95,7 @@ export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void
 
   return (
     <>
-      <View style={[styles.card, off && { backgroundColor: colors.warning, borderColor: colors.warning }]}>
+      <View style={[styles.card, off && { backgroundColor: colors.warningFill, borderColor: colors.warningFill }]}>
         <Ionicons
           name={off || !nextWake ? "notifications-off" : "alarm"}
           size={24}
@@ -112,7 +114,7 @@ export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void
             accessibilityLabel={t.button}
             style={[styles.button, off && { backgroundColor: "#fff", borderColor: "#fff" }, busy && { opacity: 0.5 }]}
           >
-            <Text style={[styles.buttonText, off && { color: colors.warning }]}>{off ? t.undo : t.button}</Text>
+            <Text style={[styles.buttonText, off && { color: colors.warningFill }]}>{off ? t.undo : t.button}</Text>
           </Pressable>
         )}
       </View>
@@ -130,13 +132,13 @@ export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   card: {
     flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9,
-    backgroundColor: "#fff", borderBottomWidth: 1, borderColor: colors.border, minHeight: 62,
+    backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.border, minHeight: 62,
   },
   title: { fontSize: 15, fontWeight: "700", color: colors.text },
   text: { fontSize: 13, color: colors.muted },
   button: { borderWidth: 1, borderColor: colors.accent, borderRadius: 20, paddingHorizontal: 14, minHeight: 40, justifyContent: "center" },
   buttonText: { fontSize: 14, fontWeight: "600", color: colors.accent },
-});
+}));

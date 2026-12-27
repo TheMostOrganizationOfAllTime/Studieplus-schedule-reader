@@ -9,7 +9,8 @@ import { AssignmentGroup } from "../components/AssignmentGroup";
 import { Field } from "../components/Field";
 import { Header } from "../components/Header";
 import { RichText } from "../components/RichText";
-import { LinkRow, Section, colors } from "../components/ui";
+import { themed, useColors } from "../components/colors";
+import { LinkRow, Section } from "../components/ui";
 import { errorText, useText } from "../i18n";
 import { change, loadDetails, type Details } from "../lib/assignments";
 
@@ -31,6 +32,8 @@ interface Props {
 }
 
 export function AssignmentScreen({ listed, onLoaded, onClose }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const text = useText();
   const t = text.assignments;
   const [details, setDetails] = useState<Details | null>(null);
@@ -93,7 +96,7 @@ export function AssignmentScreen({ listed, onLoaded, onClose }: Props) {
         contentContainerStyle={{ padding: 16 }}
         // Also counts for the dialogs opened from here: otherwise the first tap only closes the keyboard.
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => attempt(load)} colors={[colors.accent]} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => attempt(load)} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
       >
         <Section title={a.title || t.assignment} description={[a.subject, a.className].filter(Boolean).join(" · ")}>
           <Field
@@ -153,11 +156,11 @@ export function AssignmentScreen({ listed, onLoaded, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  error: { backgroundColor: "#fdecec", color: "#8f1d1d", padding: 12, fontSize: 14 },
+const useStyles = themed((colors) => StyleSheet.create({
+  error: { backgroundColor: colors.errorBg, color: colors.errorText, padding: 12, fontSize: 14 },
   muted: { color: colors.muted, fontSize: 15 },
   busy: {
-    position: "absolute", bottom: 20, alignSelf: "center", backgroundColor: "#fff", borderRadius: 24, padding: 10,
+    position: "absolute", bottom: 20, alignSelf: "center", backgroundColor: colors.card, borderRadius: 24, padding: 10,
     elevation: 4, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
-});
+}));

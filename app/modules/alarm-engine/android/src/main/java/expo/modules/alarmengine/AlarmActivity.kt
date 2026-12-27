@@ -30,7 +30,7 @@ class AlarmActivity : Activity() {
       findViewById<TextView>(R.id.alarm_lesson_text).text = wake.text
       val kind = plan.days.firstOrNull { it.date == wake.date }
         ?.lessons?.firstOrNull { it.start == wake.lessonStart && !it.ignored }?.kind
-      lesson.setBackgroundResource(ScheduleWidget.background(kind))
+      lesson.setBackgroundResource(WidgetColors.LIGHT.lesson(kind))
     }
 
     findViewById<Button>(R.id.alarm_stop).setOnClickListener { startService(AlarmService.stopIntent(this)) }

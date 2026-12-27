@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { Linking, StyleSheet, Text } from "react-native";
 import { richText } from "../../../lib/richText";
-import { colors } from "./ui";
+import { themed } from "./colors";
 
 /** A text a teacher wrote in Studie+, with its links and bold words. */
 export function RichText({ html }: { html: string }) {
+  const styles = useStyles();
   const spans = useMemo(() => richText(html), [html]);
   return (
     <Text selectable style={styles.text}>
@@ -22,8 +23,8 @@ export function RichText({ html }: { html: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   text: { fontSize: 16, lineHeight: 23, color: colors.text },
   bold: { fontWeight: "700" },
-  link: { color: "#0b6bb0", textDecorationLine: "underline" },
-});
+  link: { color: colors.link, textDecorationLine: "underline" },
+}));

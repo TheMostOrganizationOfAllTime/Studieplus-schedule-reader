@@ -17,6 +17,7 @@ The repository has two parts:
 - Shows your assignments, with deadlines, descriptions, grades and files. You can create, join and leave groups, and upload, rename and delete your files. Handing in has to be done in Studie+ for now. Only with your own Unilogin.
 - Notifies you when you are invited to a group, with a button to join it. If you turn it on, it also tells you when an assignment has been evaluated, and a notification counts down to each deadline, earlier for assignments with more student time. The app looks for news every other hour, or as often as you choose.
 - Has two home screen widgets: the schedule, and the Not coming button.
+- Has a dark mode for the app and its widgets. It is off until you turn it on in the settings.
 - Speaks English and Danish. It starts in the language of your phone, and you can change it on the first screen or at the bottom of the settings. What your teachers write stays as it is.
 
 ### Login or class server?

@@ -73,6 +73,7 @@ class ScheduleWidget : AppWidgetProvider() {
       val store = Store(context)
       val date = shownDate(store, id)
       val day = store.plan.days.firstOrNull { it.date == date }
+      val colors = WidgetColors.of(store.plan)
       val skipped = store.skipDate == date
       val texts = context.inAppLanguage()
       val label = Dates.label(texts, date)
@@ -85,8 +86,10 @@ class ScheduleWidget : AppWidgetProvider() {
       views.setContentDescription(R.id.schedule_next, texts.getString(R.string.next_day))
       views.setInt(
         R.id.schedule_header, "setBackgroundResource",
-        if (skipped) R.drawable.widget_header_off else R.drawable.widget_header
+        if (skipped) colors.headerOff else colors.header
       )
+      views.setInt(R.id.schedule_root, "setBackgroundResource", colors.background)
+      views.setTextColor(R.id.schedule_empty, colors.muted)
       views.setOnClickPendingIntent(R.id.schedule_previous, move(context, id, -1))
       views.setOnClickPendingIntent(R.id.schedule_next, move(context, id, 1))
       views.setOnClickPendingIntent(R.id.schedule_day, move(context, id, 0))
@@ -145,12 +148,6 @@ class ScheduleWidget : AppWidgetProvider() {
         context, if (template) 1 else 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or flag
       )
     }
-
-    fun background(kind: String?): Int = when (kind) {
-      "homework" -> R.drawable.lesson_homework
-      "note" -> R.drawable.lesson_note
-      else -> R.drawable.lesson_plain
-    }
   }
 }
 
@@ -163,9 +160,11 @@ class ScheduleWidgetService : RemoteViewsService() {
 class DayFactory(private val context: Context, private val id: Int) : RemoteViewsService.RemoteViewsFactory {
   private var day: PlanDay? = null
   private var skipped = false
+  private var colors = WidgetColors.of(Plan.EMPTY)
 
   override fun onDataSetChanged() {
     val store = Store(context)
+    colors = WidgetColors.of(store.plan)
     val date = ScheduleWidget.shownDate(store, id)
     day = store.plan.days.firstOrNull { it.date == date }?.takeIf { it.lessons.isNotEmpty() }
     skipped = store.skipDate == date
@@ -187,6 +186,9 @@ class DayFactory(private val context: Context, private val id: Int) : RemoteView
     for (hour in firstHour until lastHour) {
       val line = RemoteViews(context.packageName, R.layout.widget_hour)
       line.setTextViewText(R.id.hour_text, "%02d:00".format(hour))
+      line.setTextColor(R.id.hour_text, colors.muted)
+      line.setInt(R.id.hour_text, "setBackgroundColor", colors.gutter)
+      line.setInt(R.id.hour_line, "setBackgroundColor", colors.gridLine)
       row.addView(R.id.day_hours, line)
     }
 
@@ -221,7 +223,10 @@ class DayFactory(private val context: Context, private val id: Int) : RemoteView
       context.packageName, if (off) R.layout.widget_lesson_off else R.layout.widget_lesson
     )
     if (off) block.setInt(R.id.lesson_title, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
-    else block.setInt(R.id.lesson, "setBackgroundResource", ScheduleWidget.background(lesson.kind))
+    block.setInt(R.id.lesson, "setBackgroundResource", if (off) colors.lessonOff else colors.lesson(lesson.kind))
+    for (text in listOf(R.id.lesson_time, R.id.lesson_title, R.id.lesson_teachers, R.id.lesson_rooms)) {
+      block.setTextColor(text, if (off) colors.textOff else colors.text)
+    }
     block.setInt(R.id.lesson, "setMinimumHeight", px(lesson.end - lesson.start))
     block.setTextViewText(R.id.lesson_time, lesson.time)
     block.setTextViewText(R.id.lesson_title, lesson.title)

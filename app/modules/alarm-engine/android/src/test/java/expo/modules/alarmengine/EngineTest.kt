@@ -64,8 +64,8 @@ class EngineTest {
     """{"key":"2026-12-09T08:15|$title","start":$start,"end":$end,"time":"${Dates.hhmm(start)}-${Dates.hhmm(end)}","title":"$title",
       "teachers":"abc","rooms":"D2221","kind":"$kind","ignored":$ignored,$place}"""
 
-  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en", deadlines: String = "", absence: String = "{}") =
-    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,"absence":$absence,"deadlines":[$deadlines],
+  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en", deadlines: String = "", absence: String = "{}", dark: Boolean = false) =
+    """{"language":"$language","dark":$dark,"wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,"absence":$absence,"deadlines":[$deadlines],
       "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false},
       "deadlines":{"enabled":true,"silent":false},"invitations":{"enabled":true,"silent":true}}}"""
 
@@ -398,6 +398,30 @@ class EngineTest {
     Scheduler.setSkipping(app, true)
     factory.onDataSetChanged()
     draw("day-not-coming", inflate(factory.getViewAt(0)), 300, 64 * 6)
+  }
+
+  @Test
+  fun `the widgets follow the dark mode of the app`() {
+    val lessons = listOf(
+      lesson(time(9, 8, 15), time(9, 9, 15), "Biologi B", "homework"),
+      lesson(time(9, 9, 30), time(9, 10, 30), "Dansk A", "note", place = "\"cluster\":1,\"lane\":0,\"lanes\":1"),
+      lesson(time(9, 10, 45), time(9, 11, 45), "Fysik B", "plain", place = "\"cluster\":2,\"lane\":0,\"lanes\":1"),
+      lesson(time(9, 12, 15), time(9, 13, 15), "Informatik B", "plain", ignored = "\"skip\"", place = "\"cluster\":3,\"lane\":0,\"lanes\":1")
+    ).joinToString(",")
+    val colors = listOf(false, true).map { dark ->
+      load(plan(twoDays, dark = dark, days = """{"date":"2026-12-09","label":"Wed 9 Dec","known":true,"lessons":[$lessons]}"""))
+      val name = if (dark) "dark" else "light"
+      val day = inflate(DayFactory(app, 1).apply { onDataSetChanged() }.getViewAt(0))
+      val widget = inflate(ScheduleWidget.views(app, 1))
+      // The list is only filled in on a home screen, so the day is drawn on its own, on the same background.
+      day.setBackgroundResource(WidgetColors.of(store.plan).background)
+      draw("mode-$name-day", day, 300, 64 * 6)
+      draw("mode-$name-schedule", widget, 300, 100)
+      draw("mode-$name-skip", inflate(SkipWidget.views(app)), 170, 60)
+      day.findViewById<TextView>(R.id.lesson_title).currentTextColor to widget.findViewById<TextView>(R.id.schedule_empty).currentTextColor
+    }
+    assertEquals(0xFF333333.toInt() to 0xFF5B6B7A.toInt(), colors[0])
+    assertEquals(0xFFE8EDF1.toInt() to 0xFF9AABBA.toInt(), colors[1])
   }
 
   @Test

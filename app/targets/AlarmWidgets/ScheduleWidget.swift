@@ -35,6 +35,7 @@ struct ScheduleWidget: Widget {
 struct ScheduleView: View {
   let entry: StateEntry
   @Environment(\.widgetFamily) private var family
+  private var colors: Palette { .of(entry.state.plan) }
 
   var body: some View {
     let date = entry.state.shownDate(entry.now)
@@ -43,15 +44,15 @@ struct ScheduleView: View {
     VStack(spacing: 0) {
       header(date, notComing)
       if let day, !day.lessons.isEmpty {
-        DayView(lessons: visible(day.lessons), notComing: notComing, now: entry.now)
+        DayView(lessons: visible(day.lessons), notComing: notComing, now: entry.now, colors: colors)
       } else {
         Text(day?.known == true ? entry.state.texts.noLessons : entry.state.texts.unknownDay)
           .font(.system(size: 14))
-          .foregroundStyle(Palette.muted)
+          .foregroundStyle(colors.muted)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .containerBackground(.white, for: .widget)
+    .containerBackground(colors.background, for: .widget)
   }
 
   private func header(_ date: String, _ notComing: Bool) -> some View {
@@ -71,7 +72,7 @@ struct ScheduleView: View {
     .buttonStyle(.plain)
     .foregroundStyle(.white)
     .frame(height: family == .systemMedium ? 32 : 42)
-    .background(notComing ? Palette.warning : Palette.accent)
+    .background(notComing ? colors.warning : colors.header)
   }
 
   private func arrow(_ icon: String, _ label: String, _ by: Int) -> some View {
@@ -98,6 +99,7 @@ private struct DayView: View {
   let lessons: [PlanLesson]
   let notComing: Bool
   let now: Double
+  let colors: Palette
 
   private static let hour = 3_600_000.0
   private static let gutter = 40.0
@@ -117,11 +119,11 @@ private struct DayView: View {
             .offset(y: Double(i) * Self.hour * scale)
         }
         if now > start && now < end {
-          Palette.now.frame(width: width, height: 2).offset(x: Self.gutter, y: (now - start) * scale)
+          colors.now.frame(width: width, height: 2).offset(x: Self.gutter, y: (now - start) * scale)
         }
         ForEach(Array(lessons.enumerated()), id: \.offset) { _, lesson in
           let lane = width / Double(max(1, lesson.lanes))
-          LessonView(lesson: lesson, off: lesson.isIgnored || notComing, height: (lesson.end - lesson.start) * scale - 2)
+          LessonView(lesson: lesson, off: lesson.isIgnored || notComing, height: (lesson.end - lesson.start) * scale - 2, colors: colors)
             .frame(width: lane - 2, height: max(12, (lesson.end - lesson.start) * scale - 2))
             .offset(x: Self.gutter + lane * Double(lesson.lane) + 1, y: (lesson.start - start) * scale + 1)
         }
@@ -133,13 +135,13 @@ private struct DayView: View {
     HStack(spacing: 0) {
       Text(height >= 12 ? Dates.hhmm(time) : "")
         .font(.system(size: 10))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(colors.muted)
         .padding(.trailing, 4)
         .padding(.top, 1)
         .frame(width: Self.gutter, height: height, alignment: .topTrailing)
-        .background(Palette.gutter)
-        .overlay(alignment: .top) { Palette.gutterLine.frame(height: 1) }
-      Color.clear.overlay(alignment: .top) { Palette.gridLine.frame(height: 1) }
+        .background(colors.gutter)
+        .overlay(alignment: .top) { colors.gutterLine.frame(height: 1) }
+      Color.clear.overlay(alignment: .top) { colors.gridLine.frame(height: 1) }
     }
     .frame(height: height)
   }
@@ -149,6 +151,7 @@ private struct LessonView: View {
   let lesson: PlanLesson
   let off: Bool
   let height: Double
+  let colors: Palette
 
   var body: some View {
     Link(destination: link) {
@@ -173,15 +176,15 @@ private struct LessonView: View {
         }
       }
       .lineLimit(1)
-      .foregroundStyle(Palette.text)
+      .foregroundStyle(colors.text)
       .padding(.horizontal, 6)
       .padding(.vertical, height >= 28 ? 2 : 0)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height >= 28 ? .topLeading : .leading)
-      .background(Palette.lesson(lesson.kind), in: RoundedRectangle(cornerRadius: 3))
+      .background(colors.lesson(lesson.kind), in: RoundedRectangle(cornerRadius: 3))
       .clipped()
       .overlay {
         if off {
-          RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.text, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+          RoundedRectangle(cornerRadius: 3).strokeBorder(colors.text, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }
       }
       .opacity(off ? 0.45 : 1)

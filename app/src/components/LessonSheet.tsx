@@ -9,10 +9,13 @@ import { askToSkip } from "../lib/skipping";
 import { lessonKind } from "../lib/sync";
 import { Ionicons } from "@expo/vector-icons";
 import { Field } from "./Field";
-import { Button, colors, lessonColors } from "./ui";
+import { themed, useColors } from "./colors";
+import { Button } from "./ui";
 
 /** Everything Studie+ knows about one lesson. */
 export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onClose: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { config } = useConfig();
   const t = useText();
   const insets = useSafeAreaInsets();
@@ -30,7 +33,7 @@ export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onC
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
           </View>
-          <View style={{ height: 6, backgroundColor: lessonColors[lessonKind(l)] }} />
+          <View style={{ height: 6, backgroundColor: colors.lesson[lessonKind(l)] }} />
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16 }}>
             {reason && (
               <Text style={styles.ignored}>
@@ -45,8 +48,8 @@ export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onC
             <Field label={l.teachers.length > 1 ? t.lesson.teachers : t.lesson.teacher} value={l.teachers.join(", ")} />
             <Field label={t.lesson.class} value={l.classes.join(", ")} />
             <Field label={t.lesson.remark} value={l.remark} />
-            <Field label={t.lesson.homework} value={l.homework} box={lessonColors.homework} />
-            <Field label={t.lesson.note} value={l.note} box={lessonColors.note} />
+            <Field label={t.lesson.homework} value={l.homework} box={colors.lesson.homework} />
+            <Field label={t.lesson.note} value={l.note} box={colors.lesson.note} />
           </ScrollView>
           <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
             {l.end > new Date() && (
@@ -59,11 +62,11 @@ export function LessonSheet({ lesson: l, onClose }: { lesson: Lesson | null; onC
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
-  sheet: { maxHeight: "85%", backgroundColor: "#fff", borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: "hidden" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: colors.accent },
+const useStyles = themed((colors) => StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.backdrop },
+  sheet: { maxHeight: "85%", backgroundColor: colors.card, borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: "hidden" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: colors.header },
   headerText: { flex: 1, color: "#fff", fontSize: 19, fontWeight: "700" },
   ignored: { backgroundColor: colors.gutter, color: colors.text, padding: 10, borderRadius: 8, marginBottom: 14 },
   footer: { paddingHorizontal: 16, borderTopWidth: 1, borderColor: colors.border },
-});
+}));

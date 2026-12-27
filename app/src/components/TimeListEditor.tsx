@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { TimeField } from "./TimeField";
-import { IconButton, colors, ui } from "./ui";
+import { useColors } from "./colors";
+import { IconButton, useUi } from "./ui";
 
 interface Props {
   times: string[]; // "HH:mm"
@@ -11,6 +12,8 @@ interface Props {
 const tidy = (times: string[]) => [...new Set(times)].sort();
 
 export function TimeListEditor({ times, onChange }: Props) {
+  const colors = useColors();
+  const ui = useUi();
   const [draft, setDraft] = useState("16:00");
 
   return (

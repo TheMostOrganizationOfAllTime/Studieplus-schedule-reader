@@ -14,7 +14,7 @@ import { DayGrid, GUTTER } from "../components/DayGrid";
 import { Header } from "../components/Header";
 import { LessonSheet } from "../components/LessonSheet";
 import { PickerDialog } from "../components/PickerDialog";
-import { colors } from "../components/ui";
+import { themed, useColors } from "../components/colors";
 import { useConfig } from "../config/ConfigContext";
 import { useText } from "../i18n";
 import type { Texts } from "../i18n/en";
@@ -39,6 +39,7 @@ interface Props {
 }
 
 export function ScheduleScreen(props: Props) {
+  const colors = useColors();
   const { config } = useConfig();
   const [start, setStart] = useState<Date | null>(null);
   // Decide which day to open on before drawing anything.
@@ -48,7 +49,7 @@ export function ScheduleScreen(props: Props) {
       .catch(() => startOfDayOf(new Date()))
       .then(setStart);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!start) return <View style={{ flex: 1, backgroundColor: "#fff" }} />;
+  if (!start) return <View style={{ flex: 1, backgroundColor: colors.card }} />;
   return <Schedule {...props} start={start} />;
 }
 
@@ -56,6 +57,8 @@ const findDay = (week: StoredWeek | null | undefined, date: Date): Day | undefin
   week?.days.find((d) => dateKey(d.date) === dateKey(date));
 
 function Schedule({ start, link, skipLink, onSkipLinkUsed, onOpenSettings }: Props & { start: Date }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { config, update } = useConfig();
   const text = useText();
   const t = text.schedule;
@@ -119,7 +122,7 @@ function Schedule({ start, link, skipLink, onSkipLinkUsed, onOpenSettings }: Pro
   const press = useCallback((l: Lesson) => setOpen(lessonKey(l)), []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#fff" }}>
+    <View style={{ flex: 1, backgroundColor: colors.card }}>
       <Header
         title={t.title}
         actions={[
@@ -203,6 +206,7 @@ const daysBetween = (from: Date, to: Date) =>
   Math.round((startOfDayOf(to).getTime() - from.getTime()) / 86_400_000);
 
 function ArrowButton(props: { name: "chevron-back" | "chevron-forward"; label: string; onPress: () => void }) {
+  const colors = useColors();
   return (
     <Pressable onPress={props.onPress} hitSlop={6} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel={props.label}>
       <Ionicons name={props.name} size={22} color={colors.accent} />
@@ -214,6 +218,8 @@ function WeekStrip(props: {
   monday: Date; day: Date; week: StoredWeek | null | undefined; inset: boolean; skipDate: string | null;
   onPick: (d: Date) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { config } = useConfig();
   const t = useText();
   const today = dateKey(new Date());
@@ -240,7 +246,7 @@ function WeekStrip(props: {
             <Text style={[styles.stripDate, selected && styles.stripSelected, key === today && styles.stripToday]}>
               {date.getDate()}/{date.getMonth() + 1}
             </Text>
-            <View style={[styles.dot, lessons.length > 0 && props.skipDate !== key && { backgroundColor: selected ? "#12344a" : colors.accent }]} />
+            <View style={[styles.dot, lessons.length > 0 && props.skipDate !== key && { backgroundColor: selected ? colors.onSelected : colors.accent }]} />
           </Pressable>
         );
       })}
@@ -256,6 +262,8 @@ const visibleDays = (week: StoredWeek | null | undefined): number => {
 function Page(props: {
   width: number; from: Date; weekView: boolean; data: Weeks; skipDate: string | null; onPress: (l: Lesson) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { config } = useConfig();
   const text = useText();
   const t = text.schedule;
@@ -276,7 +284,7 @@ function Page(props: {
       style={{ width: props.width }}
       contentContainerStyle={{ flexGrow: 1 }}
       nestedScrollEnabled
-      refreshControl={<RefreshControl refreshing={false} onRefresh={data.refresh} colors={[colors.accent]} />}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={data.refresh} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
     >
       {data.error && known && <Text style={styles.error}>{t.couldntUpdate(data.error)}</Text>}
       {message !== null ? (
@@ -316,10 +324,10 @@ function missingText(
   return keepHistory ? t.notSaved : t.pastNotSaved;
 }
 
-const styles = StyleSheet.create({
-  warning: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: colors.warning, padding: 12 },
+const useStyles = themed((colors) => StyleSheet.create({
+  warning: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: colors.warningFill, padding: 12 },
   warningText: { color: "#fff", fontWeight: "600", flex: 1 },
-  weekBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, backgroundColor: "#fff" },
+  weekBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, backgroundColor: colors.card },
   weekLabel: { flex: 1, flexDirection: "row", gap: 8, justifyContent: "center", alignItems: "center", minHeight: 40 },
   weekText: { fontSize: 15, fontWeight: "600", color: colors.accent },
   strip: { flexDirection: "row", backgroundColor: colors.gutter, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.gutterLine },
@@ -327,10 +335,10 @@ const styles = StyleSheet.create({
   stripName: { fontSize: 12, color: colors.muted },
   stripDate: { fontSize: 14, color: colors.text },
   stripToday: { fontWeight: "800" },
-  stripSelected: { color: "#12344a", fontWeight: "700" },
+  stripSelected: { color: colors.onSelected, fontWeight: "700" },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 3 },
   message: { flex: 1, minHeight: 260, alignItems: "center", justifyContent: "center", padding: 32, gap: 12 },
   messageText: { fontSize: 16, lineHeight: 23, color: colors.muted, textAlign: "center" },
   footer: { textAlign: "center", color: colors.muted, fontSize: 12, lineHeight: 18, padding: 14 },
-  error: { backgroundColor: "#fdecec", color: "#8f1d1d", padding: 10, fontSize: 13 },
-});
+  error: { backgroundColor: colors.errorBg, color: colors.errorText, padding: 10, fontSize: 13 },
+}));
