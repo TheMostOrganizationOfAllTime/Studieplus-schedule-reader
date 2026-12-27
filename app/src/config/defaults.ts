@@ -5,6 +5,7 @@ import type { Config } from "../types";
 
 export const defaultConfig: Config = {
   language: languageFor(AlarmEngine?.phoneLanguage()),
+  darkMode: false,
   enabled: true,
   useLogin: true,
   username: "",

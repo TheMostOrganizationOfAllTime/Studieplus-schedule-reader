@@ -6,10 +6,14 @@ import { AlarmEngine } from "../../modules/alarm-engine";
 import { errorText, useText } from "../i18n";
 import { loadAbsenceDay, register } from "../lib/notComing";
 import { Dialog } from "./Dialog";
-import { colors, ui, type IconName } from "./ui";
+import { themed, useColors } from "./colors";
+import { useUi, type IconName } from "./ui";
 
 /** Asks which reason for absence to register in Studie+, if any, and turns the alarm off. */
 export function NotComingDialog(props: { date: string; dayName: string; onClose: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const text = useText();
   const t = text.notComing;
   const [day, setDay] = useState<AbsenceDay | null>(null);
@@ -78,6 +82,9 @@ export function NotComingDialog(props: { date: string; dayName: string; onClose:
 }
 
 function Option(props: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   return (
     <Pressable onPress={props.onPress} accessibilityRole="button" android_ripple={{ color: colors.border }} style={styles.option}>
       <Ionicons name={props.icon} size={22} color={colors.accent} />
@@ -89,7 +96,7 @@ function Option(props: { icon: IconName; label: string; hint?: string; onPress: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   text: { fontSize: 14, color: colors.muted, marginBottom: 8 },
   loading: { marginVertical: 24 },
   option: {
@@ -97,4 +104,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderColor: colors.border,
   },
   hint: { fontSize: 13, color: colors.muted, marginTop: 1 },
-});
+}));

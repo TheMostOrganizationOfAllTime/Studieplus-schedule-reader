@@ -33,14 +33,15 @@ class SkipWidget : AppWidgetProvider() {
       val skipped = store.skipDate
       val next = Scheduler.nextWake(store, store.plan, now)
       val texts = context.inAppLanguage()
+      val colors = WidgetColors.of(store.plan)
       val views = RemoteViews(context.packageName, R.layout.widget_skip)
       if (skipped != null) {
-        views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_on)
+        views.setInt(R.id.skip_root, "setBackgroundResource", colors.skipOn)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm_off)
         views.setTextViewText(R.id.skip_title, texts.getString(R.string.not_coming, day(texts, skipped, now)))
         views.setTextViewText(R.id.skip_text, texts.getString(R.string.tap_to_undo))
       } else {
-        views.setInt(R.id.skip_root, "setBackgroundResource", R.drawable.widget_skip_off)
+        views.setInt(R.id.skip_root, "setBackgroundResource", colors.skipOff)
         views.setImageViewResource(R.id.skip_icon, R.drawable.engine_alarm)
         views.setTextViewText(
           R.id.skip_title,

@@ -45,6 +45,8 @@ export interface RegisteredAbsence {
 
 export interface Config {
   language: Language;
+  /** For the app and its widgets. */
+  darkMode: boolean;
   enabled: boolean;
   useLogin: boolean;
   username: string;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import { dateToHhmm, hhmmToDate } from "../../../lib/times";
 import { PickerDialog } from "./PickerDialog";
-import { ui } from "./ui";
+import { useUi } from "./ui";
 
 interface Props {
   value: string; // "HH:mm"
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export function TimeField({ value, onChange }: Props) {
+  const ui = useUi();
   const [open, setOpen] = useState(false);
 
   return (

@@ -64,6 +64,8 @@ export interface Notification {
 export interface Plan {
   /** For the texts that the native half has itself. */
   language: Language;
+  /** For the widgets. */
+  dark: boolean;
   wakes: PlannedWake[];
   homework: PlannedHomework[];
   deadlines: PlanDeadline[];

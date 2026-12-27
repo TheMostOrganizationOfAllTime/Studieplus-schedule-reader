@@ -9,7 +9,8 @@ import { LanguageSection } from "../components/LanguageSection";
 import { ReadinessSection } from "../components/ReadinessSection";
 import { ScheduleUpdateSection } from "../components/ScheduleUpdateSection";
 import { StringListEditor } from "../components/StringListEditor";
-import { Button, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
+import { useColors } from "../components/colors";
+import { Button, LinkRow, Row, Section, Segmented, Stepper, Toggle, useUi } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
@@ -28,6 +29,7 @@ const titleOf = (page: Page, t: Texts): string => (page === "main" ? t.settings 
 const iOS = Platform.OS === "ios";
 
 export function ConfigScreen({ onClose }: { onClose: () => void }) {
+  const colors = useColors();
   const { config } = useConfig();
   const t = useText();
   const ready = isSetUp(config);
@@ -82,6 +84,7 @@ const useAlarmSettings = () => {
 };
 
 function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone: () => void }) {
+  const colors = useColors();
   const { config, update } = useConfig();
   const { alarm, setAlarm } = useAlarmSettings();
   const text = useText();
@@ -141,6 +144,13 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
         </Section>
       )}
 
+      <Section title={t.appearance}>
+        <Toggle
+          label={t.darkMode} hint={t.darkModeHint}
+          value={config.darkMode} onChange={(darkMode) => update({ darkMode })}
+        />
+      </Section>
+
       <Section title={t.widgets}>
         <LinkRow
           icon="calendar-outline" label={t.addSchedule} hint={t.addScheduleHint}
@@ -177,6 +187,7 @@ const ignoredSummary = ({ ignored }: Config): string =>
   [...ignored.subjects, ...ignored.teachers, ...ignored.rooms].join(", ");
 
 function NotificationsPage() {
+  const ui = useUi();
   const { config, update } = useConfig();
   const text = useText();
   const t = text.notifications;
@@ -262,6 +273,7 @@ function NotificationsPage() {
 const EXAMPLE_STUDENT_TIME = 6;
 
 function DeadlineSettings() {
+  const colors = useColors();
   const { config, update } = useConfig();
   const text = useText();
   const t = text.notifications;
@@ -298,6 +310,7 @@ function DeadlineSettings() {
 }
 
 function IgnoredPage() {
+  const colors = useColors();
   const { config, update } = useConfig();
   const t = useText().ignored;
   const [suggestions, setSuggestions] = useState({ subjects: [], rooms: [], teachers: [] } as Omit<Lists, "classes"> & { subjects: string[] });
@@ -338,6 +351,7 @@ function IgnoredPage() {
 }
 
 function AdvancedPage() {
+  const ui = useUi();
   const { config, update } = useConfig();
   const { alarm, setAlarm } = useAlarmSettings();
   const text = useText();

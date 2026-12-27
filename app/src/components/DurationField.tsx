@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Text, TextInput } from "react-native";
 import { useText } from "../i18n";
-import { Row, ui } from "./ui";
+import { Row, useUi } from "./ui";
 
 const MIN_HOURS = 1;
 
@@ -9,6 +9,7 @@ const split = (hours: number) => ({ days: String(Math.floor(hours / 24)), hours:
 
 /** A number of days and hours to type in. 48 hours is also fine, and becomes 2 days when the user is done. */
 export function DurationField(props: { label: string; hint?: string; hours: number; onChange: (hours: number) => void }) {
+  const ui = useUi();
   const t = useText();
   const [typed, setTyped] = useState(() => split(props.hours));
   const focused = useRef<string | null>(null);

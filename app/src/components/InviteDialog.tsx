@@ -5,7 +5,8 @@ import type { Person } from "../../../lib/assignments";
 import { searchPeople, sortPeople, type NameOrder } from "../../../lib/people";
 import { useText } from "../i18n";
 import { Dialog } from "./Dialog";
-import { Segmented, colors, ui } from "./ui";
+import { themed, useColors } from "./colors";
+import { Segmented, useUi } from "./ui";
 
 interface Props {
   /** Everyone that can be chosen, also the ones that are invited now. */
@@ -17,6 +18,9 @@ interface Props {
 }
 
 export function InviteDialog({ students, invited, onConfirm, onCancel }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const t = useText().assignments;
   const [chosen, setChosen] = useState(invited);
   const [search, setSearch] = useState("");
@@ -130,7 +134,7 @@ export function InviteDialog({ students, invited, onConfirm, onCancel }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   search: {
     flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, marginBottom: 8,
@@ -152,4 +156,4 @@ const styles = StyleSheet.create({
   // As tall as the whole list also while searching, so the box doesn't jump around.
   list: { flexShrink: 1, height: 420 },
   person: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingVertical: 6 },
-});
+}));

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useText } from "../i18n";
-import { colors, type IconName } from "./ui";
+import { themed, useColors } from "./colors";
+import type { IconName } from "./ui";
 
 export type Tab = "schedule" | "assignments";
 
@@ -12,6 +13,8 @@ const icons: Record<Tab, [active: IconName, other: IconName]> = {
 
 /** Switches between the main screens, at the bottom of them. */
 export function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const t = useText();
   return (
     <View style={styles.bar} accessibilityRole="tablist">
@@ -36,8 +39,8 @@ export function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void
   );
 }
 
-const styles = StyleSheet.create({
-  bar: { flexDirection: "row", backgroundColor: "#fff", borderTopWidth: 1, borderColor: colors.gutterLine },
+const useStyles = themed((colors) => StyleSheet.create({
+  bar: { flexDirection: "row", backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.gutterLine },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 54, gap: 2 },
   label: { fontSize: 12 },
-});
+}));

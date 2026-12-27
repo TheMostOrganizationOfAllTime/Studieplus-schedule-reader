@@ -4,7 +4,8 @@ import { encodeOffset, parseOffset, type Offset } from "../../../lib/offsets";
 import { useText } from "../i18n";
 import type { Texts } from "../i18n/en";
 import { TimeField } from "./TimeField";
-import { IconButton, Segmented, colors, ui } from "./ui";
+import { useColors } from "./colors";
+import { IconButton, Segmented, useUi } from "./ui";
 
 /** "First lesson 08:00–09:00: wake 60 min before" */
 function describe(condition: string, offset: string, t: Texts["specialCases"]): string {
@@ -20,6 +21,8 @@ interface Props {
 }
 
 export function ConditionalOffsetEditor({ value, onChange }: Props) {
+  const colors = useColors();
+  const ui = useUi();
   const t = useText().specialCases;
   const [condition, setCondition] = useState<"at" | "range">("range");
   const [from, setFrom] = useState("08:00");

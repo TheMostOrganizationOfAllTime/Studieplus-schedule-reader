@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useText } from "../i18n";
-import { colors, ui } from "./ui";
+import { themed, useColors } from "./colors";
+import { useUi } from "./ui";
 
 /** A box on top of the screen with something to fill in or choose, and buttons to go through with it or not. */
 export function Dialog(props: {
@@ -16,6 +17,7 @@ export function Dialog(props: {
   onCancel: () => void;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   const t = useText();
   const cancel = () => {
     if (!props.busy) props.onCancel();
@@ -59,6 +61,9 @@ export function NameDialog(props: {
   onConfirm: (name: string) => void;
   onCancel: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const [name, setName] = useState(props.initial ?? "");
   const valid = props.isValid(name.trim());
   const confirm = () => valid && props.onConfirm(name.trim());
@@ -86,10 +91,10 @@ export function NameDialog(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.45)" },
+const useStyles = themed((colors) => StyleSheet.create({
+  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: colors.backdrop },
   dialog: {
-    width: "100%", maxWidth: 420, maxHeight: "85%", backgroundColor: "#fff", borderRadius: 14,
+    width: "100%", maxWidth: 420, maxHeight: "85%", backgroundColor: colors.card, borderRadius: 14,
     padding: 18, paddingBottom: 8,
   },
   title: { fontSize: 18, fontWeight: "600", color: colors.text, marginBottom: 12 },
@@ -97,4 +102,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", justifyContent: "flex-end", marginTop: 8 },
   button: { paddingHorizontal: 16, paddingVertical: 12 },
   buttonText: { color: colors.accent, fontSize: 16, fontWeight: "600" },
-});
+}));

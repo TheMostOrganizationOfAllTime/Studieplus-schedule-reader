@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { IconButton, colors, ui } from "./ui";
+import { themed, useColors } from "./colors";
+import { IconButton, useUi } from "./ui";
 
 interface Props {
   items: string[];
@@ -16,6 +17,9 @@ export function StringListEditor({
   placeholder,
   suggestions = [],
 }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const [draft, setDraft] = useState("");
 
   const query = draft.trim().toLowerCase();
@@ -58,6 +62,7 @@ export function StringListEditor({
           onChangeText={setDraft}
           onSubmitEditing={() => add(draft)}
           placeholder={placeholder}
+          placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoCorrect={false}
         />
@@ -76,7 +81,7 @@ export function StringListEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   suggestions: {
     borderWidth: 1, borderColor: colors.border, borderRadius: 8,
     overflow: "hidden", marginBottom: 8,
@@ -85,4 +90,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
-});
+}));

@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, 
 import type { Assignment, Status } from "../../../lib/assignments";
 import { dateToHhmm, daysUntil } from "../../../lib/times";
 import { Header } from "../components/Header";
-import { Dropdown, Segmented, colors } from "../components/ui";
+import { themed, useColors } from "../components/colors";
+import { Dropdown, Segmented } from "../components/ui";
 import { useAssignments } from "../hooks/useAssignments";
 import { useText } from "../i18n";
 import { AssignmentScreen } from "./AssignmentScreen";
@@ -35,6 +36,8 @@ interface Props {
 }
 
 export function AssignmentsScreen({ link, onOpenSettings, tabs }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const text = useText();
   const t = text.assignments;
   const { stored, loading, error, refresh, replace } = useAssignments();
@@ -120,7 +123,7 @@ export function AssignmentsScreen({ link, onOpenSettings, tabs }: Props) {
           style={{ flex: 1, backgroundColor: colors.bg }}
           contentContainerStyle={{ flexGrow: 1, padding: 12 }}
           stickySectionHeadersEnabled={false}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} colors={[colors.accent]} />}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
           ListHeaderComponent={
             stored && error ? <Text style={styles.error}>{t.couldntUpdate(error)}</Text> : undefined
           }
@@ -167,6 +170,8 @@ function schoolYearOf(date: Date): string {
 const schoolYear = (a: Assignment): string => schoolYearOf(a.deadline ?? new Date());
 
 function AssignmentRow({ assignment: a, onPress }: { assignment: Assignment; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const text = useText();
   const t = text.assignments;
   const days = a.deadline && daysUntil(a.deadline);
@@ -199,8 +204,8 @@ function AssignmentRow({ assignment: a, onPress }: { assignment: Assignment; onP
   );
 }
 
-const styles = StyleSheet.create({
-  filters: { backgroundColor: "#fff", padding: 12, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border },
+const useStyles = themed((colors) => StyleSheet.create({
+  filters: { backgroundColor: colors.card, padding: 12, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border },
   choosers: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.muted, marginTop: 6, marginBottom: 8, marginLeft: 4 },
   row: {
@@ -222,5 +227,5 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 16, lineHeight: 23, color: colors.muted, textAlign: "center" },
   footer: { padding: 12, alignItems: "center" },
   footerText: { fontSize: 12, color: colors.muted, textAlign: "center" },
-  error: { backgroundColor: "#fdecec", color: "#8f1d1d", padding: 10, borderRadius: 8, marginBottom: 10, fontSize: 13 },
-});
+  error: { backgroundColor: colors.errorBg, color: colors.errorText, padding: 10, borderRadius: 8, marginBottom: 10, fontSize: 13 },
+}));

@@ -260,20 +260,30 @@ public enum Engine {
   }
 }
 
-/// The same colors as src/components/ui.tsx.
-public enum Palette {
+/// The same colors as src/components/colors.ts.
+public struct Palette: Sendable {
+  /// What is on the lock screen looks the same in dark mode.
   public static let accent = color(0x2C6A93)
-  public static let warning = color(0xB4530A)
-  public static let text = color(0x333333)
-  public static let muted = color(0x5B6B7A)
-  public static let gutter = color(0xECF2F7)
-  public static let gutterLine = color(0xBCD4E5)
-  public static let gridLine = color(0xA0C8E2)
-  public static let now = color(0xE5484D)
 
-  public static func lesson(_ kind: String) -> Color {
-    kind == "homework" ? color(0xAAD9FF) : kind == "note" ? color(0xB3DAB3) : color(0xFFF3D4)
+  public let background, header, warning, text, muted, gutter, gutterLine, gridLine, now: Color
+  private let homework, note, plain: Color
+
+  public func lesson(_ kind: String) -> Color {
+    kind == "homework" ? homework : kind == "note" ? note : plain
   }
+
+  public static func of(_ plan: Plan) -> Palette { plan.dark == true ? dark : light }
+
+  private static let light = Palette(
+    background: .white, header: accent, warning: color(0xB4530A), text: color(0x333333), muted: color(0x5B6B7A),
+    gutter: color(0xECF2F7), gutterLine: color(0xBCD4E5), gridLine: color(0xA0C8E2), now: color(0xE5484D),
+    homework: color(0xAAD9FF), note: color(0xB3DAB3), plain: color(0xFFF3D4)
+  )
+  private static let dark = Palette(
+    background: color(0x1A232C), header: color(0x1F4560), warning: color(0xA34A08), text: color(0xE8EDF1), muted: color(0x9AABBA),
+    gutter: color(0x212E39), gutterLine: color(0x35495A), gridLine: color(0x2F4658), now: color(0xFF6B6F),
+    homework: color(0x1F4F75), note: color(0x2B5A38), plain: color(0x51462F)
+  )
 
   private static func color(_ hex: Int) -> Color {
     Color(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)

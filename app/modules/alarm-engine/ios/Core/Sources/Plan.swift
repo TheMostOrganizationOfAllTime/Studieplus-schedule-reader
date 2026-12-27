@@ -97,6 +97,8 @@ public struct Channel: Codable, Equatable, Sendable {
 public struct Plan: Codable, Equatable, Sendable {
   /// Missing in plans from before there was a choice.
   public var language: String?
+  /// For the widgets. Missing in plans from before the app had a dark mode.
+  public var dark: Bool?
   public var wakes: [Wake]
   public var homework: [Homework]
   /// Missing in plans from before the app had them.

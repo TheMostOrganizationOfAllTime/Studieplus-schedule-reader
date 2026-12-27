@@ -8,7 +8,8 @@ import { useText } from "../i18n";
 import { change, pickFiles, uploadPicked, type Details } from "../lib/assignments";
 import type { AssignmentActions } from "../screens/AssignmentScreen";
 import { NameDialog } from "./Dialog";
-import { Button, Section, colors, ui, type IconName } from "./ui";
+import { themed, useColors } from "./colors";
+import { Button, Section, useUi, type IconName } from "./ui";
 
 const icons: Record<Resource["kind"], IconName> = {
   file: "document-outline",
@@ -23,6 +24,9 @@ const splitName = (name: string): [base: string, extension: string] => {
 
 /** One of the folders of an assignment. The student's own files can be changed. */
 export function AssignmentFiles(props: { details: Details; kind: FolderKind; actions: AssignmentActions }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const text = useText();
   const t = text.assignments;
   const { kind, actions } = props;
@@ -127,8 +131,8 @@ export function AssignmentFiles(props: { details: Details; kind: FolderKind; act
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   file: { flexDirection: "row", alignItems: "center", gap: 4 },
   name: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 8 },
-});
+}));

@@ -4,10 +4,12 @@ import type { RoutineSettings } from "../../../lib/wake";
 import { errorText, useText } from "../i18n";
 import { TimeField } from "./TimeField";
 import { TimeListEditor } from "./TimeListEditor";
-import { Button, Segmented, colors, ui } from "./ui";
+import { useColors } from "./colors";
+import { Button, Segmented, useUi } from "./ui";
 
 /** Chooses when something is checked: at fixed times, or every so often. */
 export function CheckTimes(props: { settings: RoutineSettings; onChange: (patch: Partial<RoutineSettings>) => void }) {
+  const ui = useUi();
   const t = useText().updates;
   const { settings, onChange } = props;
   return (
@@ -37,6 +39,8 @@ export function CheckTimes(props: { settings: RoutineSettings; onChange: (patch:
 
 /** A button that updates right away and says how it went. */
 export function UpdateNow({ update, done }: { update: () => Promise<unknown>; done: string }) {
+  const colors = useColors();
+  const ui = useUi();
   const t = useText().updates;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);

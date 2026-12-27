@@ -6,10 +6,13 @@ import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
 import { StringListEditor } from "./StringListEditor";
-import { Button, Section, Segmented, colors, ui } from "./ui";
+import { useColors } from "./colors";
+import { Button, Section, Segmented, useUi } from "./ui";
 
 /** Where the schedule comes from: a personal login or a class server. */
 export function AccountSections() {
+  const colors = useColors();
+  const ui = useUi();
   const { config, update } = useConfig();
   const text = useText();
   const t = text.account;
@@ -119,6 +122,7 @@ export function AccountSections() {
           <TextInput
             style={ui.input}
             placeholder={t.username}
+            placeholderTextColor={colors.muted}
             value={config.username}
             onChangeText={(username) => {
               update({ username, utoken: null }); // the session belongs to the old name
@@ -131,6 +135,7 @@ export function AccountSections() {
           <TextInput
             style={[ui.input, { marginTop: 8 }]}
             placeholder={t.password}
+            placeholderTextColor={colors.muted}
             value={config.password}
             onChangeText={(password) => {
               update({ password });
@@ -156,6 +161,7 @@ export function AccountSections() {
           <TextInput
             style={ui.input}
             placeholder="http://192.168.1.5:3000"
+            placeholderTextColor={colors.muted}
             value={config.url}
             onChangeText={(url) => update({ url })}
             onEndEditing={() => checkServer(config.url)}

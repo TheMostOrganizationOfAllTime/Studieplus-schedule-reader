@@ -19,6 +19,7 @@ struct SkipView: View {
 
   var body: some View {
     let texts = entry.state.texts
+    let colors = Palette.of(entry.state.plan)
     let skipped = entry.state.activeSkip(entry.now)
     let next = entry.state.nextWake(entry.now)
     let link = entry.state.skipLink(entry.now)
@@ -40,7 +41,7 @@ struct SkipView: View {
         Button(intent: ToggleSkipIntent()) { content }.buttonStyle(.plain)
       }
     }
-    .containerBackground(skipped != nil ? Palette.warning : Palette.accent, for: .widget)
+    .containerBackground(skipped != nil ? colors.warning : colors.header, for: .widget)
   }
 
   private func title(_ skipped: String?, _ next: Wake?, _ texts: Texts) -> String {

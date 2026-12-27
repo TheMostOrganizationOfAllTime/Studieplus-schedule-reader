@@ -10,10 +10,13 @@ import { change } from "../lib/assignments";
 import type { AssignmentActions } from "../screens/AssignmentScreen";
 import { NameDialog } from "./Dialog";
 import { InviteDialog } from "./InviteDialog";
-import { Button, Section, colors, ui } from "./ui";
+import { themed, useColors } from "./colors";
+import { Button, Section, useUi } from "./ui";
 
 /** The student's group in a group assignment: who is in it, and how to get into or out of one. */
 export function AssignmentGroup(props: { assignment: Assignment; group: GroupStatus; actions: AssignmentActions }) {
+  const styles = useStyles();
+  const ui = useUi();
   const text = useText();
   const t = text.assignments;
   const { assignment: a, actions } = props;
@@ -113,6 +116,9 @@ export function AssignmentGroup(props: { assignment: Assignment; group: GroupSta
 }
 
 function PersonRow({ person, hint }: { person: Person; hint?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   return (
     <View style={styles.person}>
       <Ionicons name={hint ? "mail-outline" : "person-outline"} size={20} color={colors.accent} />
@@ -124,10 +130,10 @@ function PersonRow({ person, hint }: { person: Person; hint?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   person: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingVertical: 6 },
   invitation: { backgroundColor: colors.gutter, borderRadius: 10, padding: 12, marginBottom: 12, gap: 2 },
   leave: { alignItems: "center", paddingVertical: 14, marginTop: 4 },
   leaveText: { color: colors.danger, fontSize: 16, fontWeight: "600" },
-});
+}));
