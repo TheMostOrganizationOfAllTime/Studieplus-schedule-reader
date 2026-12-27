@@ -395,6 +395,10 @@ export const en = {
     logInAgain: "Log in again",
     loggingIn: "Logging in…",
     loggedIn: "You are logged in.",
+    logOut: "Log out",
+    logOutTitle: "Log out?",
+    logOutText:
+      "Your username, your password and the schedule and assignments saved on this phone are deleted. There are no alarms until you log in again.",
     classServerText: "The address of a server that runs this project, and the classes you are in.",
     address: "Address",
     serverDown: "Server inaccessible",

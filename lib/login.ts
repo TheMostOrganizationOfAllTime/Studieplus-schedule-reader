@@ -11,7 +11,7 @@ import { HOST } from "./apiCore.ts";
 import { loadConfig } from "./api.ts";
 
 // ───────────────────────── paths & constants ─────────────────────────
-import { dataPath } from "./paths.ts";
+import { dataPath, writePrivate } from "./paths.ts";
 const CONFIG_PATH = () => dataPath("config.json");
 const DEBUG_DIR = () => dataPath("debug");
 const LOG_FILE = () => dataPath("debug", "login.log");
@@ -46,10 +46,7 @@ function readConfig(): Config {
 
 function saveConfig(patch: Partial<Config>) {
   const current = JSON.parse(fs.readFileSync(CONFIG_PATH(), "utf8"));
-  fs.writeFileSync(
-    CONFIG_PATH(),
-    JSON.stringify({ ...current, ...patch }, null, 2),
-  );
+  writePrivate(CONFIG_PATH(), JSON.stringify({ ...current, ...patch }, null, 2));
 }
 
 // ───────────────────────── credential errors ─────────────────────────
@@ -67,7 +64,14 @@ export class InvalidCredentialsError extends ScheduleError {
 let secrets: string[] = [];
 const redact = (s: string) =>
   secrets.reduce((acc, x) => (x ? acc.split(x).join("***") : acc), s);
-const mask = (v: string) => `${v.slice(0, 4)}… (${v.length} chars)`;
+/** The password as it is, and as it looks inside HTML, JSON and web addresses. */
+const spellings = (secret: string) => [
+  secret,
+  secret.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
+  JSON.stringify(secret).slice(1, -1),
+  encodeURIComponent(secret),
+];
+const mask = (v: string) => `(${v.length} chars)`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function log(msg: string) {
@@ -126,6 +130,16 @@ async function logCookies(context: BrowserContext, label: string) {
 // ───────────────────────── page detection ─────────────────────────
 type State = "studie-start" | "picker" | "username" | "password" | "unknown";
 
+/** The only pages the username and password may be typed into. */
+export function isUnilogin(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && /(^|\.)unilogin\.dk$/.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
 async function detectState(page: Page): Promise<State> {
   const vis = (sel: string) =>
     page
@@ -135,6 +149,7 @@ async function detectState(page: Page): Promise<State> {
       .catch(() => false);
   if (await vis("#unilogin")) return "studie-start"; // Studie+ login page
   if (await vis('button[name="selectedIdp"][value="uni_idp"]')) return "picker"; // broker.unilogin.dk
+  if (!isUnilogin(page.url())) return "unknown";
   if (await vis("input#username")) return "username"; // idp.unilogin.dk, step 1
   if (await vis('input[name="password"]')) return "password"; // idp.unilogin.dk, step 2
   return "unknown";
@@ -235,10 +250,10 @@ export async function login(
   opts: { headed?: boolean; slowMo?: number; log?: boolean } = {},
 ): Promise<void> {
   fs.rmSync(DEBUG_DIR(), { recursive: true, force: true });
-  fs.mkdirSync(DEBUG_DIR(), { recursive: true });
+  fs.mkdirSync(DEBUG_DIR(), { recursive: true, mode: 0o700 }); // the pages in it are personal
 
   const cfg = readConfig();
-  secrets = [cfg.password];
+  secrets = spellings(cfg.password);
   const instnr = cfg.instnr ?? DEFAULT_INSTNR;
   const headless = opts.headed ? false : cfg.headless !== false;
 

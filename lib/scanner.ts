@@ -220,7 +220,7 @@ export function getLocallyStoredSchedules(classes: string[]): Day[] {
 
   const seen = new Map<string, Set<string>>();
   for (const cl of classes) {
-    for (const date of Object.keys(allSchedules[cl] ?? [])) {
+    for (const date of Object.keys(Object.hasOwn(allSchedules, cl) ? allSchedules[cl] : {})) {
       seen.set(date, seen.get(date) ?? new Set());
 
       const parsed = parseIsoDate(date);
@@ -255,6 +255,27 @@ export function getLocallyStoredSchedules(classes: string[]): Day[] {
   return week;
 }
 
+// Everyone who can reach the server can ask for the newest schedule, but Studie+ only has to be asked once a minute.
+const SHARE_MS = 60_000;
+const shared = new Map<string, Promise<unknown>>();
+
+/** Runs `work`, or gives the answer of the same work if it is running or ended less than a minute ago. */
+export function share<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const known = shared.get(key);
+  if (known) return known as Promise<T>;
+  const run = work();
+  shared.set(key, run);
+  run.then(
+    () => setTimeout(() => shared.delete(key), SHARE_MS).unref(),
+    () => shared.delete(key),
+  );
+  return run;
+}
+
+/** All schedules for this week and the next. */
+export const compileCurrentSchedules = (cfg: Config): Promise<void> =>
+  share("all", () => compileAllSchedules(cfg, new Date(), 2));
+
 export async function updateSchedule(cfg: Config, classes: string[]) {
   const current = getLocallyStoredSchedules(classes);
   const mondays = [
@@ -279,7 +300,11 @@ export async function updateSchedule(cfg: Config, classes: string[]) {
           (
             await Promise.all(
               [...teachers].map(async (teacher) =>
-                (await getTeacherWeek(cfg, teacher, monday)).days.map(
+                (
+                  await share(`${teacher} ${dateKey(monday)}`, () =>
+                    getTeacherWeek(cfg, teacher, monday),
+                  )
+                ).days.map(
                   (day) => ({
                     ...day,
                     lessons: day.lessons.filter((lesson) =>
@@ -322,7 +347,7 @@ export async function updateSchedule(cfg: Config, classes: string[]) {
     )
   )
     return current;
-  await compileAllSchedules(cfg, new Date(), 2);
+  await compileCurrentSchedules(cfg);
   return getLocallyStoredSchedules(classes);
 }
 
@@ -352,7 +377,7 @@ export function isTeacher(
     readFileSync(dataPath("teachers.json"), "utf8"),
   ) as Record<string, number>;
   if (typeof input === "string") {
-    if (valid[input] !== undefined) return valid[input];
+    if (Object.hasOwn(valid, input)) return valid[input];
     if (!/^\d+$/.test(input)) return null;
     input = Number(input);
   }
@@ -373,7 +398,7 @@ export function isRoom(
     number
   >;
   if (typeof input === "string") {
-    if (valid[input] !== undefined) return valid[input];
+    if (Object.hasOwn(valid, input)) return valid[input];
     if (!/^\d+$/.test(input)) return null;
     input = Number(input);
   }

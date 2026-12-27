@@ -5,6 +5,8 @@ import { pingServer, syncLists } from "../api/server";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
+import { scheduleChanged } from "../lib/sync";
+import { logOut } from "../lib/updateSchedule";
 import { StringListEditor } from "./StringListEditor";
 import { useColors } from "./colors";
 import { Button, Section, Segmented, useUi } from "./ui";
@@ -89,6 +91,25 @@ export function AccountSections() {
     }
   };
 
+  const askToLogOut = () =>
+    Alert.alert(t.logOutTitle, t.logOutText, [
+      { text: text.cancel, style: "cancel" },
+      {
+        text: t.logOut,
+        style: "destructive",
+        onPress: async () => {
+          setLoginBusy(true);
+          setLoginError(null);
+          try {
+            await logOut();
+            scheduleChanged();
+          } finally {
+            setLoginBusy(false);
+          }
+        },
+      },
+    ]);
+
   const usernameError =
     loginError?.reason === "invalid-username" ? loginError.message : null;
   const passwordError =
@@ -154,6 +175,11 @@ export function AccountSections() {
             disabled={loginBusy || !config.username || !config.password}
           />
           {!!config.utoken && !loginBusy && <Text style={{ color: colors.accent, marginTop: 8 }}>{t.loggedIn}</Text>}
+          {(!!config.utoken || !!config.password) && !loginBusy && (
+            <Text accessibilityRole="button" onPress={askToLogOut} style={{ color: colors.warning, paddingVertical: 12 }}>
+              {t.logOut}
+            </Text>
+          )}
         </Section>
       ) : (
         <Section title={t.classServer} description={t.classServerText}>

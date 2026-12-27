@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A class server on the local network usually has no https. Everything that has to do with the login must have it. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true" />
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="true">studieplus.dk</domain>
+    <domain includeSubdomains="true">uddataplus.dk</domain>
+    <domain includeSubdomains="true">unilogin.dk</domain>
+  </domain-config>
+</network-security-config>

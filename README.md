@@ -98,6 +98,7 @@ On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget*
 - If a lesson you skipped is moved to another time, it counts again, so you aren't left sleeping because of an old choice. Skip it again if you still aren't going.
 - If you snooze but get up anyway, press **Turn off** on the notification (Android) or the countdown on the lock screen (iPhone) to stop it from ringing again.
 - On iPhone, don't swipe the app away in the app switcher. iOS then stops checking for changes until you open it again. Alarms that are already set still ring.
+- **Log out** in the settings deletes your login, schedule and assignments from the phone. Do that before you give the phone to someone else.
 - If you change your Unilogin password, the app notifies you that you have to log in again.
 
 ## Building the app yourself
@@ -139,6 +140,19 @@ To publish a release, push a tag. GitHub then builds the APK, the IPA and the Do
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+### The key that releases are signed with
+
+Android only installs an update if it is signed with the same key as the app that is already there. Make the key once, on your own computer (`keytool` comes with the JDK, and it asks you to choose a password):
+
+```
+keytool -genkeypair -keystore studieplus-alarm.jks -alias studieplus -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Studie+ Alarm"
+base64 -w0 studieplus-alarm.jks
+```
+
+Then add two secrets to the repository on GitHub, under **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE` with the long text that the last command printed, and `ANDROID_KEYSTORE_PASSWORD` with the password.
+
+Keep a copy of the file and the password in a safe place, and never put them in the repository. If you lose them, everyone has to delete the app and install it again to get the next update.
 
 ## Hosting the class server
 
@@ -198,7 +212,7 @@ TZ=Europe/Copenhagen npm run server
 
 - Your password is saved without encryption (in Docker's volume, or in `server/config.json`), so keep others away from the computer.
 - The server has no login of its own, so anyone who can reach it can see the schedules of all classes. Keep it on your own network, and don't open the port to the internet.
-- `/api/student` without a class shows **your** personal schedule. That is turned off in `docker-compose.yml`. Without Docker, set `ALLOW_PERSONAL_SCHEDULE=false` to turn it off.
+- `/api/student` without a class shows **your** personal schedule. That is off unless you set `ALLOW_PERSONAL_SCHEDULE=true`.
 - If Unilogin rejects your password, the server stops logging in, so that your account isn't locked. Run the setup again and restart it.
 
 `npm start -- --help` shows how to read schedules in the terminal. With Docker, put `docker compose run --rm server` in front.

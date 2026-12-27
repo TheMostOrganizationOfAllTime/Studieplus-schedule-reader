@@ -12,7 +12,7 @@
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
   <!-- Cleartext: a class server on the local network usually has no https. The Unilogin password is only ever sent over https. -->
-  <application android:usesCleartextTraffic="true">
+  <application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security">
 
     <!-- Direct boot aware, so the alarm still rings if the phone restarts at night and hasn't been unlocked. -->
     <receiver android:name=".EngineReceiver" android:exported="false" android:directBootAware="true">

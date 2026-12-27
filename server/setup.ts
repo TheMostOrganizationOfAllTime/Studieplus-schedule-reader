@@ -1,6 +1,6 @@
 // Asks for everything the server needs, checks it, and saves it in config.json.
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { loadConfig, setTokenRefresher } from "../lib/api.ts";
@@ -9,7 +9,7 @@ import {
   login,
   refreshToken,
 } from "../lib/login.ts";
-import { dataPath } from "../lib/paths.ts";
+import { dataPath, writePrivate } from "../lib/paths.ts";
 import { scanRooms, scanTeachers } from "../lib/scanner.ts";
 import { ScheduleError } from "../lib/types.ts";
 
@@ -81,8 +81,7 @@ async function main(): Promise<void> {
   const settings: Settings = existsSync(path)
     ? JSON.parse(readFileSync(path, "utf-8"))
     : {};
-  const save = () =>
-    writeFileSync(path, JSON.stringify(settings, null, 2), { mode: 0o600 });
+  const save = () => writePrivate(path, JSON.stringify(settings, null, 2));
 
   console.log(
     "Your Unilogin is saved on this computer and only sent to Unilogin's own page.\n" +
