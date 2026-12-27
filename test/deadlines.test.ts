@@ -28,18 +28,19 @@ test("more student time gives an earlier notification, but only if chosen", () =
   assert.deepEqual(announceAt(deadline, 6, s, night), new Date(2027, 0, 15, 12));
 });
 
-test("what would come at night comes some hours before it", () => {
+test("what would come late or at night comes some hours before the night", () => {
   const at = (deadline: Date, patch = {}, n = night) => announceAt(deadline, 0, settings(patch), n);
   assert.deepEqual(at(new Date(2027, 0, 20, 23, 59)), new Date(2027, 0, 18, 20));
   assert.deepEqual(at(new Date(2027, 0, 20, 8), { before: 3 }), new Date(2027, 0, 19, 20));
   assert.deepEqual(at(new Date(2027, 0, 20, 23, 59), { beforeNight: 0 }), new Date(2027, 0, 18, 23));
-  // The evening and the end of the night aren't at night.
-  assert.deepEqual(at(new Date(2027, 0, 20, 21, 30)), new Date(2027, 0, 18, 21, 30));
+  assert.deepEqual(at(new Date(2027, 0, 20, 21, 30)), new Date(2027, 0, 18, 20));
+  assert.deepEqual(at(new Date(2027, 0, 20, 19, 59)), new Date(2027, 0, 18, 19, 59));
   assert.deepEqual(at(new Date(2027, 0, 20, 7)), new Date(2027, 0, 18, 7));
   // For those who go to bed after midnight.
   const late = { from: "01:00", to: "09:00" };
   assert.deepEqual(at(new Date(2027, 0, 20, 8), {}, late), new Date(2027, 0, 17, 22));
-  assert.deepEqual(at(new Date(2027, 0, 20, 0, 30), {}, late), new Date(2027, 0, 18, 0, 30));
+  assert.deepEqual(at(new Date(2027, 0, 20, 0, 30), {}, late), new Date(2027, 0, 17, 22));
+  assert.deepEqual(at(new Date(2027, 0, 20, 8), {}, { from: "02:00", to: "09:00" }), new Date(2027, 0, 17, 23));
   assert.deepEqual(at(new Date(2027, 0, 20, 3), {}, { from: "07:00", to: "07:00" }), new Date(2027, 0, 18, 3));
 });
 

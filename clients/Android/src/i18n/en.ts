@@ -395,7 +395,7 @@ export const en = {
     earlierExample: (none: string, studentTime: number, some: string) =>
       `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
     beforeNight: "Before the night",
-    beforeNightHint: "How long before it a notification comes that would have come at night",
+    beforeNightHint: (last: string, morning: string) => `What would come between ${last} and ${morning} comes at ${last}`,
     night: "Night",
     nightText: "No new notifications about deadlines, and the app doesn't look for news about assignments unless you choose that under Advanced.",
     invitations: "Group invitations",

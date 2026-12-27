@@ -2,7 +2,7 @@
 // Platform-neutral and without side effects, like wake.ts.
 
 import { canChange, type Assignment } from "./assignments.ts";
-import { dateToHhmm, hhmmToMinutes, isBetween, startOfDayOf, type Night } from "./times.ts";
+import { dateToHhmm, hhmmToMinutes, isBetween, minutesToHhmm, startOfDayOf, type Night } from "./times.ts";
 
 export interface DeadlineSettings {
   /** Hours before the deadline. */
@@ -11,7 +11,7 @@ export interface DeadlineSettings {
   earlier: boolean;
   /** With `earlier`: extra hours of notice for every hour of student time. */
   perHour: number;
-  /** What would appear at night comes this many hours before the night instead. */
+  /** The last notifications of a day come this many hours before the night. */
   beforeNight: number;
 }
 
@@ -21,14 +21,19 @@ const HOUR_MS = 3_600_000;
 export const hoursBefore = (studentTime: number, s: DeadlineSettings): number =>
   s.before + (s.earlier ? studentTime * s.perHour : 0);
 
-/** When to announce a deadline. Never at night, but before it, so there is never less time than asked for. */
+/** The time of day of the last notifications. What would come between this and the end of the night comes at this time instead. */
+export const lastTimeOfDay = (s: DeadlineSettings, night: Night): string =>
+  minutesToHhmm((hhmmToMinutes(night.from) - s.beforeNight * 60 + 24 * 60) % (24 * 60));
+
+/** When to announce a deadline. Never late or at night, but before that, so there is never less time than asked for. */
 export function announceAt(deadline: Date, studentTime: number, s: DeadlineSettings, night: Night): Date {
   const at = new Date(deadline.getTime() - hoursBefore(studentTime, s) * HOUR_MS);
   const time = dateToHhmm(at);
-  if (!isBetween(time, night.from, night.to)) return at;
+  const last = lastTimeOfDay(s, night);
+  if (night.from === night.to || !isBetween(time, last, night.to)) return at;
   const evening = startOfDayOf(at);
-  if (time < night.from) evening.setDate(evening.getDate() - 1);
-  evening.setMinutes(hhmmToMinutes(night.from) - s.beforeNight * 60);
+  if (time < last) evening.setDate(evening.getDate() - 1);
+  evening.setMinutes(hhmmToMinutes(last));
   return evening;
 }
 

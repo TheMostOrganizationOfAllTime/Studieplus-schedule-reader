@@ -365,7 +365,7 @@ export const da: Texts = {
     earlierExample: (none, studentTime, some) =>
       `Ingen elevtid: ${none} før.\n${studentTime} t elevtid: ${some} før.`,
     beforeNight: "Før natten",
-    beforeNightHint: "Hvor længe før den en notifikation kommer, som ellers ville komme om natten",
+    beforeNightHint: (last, morning) => `Hvad der ville komme mellem ${last} og ${morning}, kommer kl. ${last}`,
     night: "Nat",
     nightText: "Ingen nye notifikationer om afleveringsfrister, og appen kigger ikke efter nyt om opgaver, medmindre du vælger det under Avanceret.",
     invitations: "Invitationer til grupper",

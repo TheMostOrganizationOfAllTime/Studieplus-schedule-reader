@@ -14,7 +14,7 @@ import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
 import type { Texts } from "../i18n/en";
-import { hoursBefore } from "../../../../lib/deadlines";
+import { hoursBefore, lastTimeOfDay } from "../../../../lib/deadlines";
 import { DurationField } from "../components/DurationField";
 import { TimeRange } from "../components/TimeRange";
 import { checkAssignments, loadCurrent } from "../lib/sync";
@@ -280,7 +280,7 @@ function DeadlineSettings() {
         </>
       )}
       <Stepper
-        label={t.beforeNight} hint={t.beforeNightHint} value={deadlines.beforeNight}
+        label={t.beforeNight} hint={t.beforeNightHint(lastTimeOfDay(deadlines, config.night), config.night.to)} value={deadlines.beforeNight}
         onChange={(beforeNight) => set({ beforeNight })} unit={text.hours} step={1} max={12}
       />
     </>
