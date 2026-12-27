@@ -15,7 +15,7 @@ The repository has two parts:
 - Has a **Not coming** button for sick days. It turns off the next alarm and turns itself back on afterwards.
 - Notifies you of the homework for the next school day when your last lesson is over, and of your first lesson when the alarm rings.
 - Shows your assignments, with deadlines, descriptions, grades and files. You can create, join and leave groups, and upload, rename and delete your files. Handing in has to be done in Studie+ for now. Only with your own Unilogin.
-- Notifies you when you are invited to a group, with a button to join it, and when an assignment has been evaluated. If you turn it on, a notification also counts down to each deadline, earlier for assignments with more student time.
+- Notifies you when you are invited to a group, with a button to join it, and when an assignment has been evaluated. If you turn it on, a notification also counts down to each deadline, earlier for assignments with more student time. The app looks for news every other hour, or as often as you choose.
 - Has two home screen widgets: the schedule, and the Not coming button.
 - Speaks English and Danish. It starts in the language of your phone, and you can change it on the first screen or at the bottom of the settings. What your teachers write stays as it is.
 

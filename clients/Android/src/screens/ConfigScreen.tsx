@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, BackHandler, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { AccountSections } from "../components/AccountSections";
+import { AssignmentUpdateSection } from "../components/AssignmentUpdateSection";
 import { ConditionalOffsetEditor } from "../components/ConditionalOffsetEditor";
 import { Header } from "../components/Header";
 import { LanguageSection } from "../components/LanguageSection";
@@ -369,6 +370,7 @@ function AdvancedPage() {
       )}
 
       <ScheduleUpdateSection />
+      {config.useLogin && <AssignmentUpdateSection />}
 
       {config.useLogin ? (
         <Section title={t.school} description={t.schoolText}>

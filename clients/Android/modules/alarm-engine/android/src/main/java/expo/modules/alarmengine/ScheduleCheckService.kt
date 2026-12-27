@@ -19,9 +19,14 @@ import com.facebook.react.jstasks.HeadlessJsTaskConfig
 class ScheduleCheckService : HeadlessJsTaskService() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     Notifications.createChannel(this, Notifications.CHECK_CHANNEL, NotificationManager.IMPORTANCE_MIN)
+    val title = when (intent?.getStringExtra(EXTRA_REASON)) {
+      "button" -> R.string.working
+      "assignments" -> R.string.checking_assignments
+      else -> R.string.checking
+    }
     val notification = NotificationCompat.Builder(this, Notifications.CHECK_CHANNEL)
       .setSmallIcon(R.drawable.engine_alarm)
-      .setContentTitle(inAppLanguage().getString(if (intent?.hasExtra(EXTRA_WORK) == true) R.string.working else R.string.checking))
+      .setContentTitle(inAppLanguage().getString(title))
       .setSilent(true)
       .build()
     ServiceCompat.startForeground(

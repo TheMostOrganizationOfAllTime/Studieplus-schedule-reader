@@ -363,9 +363,9 @@ export const da: Texts = {
     latestHint: "I stedet for mellem dette tidspunkt og 07:00",
     invitations: "Invitationer til grupper",
     invitationsText:
-      "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Appen leder efter invitationer, hver gang den tjekker dit skema.",
+      "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Under Avanceret vælger du, hvor tit appen leder efter dem.",
     evaluations: "Rettede opgaver",
-    evaluationsText: "Når en lærer har rettet en opgave. Appen opdager det, når den tjekker dit skema.",
+    evaluationsText: "Når en lærer har rettet en opgave. Under Avanceret vælger du, hvor tit appen kigger.",
     showGrade: "Vis karakteren",
     problems: "Problemer",
     problemsText: "Når appen ikke kunne tjekke dit skema før alarmen, eller når du skal logge ind igen.",
@@ -433,5 +433,13 @@ export const da: Texts = {
     updateNow: "Opdater nu",
     updating: "Opdaterer…",
     updated: "Opdaterede denne uge og den næste",
+    assignments: "Opdatering af opgaver",
+    assignmentsText:
+      "Hvornår appen selv kigger efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem.",
+    assignmentsTextIos:
+      "Hvornår appen skal kigge efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem. iPhone har det sidste ord og gør det som regel sjældnere.",
+    atNight: "Også om natten",
+    atNightHint: "Ellers holder den pause fra 23:00 til 07:00",
+    updatedAssignments: "Opdaterede dine opgaver",
   },
 };

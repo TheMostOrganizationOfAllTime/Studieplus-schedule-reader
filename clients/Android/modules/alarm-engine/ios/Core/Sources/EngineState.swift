@@ -152,11 +152,16 @@ public struct EngineState: Codable, Equatable, Sendable {
     return times.filter { $0 > now }.min()
   }
 
-  /// Why a check that runs now is made: "wake" when it decides about an alarm that is close.
+  /// Why a check that runs now is made: "wake" when it decides about an alarm that is close, and "assignments"
+  /// when it isn't time for the schedule yet.
   public func checkReason(_ now: Double) -> String {
-    guard let wake = wakesToRing(now).first else { return "routine" }
-    let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
-    return now >= first - Self.extraCheckMinutes * 60_000 ? "wake" : "routine"
+    if let wake = wakesToRing(now).first {
+      let first = plan.checks.first { $0.reason == "wake" && $0.date == wake.date }?.at ?? wake.at
+      if now >= first - Self.extraCheckMinutes * 60_000 { return "wake" }
+    }
+    // Every check makes a new plan, so these are the ones that haven't been made.
+    let due = plan.checks.filter { $0.at <= now }
+    return !due.isEmpty && due.allSatisfy { $0.reason == "assignments" } ? "assignments" : "routine"
   }
 
   // ───────────────────────── the schedule widget ─────────────────────────

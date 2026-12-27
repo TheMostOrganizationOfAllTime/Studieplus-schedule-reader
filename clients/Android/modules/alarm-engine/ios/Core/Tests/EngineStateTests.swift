@@ -121,6 +121,9 @@ final class EngineStateTests: XCTestCase {
     XCTAssertEqual(s.checkReason(at(tuesday, 4.5)), "wake")
     s.setSkipping(true, now: at(monday, 20))
     XCTAssertEqual(s.nextCheck(at(monday, 20)), at(tuesday, 16))
+    s.plan.checks.insert(Check(at: at(tuesday, 14), reason: "assignments", date: nil), at: 1)
+    XCTAssertEqual(s.checkReason(at(tuesday, 15)), "assignments")
+    XCTAssertEqual(s.checkReason(at(tuesday, 17)), "routine")
   }
 
   func testTheWidgetFollowsTheDay() {

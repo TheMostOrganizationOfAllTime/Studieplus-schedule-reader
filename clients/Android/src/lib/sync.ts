@@ -4,9 +4,11 @@ import { AlarmEngine, type Plan } from "../../modules/alarm-engine";
 import { addDays, dateKey, dateToHhmm } from "../../../../lib/times";
 import type { Day } from "../../../../lib/types";
 import {
+  assignmentsDue,
   ignoreReason,
   lessonKey,
   placeLessons,
+  planAssignmentChecks,
   planChecks,
   planHomework,
   planWakes,
@@ -48,6 +50,15 @@ export async function loadCurrent(): Promise<{ days: Day[]; updatedAt: Date | nu
 
 /** The last time a fetch was tried, so a failing one is retried at the usual pace. */
 let lastAttempt: Date | null = null;
+let lastAssignments: Date | null = null;
+
+/** Whether there is any reason to look for news about assignments. */
+function wantsAssignments(): boolean {
+  const { useLogin, notifications: n } = getConfig();
+  return useLogin && (n.invitations.enabled || n.deadlines.enabled || n.evaluations.enabled);
+}
+
+const assignmentsCheckedAt = async (): Promise<Date | null> => lastAssignments ?? (await loadStored())?.updatedAt ?? null;
 
 async function buildPlan(): Promise<Plan> {
   const config = getConfig();
@@ -59,6 +70,14 @@ async function buildPlan(): Promise<Plan> {
   const wakes = usable ? planWakes(days, config, texts, now) : [];
   const { homework } = config.notifications;
 
+  const checks = usable
+    ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
+    : [];
+  if (usable && wantsAssignments()) {
+    checks.push(...planAssignmentChecks(config.assignmentUpdate, checks, await assignmentsCheckedAt(), now));
+    checks.sort((a, b) => a.at - b.at);
+  }
+
   // The widget can also look back at last week, if it is stored.
   const [monday] = currentMondays(now);
   const lastWeek = (await loadWeek(addDays(monday, -7)))?.days ?? [];
@@ -69,9 +88,7 @@ async function buildPlan(): Promise<Plan> {
     wakes,
     homework: homework.enabled ? planHomework(days, config, homework, texts, now) : [],
     deadlines: await planDeadlineNotifications(now),
-    checks: usable
-      ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
-      : [],
+    checks,
     days: Array.from({ length: 21 }, (_, i) => {
       const date = addDays(monday, i - 7);
       const day = byDate.get(dateKey(date));
@@ -122,17 +139,21 @@ export async function sync(options: { precise?: boolean; background?: boolean } 
 
 /** Fetches the assignments and updates everything that depends on them. */
 export async function syncAssignments(background = false): Promise<StoredAssignments> {
-  const before = await loadStored();
-  const stored = await updateAssignments();
-  if (before) notifyEvaluated(before.assignments, stored.assignments);
-  await replan(background); // what has been handed in no longer needs a countdown
-  return stored;
+  lastAssignments = new Date();
+  try {
+    const before = await loadStored();
+    const stored = await updateAssignments();
+    if (before) notifyEvaluated(before.assignments, stored.assignments);
+    return stored;
+  } finally {
+    // What has been handed in no longer needs a countdown. Also after a failure, like in sync.
+    await replan(background);
+  }
 }
 
 /** Looks for everything there can be a notification about, if the user wants any of them. */
 export async function checkAssignments(background = false): Promise<void> {
-  const { useLogin, notifications: n } = getConfig();
-  if (!useLogin || !(n.invitations.enabled || n.deadlines.enabled || n.evaluations.enabled)) return;
+  if (!wantsAssignments()) return;
   const { assignments } = await syncAssignments(background);
   await notifyInvitations(assignments);
 }
@@ -158,9 +179,14 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
   const config = getConfig();
   if (!isSetUp(config)) return;
   try {
-    await sync({ precise: reason === "wake" && !short, background: true });
-    // The alarm comes first, so a problem with the assignments is only tried again at the next check.
-    await checkAssignments(true).catch((e) => console.warn("Could not check the assignments", e));
+    // The alarm comes first.
+    if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
+    if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, await assignmentsCheckedAt(), new Date()))
+      await checkAssignments(true).catch((e) => {
+        if (e instanceof LoginRejectedError) throw e;
+        // Tried again at the next check. The schedule and the alarm are fine.
+        console.warn("Could not check the assignments", e);
+      });
   } catch (e) {
     const message = errorText(e);
     console.warn(`Background check (${reason}) failed:`, message);

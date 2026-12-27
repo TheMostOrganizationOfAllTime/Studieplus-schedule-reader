@@ -393,9 +393,9 @@ export const en = {
     latestHint: "Instead of between this time and 07:00",
     invitations: "Group invitations",
     invitationsText:
-      "When someone invites you to their group, with a button to join it. The app looks for invitations each time it checks your schedule.",
+      "When someone invites you to their group, with a button to join it. Under Advanced you choose how often the app looks for them.",
     evaluations: "Evaluations",
-    evaluationsText: "When a teacher has evaluated an assignment. The app finds out when it checks your schedule.",
+    evaluationsText: "When a teacher has evaluated an assignment. Under Advanced you choose how often the app looks.",
     showGrade: "Show the grade",
     problems: "Problems",
     problemsText: "When the app couldn't check your schedule before the alarm, or has to be logged in again.",
@@ -463,6 +463,14 @@ export const en = {
     updateNow: "Update now",
     updating: "Updating…",
     updated: "Updated this and next week",
+    assignments: "Assignment updates",
+    assignmentsText:
+      "When the app looks for new deadlines, group invitations and evaluations on its own, if you get notifications about any of them.",
+    assignmentsTextIos:
+      "When the app should look for new deadlines, group invitations and evaluations, if you get notifications about any of them. The iPhone has the last word, and usually does it less often.",
+    atNight: "Also at night",
+    atNightHint: "Otherwise it pauses from 23:00 to 07:00",
+    updatedAssignments: "Updated your assignments",
   },
 };
 

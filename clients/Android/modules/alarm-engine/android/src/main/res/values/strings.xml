@@ -38,6 +38,7 @@
   <string name="channel_morning">First lesson of the day</string>
   <string name="channel_problems">Problems with the schedule</string>
   <string name="channel_with_sound">%s (with sound)</string>
+  <string name="checking_assignments">Checking your assignments</string>
   <string name="working">One moment</string>
   <string name="channel_deadlines">Deadlines</string>
   <string name="channel_invitations">Group invitations</string>

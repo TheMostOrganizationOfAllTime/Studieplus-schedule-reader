@@ -1,12 +1,8 @@
 import type { DeadlineSettings } from "../../../lib/deadlines";
+import type { AssignmentCheckSettings, RoutineSettings } from "../../../lib/wake";
 import type { Language } from "./i18n/languages";
 
-export type UpdateMode = "times" | "interval";
-
-export interface ScheduleUpdateSettings {
-  mode: UpdateMode;
-  interval: string; // "HH:mm", used when mode is "interval"
-  times: string[]; // ["HH:mm", ...], used when mode is "times"
+export interface ScheduleUpdateSettings extends RoutineSettings {
   checkBefore: number; // minutes before the alarm
 }
 
@@ -53,6 +49,8 @@ export interface Config {
   base: number; // minutes of travel
   conditionalOffset: Record<string, string>;
   scheduleUpdate: ScheduleUpdateSettings;
+  /** For the notifications about them. */
+  assignmentUpdate: AssignmentCheckSettings;
   alarm: AlarmSettings;
   notifications: {
     homework: NotificationSettings & {

@@ -38,6 +38,12 @@ export const defaultConfig: Config = {
     times: ["16:00"],
     checkBefore: 60,
   },
+  assignmentUpdate: {
+    mode: "interval",
+    interval: "02:00",
+    times: ["08:00", "16:00", "20:00"],
+    atNight: false,
+  },
   alarm: {
     sound: null,
     vibrate: true,

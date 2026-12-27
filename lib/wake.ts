@@ -167,8 +167,11 @@ export interface PlannedHomework {
 
 export interface PlannedCheck {
   at: number;
-  /** "wake" checks belong to a date, and aren't needed if that day is skipped. */
-  reason: "wake" | "homework" | "routine";
+  /**
+   * "wake" checks belong to a date, and aren't needed if that day is skipped.
+   * "assignments" checks leave the schedule alone.
+   */
+  reason: "wake" | "homework" | "routine" | "assignments";
   date: string | null;
 }
 
@@ -244,16 +247,41 @@ const lastEnd = (day: Day, s: WakeSettings): number | null => {
   return ends.length > 0 ? Math.max(...ends) : null;
 };
 
-export interface CheckSettings {
+/** Checks that come again and again. */
+export interface RoutineSettings {
   mode: "times" | "interval";
   times: string[];
   interval: string; // "HH:mm"
+}
+
+export interface CheckSettings extends RoutineSettings {
   /** Minutes before the alarm at which the schedule is checked one last time. */
   checkBefore: number;
 }
 
 const HOMEWORK_CHECK_MINUTES = 3;
 const DAYS_OF_CHECKS = 7;
+
+/** At the chosen times, or the chosen interval after the last update. */
+function planRoutine(c: RoutineSettings, lastUpdate: Date | null, now: Date): number[] {
+  const result: number[] = [];
+  if (c.mode === "times") {
+    for (let i = 0; i < DAYS_OF_CHECKS; i++) {
+      for (const time of c.times) {
+        const at = addDays(now, i);
+        at.setMinutes(hhmmToMinutes(time));
+        result.push(at.getTime());
+      }
+    }
+  } else {
+    const step = Math.max(15, hhmmToMinutes(c.interval)) * 60_000;
+    let at = (lastUpdate ?? now).getTime() + step;
+    if (at <= now.getTime()) at = now.getTime() + 60_000; // overdue
+    const until = addDays(now, DAYS_OF_CHECKS).getTime();
+    for (; at < until; at += step) result.push(at);
+  }
+  return result.filter((at) => at > now.getTime()).sort((a, b) => a - b);
+}
 
 /** When to fetch the schedule again. */
 export function planChecks(
@@ -281,24 +309,49 @@ export function planChecks(
         });
     }
   }
-  const routine = (at: number) =>
+  for (const at of planRoutine(c, lastUpdate, now))
     checks.push({ at, reason: "routine", date: null });
-  if (c.mode === "times") {
-    for (let i = 0; i < DAYS_OF_CHECKS; i++) {
-      for (const time of c.times) {
-        const at = addDays(now, i);
-        at.setMinutes(hhmmToMinutes(time));
-        routine(at.getTime());
-      }
-    }
-  } else {
-    const step = Math.max(15, hhmmToMinutes(c.interval)) * 60_000;
-    let at = (lastUpdate ?? now).getTime() + step;
-    if (at <= now.getTime()) at = now.getTime() + 60_000; // overdue
-    const until = addDays(now, DAYS_OF_CHECKS).getTime();
-    for (; at < until; at += step) routine(at);
-  }
   return checks
     .filter((x) => x.at > now.getTime())
     .sort((a, b) => a.at - b.at);
 }
+
+export interface AssignmentCheckSettings extends RoutineSettings {
+  /** Only with an interval: chosen times always count. */
+  atNight: boolean;
+}
+
+const NIGHT = { from: "23:00", to: "07:00" };
+
+/** A check of the schedule that is this close also checks the assignments, so the phone only wakes up once. */
+const TOGETHER_MS = 10 * 60_000;
+
+const inNight = (at: number): boolean => {
+  const time = dateToHhmm(new Date(at));
+  return time >= NIGHT.from || time < NIGHT.to;
+};
+
+/** When to fetch the assignments, apart from the `others` that are close enough to do it too. */
+export function planAssignmentChecks(
+  c: AssignmentCheckSettings,
+  others: PlannedCheck[],
+  lastUpdate: Date | null,
+  now: Date,
+): PlannedCheck[] {
+  const quiet = c.mode === "interval" && !c.atNight;
+  const times = planRoutine(c, lastUpdate, now).map((at) => {
+    if (!quiet || !inNight(at)) return at;
+    const morning = new Date(at);
+    if (dateToHhmm(morning) >= NIGHT.from) morning.setDate(morning.getDate() + 1);
+    morning.setHours(0, hhmmToMinutes(NIGHT.to), 0, 0);
+    return morning.getTime();
+  });
+  return [...new Set(times)]
+    .filter((at) => !others.some((o) => o.date === null && Math.abs(o.at - at) <= TOGETHER_MS))
+    .map((at) => ({ at, reason: "assignments", date: null }));
+}
+
+/** Whether a check of the schedule that runs now should also check the assignments. */
+export const assignmentsDue = (c: AssignmentCheckSettings, lastUpdate: Date | null, now: Date): boolean =>
+  !lastUpdate ||
+  planAssignmentChecks(c, [], lastUpdate, lastUpdate).some(({ at }) => at <= now.getTime() + TOGETHER_MS);
