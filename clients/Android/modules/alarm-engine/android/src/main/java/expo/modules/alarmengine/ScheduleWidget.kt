@@ -55,8 +55,9 @@ class ScheduleWidget : AppWidgetProvider() {
       val manager = AppWidgetManager.getInstance(context)
       for (id in ids(context, manager)) {
         manager.updateAppWidget(id, views(context, id))
+        // Newer versions of Android answer this by showing the widget's previous date again. See setLessons.
         @Suppress("DEPRECATION")
-        manager.notifyAppWidgetViewDataChanged(id, R.id.schedule_list)
+        if (Build.VERSION.SDK_INT < 31) manager.notifyAppWidgetViewDataChanged(id, R.id.schedule_list)
       }
     }
 
@@ -68,8 +69,6 @@ class ScheduleWidget : AppWidgetProvider() {
     private fun ids(context: Context, manager: AppWidgetManager) =
       manager.getAppWidgetIds(ComponentName(context, ScheduleWidget::class.java))
 
-    /** Everything except the lessons, which ScheduleWidgetService draws. */
-    @Suppress("DEPRECATION")
     fun views(context: Context, id: Int): RemoteViews {
       val store = Store(context)
       val date = shownDate(store, id)
@@ -95,16 +94,32 @@ class ScheduleWidget : AppWidgetProvider() {
         R.id.schedule_empty,
         texts.getString(if (day?.known == true) R.string.no_lessons else R.string.unknown_day)
       )
-      views.setRemoteAdapter(
+      setLessons(context, views, id)
+      views.setEmptyView(R.id.schedule_list, R.id.schedule_empty)
+      views.setPendingIntentTemplate(R.id.schedule_list, open(context, template = true))
+      views.setOnClickPendingIntent(R.id.schedule_empty, open(context))
+      return views
+    }
+
+    /**
+     * The lessons are sent together with the date, so the two always belong to the same day.
+     * Before Android 12 a list can only be filled in afterwards, by ScheduleWidgetService.
+     */
+    @Suppress("DEPRECATION")
+    private fun setLessons(context: Context, views: RemoteViews, id: Int) {
+      if (Build.VERSION.SDK_INT >= 31) {
+        val day = DayFactory(context, id).apply { onDataSetChanged() }
+        val items = RemoteViews.RemoteCollectionItems.Builder()
+          .setHasStableIds(day.hasStableIds())
+          .setViewTypeCount(day.viewTypeCount)
+        for (row in 0 until day.count) items.addItem(day.getItemId(row), day.getViewAt(row))
+        views.setRemoteAdapter(R.id.schedule_list, items.build())
+      } else views.setRemoteAdapter(
         R.id.schedule_list,
         Intent(context, ScheduleWidgetService::class.java)
           .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
           .setData(Uri.parse("widget://schedule/$id")) // Android tells adapters apart by this
       )
-      views.setEmptyView(R.id.schedule_list, R.id.schedule_empty)
-      views.setPendingIntentTemplate(R.id.schedule_list, open(context, template = true))
-      views.setOnClickPendingIntent(R.id.schedule_empty, open(context))
-      return views
     }
 
     private fun move(context: Context, id: Int, by: Int): PendingIntent = PendingIntent.getBroadcast(

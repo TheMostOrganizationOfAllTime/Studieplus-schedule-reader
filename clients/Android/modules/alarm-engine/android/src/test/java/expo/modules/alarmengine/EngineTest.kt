@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.ContextWrapper
@@ -409,6 +410,46 @@ class EngineTest {
     assertEquals("2026-12-10", ScheduleWidget.shownDate(store, 1))
     move(0)
     assertEquals("2026-12-08", ScheduleWidget.shownDate(store, 1))
+  }
+
+  @Test
+  @Config(sdk = [34, 35]) // before Android 12 the lessons come from ScheduleWidgetService
+  fun `the schedule widget gets its date and its lessons in one update`() {
+    fun day(day: Int, title: String) =
+      """{"date":"2026-12-${"%02d".format(day)}","label":"Day $day","known":true,"lessons":[${lesson(time(day, 8, 15), time(day, 9, 15), title, "plain")}]}"""
+    load(plan(days = day(9, "Biologi B") + "," + day(10, "Dansk A")))
+    // The home screen keeps one view and applies every update to it.
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val home = AppWidgetHostView(activity)
+    home.addView(ScheduleWidget.views(app, 1).apply(activity, home))
+    activity.setContentView(home)
+    fun tap(by: Int) {
+      ScheduleWidget().onReceive(
+        app, Intent("expo.modules.alarmengine.MOVE_DAY").putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 1).putExtra("by", by)
+      )
+      ScheduleWidget.views(app, 1).reapply(activity, home.getChildAt(0))
+      shadowOf(Looper.getMainLooper()).idle()
+    }
+    fun date() = home.findViewById<TextView>(R.id.schedule_day).text.toString()
+    // findViewById doesn't look inside the rows on newer versions.
+    fun inside(view: View): Sequence<View> = sequence {
+      yield(view)
+      if (view is ViewGroup) for (i in 0 until view.childCount) yieldAll(inside(view.getChildAt(i)))
+    }
+    fun lesson() = inside(home).firstOrNull { it.id == R.id.lesson_title }?.let { (it as TextView).text.toString() }
+    tap(0)
+    assertEquals(Dates.label(app, "2026-12-09") to "Biologi B", date() to lesson())
+    tap(1)
+    assertEquals(Dates.label(app, "2026-12-10") to "Dansk A", date() to lesson())
+    tap(1)
+    assertEquals(Dates.label(app, "2026-12-11") to null, date() to lesson())
+    tap(-1)
+    assertEquals(Dates.label(app, "2026-12-10") to "Dansk A", date() to lesson())
+
+    // A tap on a lesson still opens that lesson.
+    draw("schedule-with-lessons", home.getChildAt(0), 300, 300)
+    assertTrue(inside(home).first { it.id == R.id.lesson }.performClick())
+    assertNotNull(shadowOf(app).nextStartedActivity)
   }
 
   @Test
