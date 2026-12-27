@@ -5,9 +5,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import org.json.JSONObject
 
 object Notifications {
   const val RING_ID = 1
@@ -17,6 +20,7 @@ object Notifications {
   const val CHECK_CHANNEL = "checks"
   const val SNOOZE_CHANNEL = "snoozed"
 
+  private const val EXTRA_NOTIFICATION = "notification"
   private const val SILENT = "-silent"
   private const val SOUND = "-sound"
 
@@ -30,6 +34,9 @@ object Notifications {
       "homework" -> R.string.channel_homework
       "morning" -> R.string.channel_morning
       "problems" -> R.string.channel_problems
+      "deadlines" -> R.string.channel_deadlines
+      "invitations" -> R.string.channel_invitations
+      "evaluations" -> R.string.channel_evaluations
       else -> return null
     }
     return if (channel.endsWith(SOUND)) texts.getString(R.string.channel_with_sound, texts.getString(name))
@@ -47,28 +54,79 @@ object Notifications {
   }
 
   /** Shows one of the notifications that can be configured in the app. */
-  @SuppressLint("MissingPermission") // without the permission Android just drops it
   fun show(context: Context, plan: Plan, kind: String, title: String, text: String) {
-    if (!plan.isEnabled(kind)) return
+    if (plan.isEnabled(kind)) notify(context, kind, build(context, plan, kind, title, text, link = null))
+  }
+
+  /** The channel of a kind of notification with the chosen sound. Creates it if necessary. */
+  fun channelFor(context: Context, plan: Plan, kind: String): String {
     val silent = plan.isSilent(kind)
     // The sound of a channel can't be changed afterwards, so there is one with and one without.
     val channel = kind + if (silent) SILENT else SOUND
     createChannel(
       context, channel, if (silent) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
     )
-    val open = PendingIntent.getActivity(
-      context, 0, Scheduler.openApp(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    return channel
+  }
+
+  /** What a tap on a notification does: open the app, or something in it. See App.tsx for the links. */
+  fun open(context: Context, link: String?): PendingIntent {
+    val app = Scheduler.openApp(context)
+    val intent = if (link == null) app
+    else Intent(Intent.ACTION_VIEW, Uri.parse(link)).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return PendingIntent.getActivity(
+      context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val notification = NotificationCompat.Builder(context, channel)
+  }
+
+  private fun build(context: Context, plan: Plan, kind: String, title: String, text: String, link: String?) =
+    NotificationCompat.Builder(context, channelFor(context, plan, kind))
       .setSmallIcon(R.drawable.engine_alarm)
       .setContentTitle(title)
       .setContentText(text)
       .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-      .setContentIntent(open)
+      .setContentIntent(open(context, link))
       .setAutoCancel(true)
-      .setSilent(silent)
-      .build()
-    NotificationManagerCompat.from(context).notify(kind, 0, notification)
+      .setSilent(plan.isSilent(kind))
+
+  @SuppressLint("MissingPermission") // without the permission Android just drops it
+  private fun notify(context: Context, tag: String, notification: NotificationCompat.Builder) =
+    NotificationManagerCompat.from(context).notify(tag, 0, notification.build())
+
+  /** Shows a Notification from index.ts. */
+  fun show(context: Context, plan: Plan, json: String) {
+    val o = JSONObject(json)
+    val kind = o.getString("kind")
+    if (!plan.isEnabled(kind)) return
+    val notification = build(context, plan, kind, o.getString("title"), o.getString("text"), o.getString("link"))
+    o.optJSONObject("button")?.let {
+      val tapped = Intent(context, EngineReceiver::class.java).setAction(Scheduler.BUTTON)
+        .setData(Uri.fromParts("notification", o.getString("id"), null)) // or all of them would share one intent
+        .putExtra(EXTRA_NOTIFICATION, json)
+      notification.addAction(
+        0, it.getString("title"),
+        PendingIntent.getBroadcast(
+          context, 0, tapped, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+      )
+    }
+    notify(context, o.getString("id"), notification)
+  }
+
+  fun remove(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(id, 0)
+
+  /** Says that something is happening, and lets JavaScript do it. That then replaces the notification. */
+  fun buttonTapped(context: Context, plan: Plan, intent: Intent) {
+    val json = intent.getStringExtra(EXTRA_NOTIFICATION) ?: return
+    val o = JSONObject(json)
+    val button = o.getJSONObject("button")
+    if (!ScheduleCheckService.start(context, "button", button.getString("work"))) return
+    notify(
+      context, o.getString("id"),
+      build(context, plan, o.getString("kind"), button.getString("waiting"), o.getString("text"), o.getString("link"))
+        .setProgress(0, 0, true)
+        .setSilent(true)
+    )
   }
 
   /** Says when a snoozed alarm rings again, with a button for those who got up in the meantime. */

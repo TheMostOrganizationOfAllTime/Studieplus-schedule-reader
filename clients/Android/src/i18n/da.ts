@@ -32,6 +32,12 @@ export const da: Texts = {
   duration: (hours, minutes) =>
     [hours > 0 && `${hours} t`, (minutes > 0 || hours === 0) && `${minutes} min`].filter(Boolean).join(" "),
 
+  daysAndHours: (hours) => {
+    const days = Math.floor(hours / 24);
+    const rest = hours % 24;
+    return [days > 0 && `${days} ${days === 1 ? "dag" : "dage"}`, (rest > 0 || days === 0) && `${rest} t`].filter(Boolean).join(" ");
+  },
+
   plan: {
     lesson: "Lektion",
     homeworkFor: (d, from) => `Lektier til ${relativeDay(d, from)}`,
@@ -42,6 +48,21 @@ export const da: Texts = {
     login: (error) => `${error}. Indtil da følger alarmen det skema, der sidst blev hentet.`,
     checkTitle: "Kunne ikke tjekke dagens skema",
     check: (error) => `${error}. Alarmen følger det skema, der sidst blev hentet.`,
+  },
+
+  news: {
+    due: (day, time, studentTime) =>
+      `Frist ${day} kl. ${time}${studentTime > 0 ? ` · ${String(studentTime).replace(".", ",")} t elevtid` : ""}`,
+    evaluated: (title) => `Rettet: ${title}`,
+    rejected: (title) => `Afvist: ${title}`,
+    grade: (grade) => `Karakter: ${grade}`,
+    forAssignment: (title) => `Gruppeopgave: ${title}`,
+    joining: (group) => `Melder dig ind i ${group}…`,
+    joined: (group) => `Du er nu medlem af ${group}`,
+    notJoined: (group) => `Du er ikke blevet medlem af ${group}`,
+    inOtherGroup: (group) => `Du er allerede medlem af ${group}.`,
+    invitationGone: "Invitationen findes ikke længere.",
+    tryAgain: "Prøv igen",
   },
 
   loginFailure: {
@@ -327,6 +348,25 @@ export const da: Texts = {
     whenNone: "Også når der ingen er",
     firstLesson: "Første lektion",
     firstLessonText: "Når alarmen ringer: hvad din første lektion er, hvor og hvornår.",
+    deadlines: "Afleveringsfrister",
+    deadlinesText:
+      "Én notifikation for hver opgave, med et ur, der tæller ned til fristen. Den forsvinder, når du har afleveret eller stryger den væk.",
+    deadlinesTextIos:
+      "Én notifikation for hver opgave. Når der er 8 timer tilbage, tæller et ur på låseskærmen ned til fristen, hvis du har åbnet appen, siden opgaven blev stillet.",
+    before: (time) => `${time} før`,
+    earlier: "Tidligere ved mere elevtid",
+    earlierHint: "Så du hører om de store opgaver først",
+    perHour: (time) => `${time} tidligere pr. elevtime`,
+    earlierExample: (none, studentTime, some) =>
+      `Ingen elevtid: ${none} før.\n${studentTime} t elevtid: ${some} før.`,
+    latest: "Senest om aftenen",
+    latestHint: "I stedet for mellem dette tidspunkt og 07:00",
+    invitations: "Invitationer til grupper",
+    invitationsText:
+      "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Appen leder efter invitationer, hver gang den tjekker dit skema.",
+    evaluations: "Rettede opgaver",
+    evaluationsText: "Når en lærer har rettet en opgave. Appen opdager det, når den tjekker dit skema.",
+    showGrade: "Vis karakteren",
     problems: "Problemer",
     problemsText: "Når appen ikke kunne tjekke dit skema før alarmen, eller når du skal logge ind igen.",
   },

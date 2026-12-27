@@ -32,15 +32,22 @@ public enum Engine {
   }
 
   /// One at a time and in order, or two changes right after each other could both set the same alarm.
+  private static func enqueue(_ body: @escaping @Sendable () async -> Void) {
+    lock.withLock {
+      let previous = work
+      work = Task {
+        await previous.value
+        await body()
+      }
+    }
+  }
+
   public static func apply(ringNow: Wake? = nil) {
-    lock.lock()
-    let previous = work
-    work = Task {
-      await previous.value
+    enqueue {
       await setAlarms(ringNow: ringNow)
       await setNotifications(morningNow: ringNow)
+      await Countdowns.update()
     }
-    lock.unlock()
     WidgetCenter.shared.reloadAllTimelines()
     NotificationCenter.default.post(name: stateChanged, object: nil)
   }
@@ -170,13 +177,70 @@ public enum Engine {
     for homework in state.plan.homework where homework.at > now {
       await notify("homework", id: "\(planned)homework-\(Int(homework.at))", at: homework.at, homework.title, homework.text)
     }
+
+    let deadlineId = { (d: Deadline) in "\(planned)deadline-\(d.key)" }
+    let current = Set(state.activeDeadlines(now).map(deadlineId))
+    let gone = await center.deliveredNotifications().map(\.request.identifier)
+      .filter { $0.hasPrefix("\(planned)deadline-") && !current.contains($0) }
+    center.removeDeliveredNotifications(withIdentifiers: gone) // handed in or passed
+    for (deadline, at) in Store.change({ $0.announcements(now) }) {
+      await notify("deadlines", id: deadlineId(deadline), at: at, deadline.title, deadline.text) {
+        $0.userInfo = [linkInfo: deadline.link]
+      }
+    }
+  }
+
+  // ───────────────────────── notifications from JavaScript ─────────────────────────
+
+  /// What a notification carries, for when it is tapped.
+  public static let linkInfo = "link"
+  public static let contentInfo = "notification"
+  public static let buttonAction = "button"
+
+  public static func show(_ notification: AppNotification) {
+    enqueue { await showNow(notification) }
+  }
+
+  public static func remove(_ id: String) {
+    enqueue { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id]) }
+  }
+
+  /// Until the work that belongs to the button is done.
+  public static func showWaiting(_ notification: AppNotification) {
+    guard let button = notification.button else { return }
+    var waiting = notification
+    waiting.title = button.waiting
+    waiting.button = nil
+    show(waiting)
+  }
+
+  private static func showNow(_ notification: AppNotification) async {
+    var category: String?
+    if let button = notification.button {
+      // iOS wants to know every combination of buttons in advance.
+      let center = UNUserNotificationCenter.current()
+      let id = "button-\(button.title)"
+      let action = UNNotificationAction(identifier: buttonAction, title: button.title)
+      let new = UNNotificationCategory(identifier: id, actions: [action], intentIdentifiers: [])
+      let known = await center.notificationCategories().filter { $0.identifier != id }
+      center.setNotificationCategories(known.union([new]))
+      category = id
+    }
+    let json = (try? JSONEncoder().encode(notification)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    await notify(notification.kind, id: notification.id, at: nil, notification.title, notification.text) {
+      $0.userInfo = [linkInfo: notification.link, contentInfo: json]
+      if let category { $0.categoryIdentifier = category }
+    }
   }
 
   public static func notifyProblem(_ title: String, _ text: String) async {
     await notify("problems", id: "problems", at: nil, title, text)
   }
 
-  private static func notify(_ kind: String, id: String, at: Double?, _ title: String, _ text: String) async {
+  private static func notify(
+    _ kind: String, id: String, at: Double?, _ title: String, _ text: String,
+    adjust: (UNMutableNotificationContent) -> Void = { _ in }
+  ) async {
     guard let channel = Store.read().plan.channels[kind], channel.enabled else { return }
     let content = UNMutableNotificationContent()
     content.title = title
@@ -184,6 +248,7 @@ public enum Engine {
     content.threadIdentifier = kind
     content.sound = channel.silent ? nil : .default
     content.interruptionLevel = channel.silent ? .passive : .active
+    adjust(content)
     let trigger = at.map {
       UNTimeIntervalNotificationTrigger(timeInterval: max(1, ($0 - Dates.now()) / 1000), repeats: false)
     }

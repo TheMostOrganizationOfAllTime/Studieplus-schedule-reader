@@ -24,6 +24,11 @@ class EngineReceiver : BroadcastReceiver() {
           Notifications.show(context, store.plan, "homework", it.title, it.text)
         }
 
+      // Scheduler.DEADLINE needs nothing here: the countdowns are brought up to date below, like after any change.
+      Scheduler.DEADLINE_DISMISSED -> Deadlines.dismissed(store, intent)
+
+      Scheduler.BUTTON -> Notifications.buttonTapped(context, store.plan, intent)
+
       Scheduler.CHECK -> ScheduleCheckService.start(context, intent.getStringExtra(Scheduler.EXTRA_REASON))
 
       Scheduler.REFRESH_WIDGETS -> ScheduleWidget.backToDefaultDay(context)

@@ -26,6 +26,8 @@ public struct Texts: Sendable {
   public let previousDay: String
   public let nextDay: String
 
+  public let deadlinePassed: String
+
   public let alarmSound: String
   public let cancel: String
   public let done: String
@@ -51,6 +53,7 @@ public struct Texts: Sendable {
     skipDescription: "Tap to turn off the alarm for the next school day, for example when you're sick. Tap again to undo. It turns itself back on.",
     noAlarm: "No alarm planned", tapToUndo: "Tap to undo",
     noLessons: "No lessons", unknownDay: "Open the app to see this day", previousDay: "Previous day", nextDay: "Next day",
+    deadlinePassed: "The deadline has passed",
     alarmSound: "Alarm sound", cancel: "Cancel", done: "Done",
     sounds: [
       "default": "The iPhone's default alarm", "sunrise.wav": "Sunrise (starts quietly)", "bells.wav": "Bells",
@@ -68,6 +71,7 @@ public struct Texts: Sendable {
     skipDescription: "Tryk for at slå alarmen fra til næste skoledag, for eksempel når du er syg. Tryk igen for at fortryde. Den slår sig selv til igen.",
     noAlarm: "Ingen alarm planlagt", tapToUndo: "Tryk for at fortryde",
     noLessons: "Ingen lektioner", unknownDay: "Åbn appen for at se denne dag", previousDay: "Forrige dag", nextDay: "Næste dag",
+    deadlinePassed: "Fristen er gået",
     alarmSound: "Alarmlyd", cancel: "Annuller", done: "OK",
     sounds: [
       "default": "iPhones standardalarm", "sunrise.wav": "Solopgang (starter stille)", "bells.wav": "Klokker",

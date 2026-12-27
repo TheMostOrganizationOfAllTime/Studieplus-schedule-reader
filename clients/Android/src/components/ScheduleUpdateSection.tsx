@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { useConfig } from "../config/ConfigContext";
 import { errorText, useText } from "../i18n";
-import { sync } from "../lib/sync";
+import { checkAssignments, sync } from "../lib/sync";
 import type { ScheduleUpdateSettings } from "../types";
 import { TimeField } from "./TimeField";
 import { TimeListEditor } from "./TimeListEditor";
@@ -25,6 +25,7 @@ export function ScheduleUpdateSection() {
     setStatus(null);
     try {
       await sync();
+      await checkAssignments();
       setStatus({ ok: true, text: t.updated });
     } catch (e) {
       setStatus({ ok: false, text: errorText(e) });

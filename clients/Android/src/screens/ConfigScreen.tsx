@@ -8,12 +8,14 @@ import { LanguageSection } from "../components/LanguageSection";
 import { ReadinessSection } from "../components/ReadinessSection";
 import { ScheduleUpdateSection } from "../components/ScheduleUpdateSection";
 import { StringListEditor } from "../components/StringListEditor";
-import { Button, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
+import { Button, Dropdown, LinkRow, Row, Section, Segmented, Stepper, Toggle, colors, ui } from "../components/ui";
 import { useConfig } from "../config/ConfigContext";
 import { loadLists, type Lists } from "../config/lists";
 import { useText } from "../i18n";
 import type { Texts } from "../i18n/en";
-import { loadCurrent } from "../lib/sync";
+import { hoursBefore } from "../../../../lib/deadlines";
+import { TimeField } from "../components/TimeField";
+import { checkAssignments, loadCurrent } from "../lib/sync";
 import { isSetUp, type AlarmSettings, type Config } from "../types";
 
 type Page = "main" | "account" | "notifications" | "ignored" | "advanced";
@@ -82,8 +84,15 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
   const { alarm, setAlarm } = useAlarmSettings();
   const text = useText();
   const t = text.settings;
-  const { homework, morning } = config.notifications;
-  const on = [homework.enabled && text.notifications.homework, morning.enabled && text.notifications.firstLesson].filter(Boolean);
+  const { homework, morning, invitations, deadlines, evaluations } = config.notifications;
+  const { homework: homeworkName, firstLesson, invitations: invitationsName, deadlines: deadlinesName, evaluations: evaluationsName } = text.notifications;
+  const on = [
+    homework.enabled && homeworkName,
+    morning.enabled && firstLesson,
+    config.useLogin && invitations.enabled && invitationsName,
+    config.useLogin && deadlines.enabled && deadlinesName,
+    config.useLogin && evaluations.enabled && evaluationsName,
+  ].filter(Boolean);
   const before = config.prep + config.base;
   const specialCases = Object.keys(config.conditionalOffset).length;
 
@@ -159,9 +168,15 @@ function NotificationsPage() {
   const { config, update } = useConfig();
   const text = useText();
   const t = text.notifications;
-  const { homework, morning, problems } = config.notifications;
+  const { homework, morning, invitations, deadlines, evaluations, problems } = config.notifications;
   const set = (patch: Partial<Config["notifications"]>) =>
     update({ notifications: { ...config.notifications, ...patch } });
+  /** Something new about assignments is turned on or off. */
+  const turn = (patch: Partial<Config["notifications"]>, on: boolean) => {
+    set(patch);
+    // Otherwise it would have nothing to work with until the next check.
+    if (on) checkAssignments().catch((e) => console.warn("Could not check the assignments", e));
+  };
 
   return (
     <View>
@@ -192,6 +207,32 @@ function NotificationsPage() {
           <Toggle label={text.silent} value={morning.silent} onChange={(silent) => set({ morning: { ...morning, silent } })} />
         )}
       </Section>
+      {config.useLogin && (
+        <>
+          <Section title={t.deadlines} description={iOS ? t.deadlinesTextIos : t.deadlinesText}>
+            <Toggle label={text.on} value={deadlines.enabled} onChange={(enabled) => turn({ deadlines: { ...deadlines, enabled } }, enabled)} />
+            {deadlines.enabled && <DeadlineSettings />}
+          </Section>
+          <Section title={t.invitations} description={t.invitationsText}>
+            <Toggle label={text.on} value={invitations.enabled} onChange={(enabled) => turn({ invitations: { ...invitations, enabled } }, enabled)} />
+            {invitations.enabled && (
+              <Toggle label={text.silent} value={invitations.silent} onChange={(silent) => set({ invitations: { ...invitations, silent } })} />
+            )}
+          </Section>
+          <Section title={t.evaluations} description={t.evaluationsText}>
+            <Toggle label={text.on} value={evaluations.enabled} onChange={(enabled) => turn({ evaluations: { ...evaluations, enabled } }, enabled)} />
+            {evaluations.enabled && (
+              <>
+                <Toggle label={text.silent} value={evaluations.silent} onChange={(silent) => set({ evaluations: { ...evaluations, silent } })} />
+                <Toggle
+                  label={t.showGrade} value={evaluations.showGrade}
+                  onChange={(showGrade) => set({ evaluations: { ...evaluations, showGrade } })}
+                />
+              </>
+            )}
+          </Section>
+        </>
+      )}
       <Section title={t.problems} description={t.problemsText}>
         <Toggle label={text.on} value={problems.enabled} onChange={(enabled) => set({ problems: { ...problems, enabled } })} />
         {problems.enabled && (
@@ -199,6 +240,53 @@ function NotificationsPage() {
         )}
       </Section>
     </View>
+  );
+}
+
+/** Hours before the deadline. */
+const BEFORE = [1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 144, 168, 240, 336, 504];
+/** Extra hours for every hour of student time. */
+const PER_HOUR = [2, 4, 6, 8, 12, 16, 24, 48];
+/** For the example in the settings. */
+const EXAMPLE_STUDENT_TIME = 6;
+
+function DeadlineSettings() {
+  const { config, update } = useConfig();
+  const text = useText();
+  const t = text.notifications;
+  const { deadlines } = config.notifications;
+  const set = (patch: Partial<typeof deadlines>) =>
+    update({ notifications: { ...config.notifications, deadlines: { ...deadlines, ...patch } } });
+  const options = (hours: number[], label: (time: string) => string) =>
+    hours.map((h) => ({ value: String(h), label: label(text.daysAndHours(h)) }));
+
+  return (
+    <>
+      <Toggle label={text.silent} value={deadlines.silent} onChange={(silent) => set({ silent })} />
+      <Dropdown
+        icon="hourglass-outline" label={t.deadlines} value={String(deadlines.before)}
+        onChange={(before) => set({ before: Number(before) })} options={options(BEFORE, t.before)}
+      />
+      <Toggle label={t.earlier} hint={t.earlierHint} value={deadlines.earlier} onChange={(earlier) => set({ earlier })} />
+      {deadlines.earlier && (
+        <>
+          <Dropdown
+            icon="add-outline" label={t.earlier} value={String(deadlines.perHour)}
+            onChange={(perHour) => set({ perHour: Number(perHour) })} options={options(PER_HOUR, t.perHour)}
+          />
+          <Text style={{ color: colors.muted, marginVertical: 10 }}>
+            {t.earlierExample(
+              text.daysAndHours(hoursBefore(0, deadlines)),
+              EXAMPLE_STUDENT_TIME,
+              text.daysAndHours(hoursBefore(EXAMPLE_STUDENT_TIME, deadlines)),
+            )}
+          </Text>
+        </>
+      )}
+      <Row label={t.latest} hint={t.latestHint}>
+        <TimeField value={deadlines.latest} onChange={(latest) => set({ latest })} />
+      </Row>
+    </>
   );
 }
 

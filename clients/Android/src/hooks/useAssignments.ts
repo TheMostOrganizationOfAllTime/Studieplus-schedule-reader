@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Assignment } from "../../../../lib/assignments";
 import { errorText } from "../i18n";
-import { loadStored, updateAssignments, type StoredAssignments } from "../lib/assignments";
+import { notifyInvitations } from "../lib/assignmentNews";
+import { loadStored, type StoredAssignments } from "../lib/assignments";
+import { syncAssignments } from "../lib/sync";
 
 const FRESH_MS = 5 * 60_000;
 
@@ -28,7 +30,10 @@ export function useAssignments(): Assignments {
     setLoading(true);
     setError(null);
     try {
-      setStored(await updateAssignments());
+      const fetched = await syncAssignments();
+      setStored(fetched);
+      // Not worth waiting for: the overview doesn't show them.
+      notifyInvitations(fetched.assignments).catch((e) => console.warn("Could not check for invitations", e));
     } catch (e) {
       setError(errorText(e));
     } finally {

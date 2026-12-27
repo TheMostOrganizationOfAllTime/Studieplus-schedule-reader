@@ -4,7 +4,7 @@ import { AppState, BackHandler, KeyboardAvoidingView, Linking } from "react-nati
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
-import { AssignmentsScreen } from "./src/screens/AssignmentsScreen";
+import { AssignmentsScreen, type AssignmentLink } from "./src/screens/AssignmentsScreen";
 import { ConfigScreen } from "./src/screens/ConfigScreen";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
 import { Tabs, type Tab } from "./src/components/Tabs";
@@ -33,6 +33,7 @@ function Main() {
   // Where the settings were opened from.
   const [tab, setTab] = useState<Tab>("schedule");
   const [link, setLink] = useState<LessonLink | null>(null);
+  const [assignment, setAssignment] = useState<AssignmentLink | null>(null);
   useKeepInStep();
 
   // Also when the login stops working while the app is open.
@@ -40,18 +41,26 @@ function Main() {
     if (!ready) setScreen("config");
   }, [ready]);
 
-  // A lesson that was tapped in the widget.
+  // A lesson that was tapped in the widget, or a notification about an assignment.
   useEffect(() => {
     const open = (url?: string | null) => {
+      const id = url?.match(/^studiealarm:\/\/assignment\?id=(\d+)$/)?.[1];
+      if (id && ready && config.useLogin) {
+        setAssignment({ id: Number(id) });
+        return show("assignments");
+      }
       const key = url?.match(/^studiealarm:\/\/lesson\?key=(.+)$/)?.[1];
       if (!key) return;
       setLink({ key: decodeURIComponent(key) });
       setScreen((s) => (ready ? "schedule" : s));
     };
     void Linking.getInitialURL().then((url) => open(url ?? AlarmEngine?.takeLink?.()));
-    const sub = Linking.addEventListener("url", (e) => open(e.url));
+    const sub = Linking.addEventListener("url", (e) => {
+      AlarmEngine?.takeLink?.(); // the same one
+      open(e.url);
+    });
     return () => sub.remove();
-  }, [ready]);
+  }, [ready, config.useLogin]);
 
   const show = (next: Tab) => {
     setTab(next);
@@ -78,7 +87,7 @@ function Main() {
           {screen === "config" ? (
             <ConfigScreen onClose={() => setScreen(config.useLogin ? tab : "schedule")} />
           ) : screen === "assignments" ? (
-            <AssignmentsScreen onOpenSettings={() => setScreen("config")} tabs={tabs} />
+            <AssignmentsScreen link={assignment} onOpenSettings={() => setScreen("config")} tabs={tabs} />
           ) : (
             <>
               <ScheduleScreen link={link} onOpenSettings={() => setScreen("config")} />

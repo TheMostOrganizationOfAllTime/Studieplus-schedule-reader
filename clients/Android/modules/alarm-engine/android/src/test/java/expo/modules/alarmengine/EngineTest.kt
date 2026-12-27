@@ -14,9 +14,11 @@ import android.graphics.Canvas
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
@@ -61,9 +63,10 @@ class EngineTest {
     """{"key":"2026-12-09T08:15|$title","start":$start,"end":$end,"time":"${Dates.hhmm(start)}-${Dates.hhmm(end)}","title":"$title",
       "teachers":"abc","rooms":"D2221","kind":"$kind","ignored":$ignored,$place}"""
 
-  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en") =
-    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,
-      "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false}}}"""
+  private fun plan(wakes: String = "", homework: String = "", checks: String = "", days: String = "", alarm: String = "{}", language: String = "en", deadlines: String = "") =
+    """{"language":"$language","wakes":[$wakes],"homework":[$homework],"checks":[$checks],"days":[$days],"alarm":$alarm,"deadlines":[$deadlines],
+      "channels":{"homework":{"enabled":true,"silent":true},"morning":{"enabled":true,"silent":true},"problems":{"enabled":false},
+      "deadlines":{"enabled":true,"silent":false},"invitations":{"enabled":true,"silent":true}}}"""
 
   private val twoDays get() = wake(9, time(9, 7), time(9, 8, 15)) + "," + wake(10, time(10, 7), time(10, 8, 15))
 
@@ -146,6 +149,106 @@ class EngineTest {
     assertNotNull(notification("homework"))
     Notifications.show(app, store.plan, "problems", "x", "y")
     assertNull(notification("problems"))
+  }
+
+  // ───────────────────────── assignments ─────────────────────────
+
+  private fun deadline(from: Long, at: Long, title: String = "Essay") =
+    """{"key":"1@$at","from":$from,"deadline":$at,"title":"$title","text":"Due Fri 11 Dec at 22:00","link":"studiealarm://assignment?id=1"}"""
+
+  private fun countdown(at: Long) = notification("deadlines:1@$at") as android.app.Notification?
+
+  private fun timerOf(at: Long, big: Boolean = true): Chronometer {
+    val n = countdown(at)!!
+    @Suppress("DEPRECATION")
+    return inflate(if (big) n.bigContentView else n.contentView).findViewById(R.id.deadline_timer)
+  }
+
+  private fun nextDeadlineChange() = shadowOf(app.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
+    .scheduledAlarms.firstOrNull { shadowOf(it.operation).savedIntent.action == Scheduler.DEADLINE }?.triggerAtTime
+
+  @Test
+  fun `a deadline counts down in days and hours until it has passed`() {
+    val due = time(11, 22)
+    load(plan(deadlines = deadline(time(9, 20), due)))
+    assertNull(countdown(due))
+    assertEquals(time(9, 20), nextDeadlineChange())
+
+    setNow(time(9, 20))
+    fire(Scheduler.DEADLINE)
+    assertEquals("2 days 2:00:00", timerOf(due).text.toString())
+    assertTrue(timerOf(due).isCountDown)
+    assertEquals(time(9, 22), nextDeadlineChange())
+    draw("deadline-big", inflate(Deadlines.views(app, R.layout.deadline_big, store.plan.deadlines[0], 2, SystemClock.elapsedRealtime() + 7_200_000)), 340, 120)
+    draw("deadline-small", inflate(Deadlines.views(app, R.layout.deadline_small, store.plan.deadlines[0], 2, SystemClock.elapsedRealtime() + 7_200_000)), 340, 48)
+
+    setNow(time(9, 22))
+    fire(Scheduler.DEADLINE)
+    assertEquals("1 day 24:00:00", timerOf(due).text.toString())
+    setNow(time(11, 19, 30))
+    fire(Scheduler.DEADLINE)
+    assertEquals("2:30:00", timerOf(due).text.toString())
+    assertEquals(due, nextDeadlineChange())
+
+    setNow(due)
+    fire(Scheduler.DEADLINE)
+    assertNull(countdown(due))
+    assertNull(nextDeadlineChange())
+  }
+
+  @Test
+  fun `a countdown makes a sound once and disappears when the assignment is handed in`() {
+    val due = time(11, 22)
+    load(plan(deadlines = deadline(time(8, 12), due)))
+    assertTrue(countdown(due)!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    val sound = countdown(due)!!.group
+    // Android forgets all notifications when it restarts.
+    app.getSystemService(NotificationManager::class.java).cancelAll()
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertNotNull(countdown(due))
+    assertTrue(sound != countdown(due)!!.group) // that is how NotificationCompat makes one silent
+    load(plan())
+    assertNull(countdown(due))
+  }
+
+  @Test
+  fun `a countdown that was swiped away stays away until the deadline is moved`() {
+    val due = time(11, 22)
+    val from = time(8, 12)
+    load(plan(deadlines = deadline(from, due)))
+    val dismissed = shadowOf(countdown(due)!!.deleteIntent).savedIntent
+    app.getSystemService(NotificationManager::class.java).cancelAll()
+    EngineReceiver().onReceive(app, dismissed)
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertNull(countdown(due))
+    val later = time(14, 22)
+    load(plan(deadlines = deadline(from, later)))
+    assertNotNull(countdown(later))
+  }
+
+  @Test
+  fun `the button of an invitation says it is working and hands over the work`() {
+    Notifications.show(
+      app, store.plan,
+      """{"kind":"invitations","id":"invitation-7","title":"You are invited to X","text":"Essay",
+        "link":"studiealarm://assignment?id=1","button":{"title":"Join","waiting":"Joining X","work":"{\"group\":7}"}}"""
+    )
+    val shown = notification("invitation-7")
+    assertEquals("studiealarm://assignment?id=1", shadowOf(shown.contentIntent).savedIntent.dataString)
+    assertEquals("Join", shown.actions.single().title)
+    EngineReceiver().onReceive(app, shadowOf(shown.actions.single().actionIntent).savedIntent)
+
+    val service = generateSequence { startedService() }.first { it.hasExtra("work") }
+    assertEquals("button", service.getStringExtra("reason"))
+    assertEquals("{\"group\":7}", service.getStringExtra("work"))
+    val waiting = notification("invitation-7")
+    assertEquals("Joining X", waiting.extras.getString("android.title"))
+    assertNull(waiting.actions)
+
+    Notifications.show(
+      app, store.plan, """{"kind":"invitations","id":"invitation-7","title":"You have joined X","text":"Essay","link":"studiealarm://assignment?id=1"}"""
+    )
+    assertEquals("You have joined X", notification("invitation-7").extras.getString("android.title"))
   }
 
   @Test

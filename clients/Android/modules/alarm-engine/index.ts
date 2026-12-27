@@ -4,7 +4,7 @@
 import { requireOptionalNativeModule, type EventSubscription } from "expo-modules-core";
 import type { PlannedCheck, PlannedHomework, PlannedWake } from "../../../../lib/wake";
 import type { Language } from "../../src/i18n/languages";
-import type { AlarmSettings, NotificationSettings } from "../../src/types";
+import type { AlarmSettings, Config, NotificationSettings } from "../../src/types";
 
 /** A lesson as the widget draws it. */
 export interface PlanLesson {
@@ -30,15 +30,47 @@ export interface PlanDay {
   lessons: PlanLesson[];
 }
 
+/** A notification that counts down. It is visible from `from` until the deadline, or until the user removes it. */
+export interface PlanDeadline {
+  /** The same for as long as the deadline isn't moved. */
+  key: string;
+  from: number;
+  deadline: number;
+  title: string;
+  text: string;
+  link: string;
+}
+
+/** The kinds of notifications that can be turned on and off. */
+export type NotificationKind = keyof Config["notifications"];
+
+export interface Notification {
+  kind: NotificationKind;
+  /** A new notification replaces an older one with the same id. */
+  id: string;
+  title: string;
+  text: string;
+  /** What a tap opens, see App.tsx. */
+  link: string;
+  button?: {
+    title: string;
+    /** Shown from the tap until the work is done. */
+    waiting: string;
+    /** Comes back to backgroundCheck in sync.ts, which can run without the app being open. */
+    work: string;
+  };
+}
+
 export interface Plan {
   /** For the texts that the native half has itself. */
   language: Language;
   wakes: PlannedWake[];
   homework: PlannedHomework[];
+  deadlines: PlanDeadline[];
   checks: PlannedCheck[];
   days: PlanDay[];
   alarm: AlarmSettings;
-  channels: Record<"homework" | "morning" | "problems", NotificationSettings>;
+  channels: Record<NotificationKind, NotificationSettings>;
 }
 
 export interface EngineState {
@@ -70,9 +102,12 @@ interface AlarmEngineModule {
   /** False if the user has to do it. Always the case on iOS. */
   addWidget(widget: "schedule" | "skip"): boolean;
   notifyProblem(title: string, text: string): void;
+  /** Takes a Notification as JSON. */
+  notify(notification: string): void;
+  removeNotification(id: string): void;
   /** iOS only: ends the background check that <ScheduleCheck/> was started for. */
   finishCheck?(): void;
-  /** iOS only: the lesson that was just tapped in the widget, once. */
+  /** iOS only: the link of the widget or notification that was just tapped, once. */
   takeLink?(): string | null;
   /** Android only, like closeHiddenPage. On iOS <ScheduleCheck/> has a page of its own. */
   openHiddenPage(uri: string, beforeScript: string | null, script: string | null, domains: string[]): Promise<void>;

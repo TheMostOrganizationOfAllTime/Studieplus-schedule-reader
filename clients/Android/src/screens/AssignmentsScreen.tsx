@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import type { Assignment, Status } from "../../../../lib/assignments";
 import { dateToHhmm, daysUntil } from "../../../../lib/times";
@@ -22,13 +22,19 @@ const filterOf: Record<Status, Filter> = {
 
 const ALL = "";
 
+/** An assignment to open. A new object opens it again. */
+export interface AssignmentLink {
+  id: number;
+}
+
 interface Props {
+  link: AssignmentLink | null;
   onOpenSettings: () => void;
   /** The tabs, which are only below the overview. */
   tabs: ReactNode;
 }
 
-export function AssignmentsScreen({ onOpenSettings, tabs }: Props) {
+export function AssignmentsScreen({ link, onOpenSettings, tabs }: Props) {
   const text = useText();
   const t = text.assignments;
   const { stored, loading, error, refresh, replace } = useAssignments();
@@ -36,6 +42,10 @@ export function AssignmentsScreen({ onOpenSettings, tabs }: Props) {
   const [subject, setSubject] = useState(ALL);
   const [chosenYear, setYear] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (link) setOpenId(link.id);
+  }, [link]);
 
   const all = useMemo(() => stored?.assignments ?? [], [stored]);
   const years = useMemo(() => [...new Set(all.map(schoolYear))].sort().reverse(), [all]);

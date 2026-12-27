@@ -22,6 +22,12 @@ public struct EngineState: Codable, Equatable, Sendable {
   public var widgetDate: String?
   public var widgetUntil: Double = 0
 
+  /// When iOS shows, or has shown, the notification about a deadline. By key, like the next one.
+  /// Both are missing in states from before the app had them.
+  public var announced: [String: Double]?
+  /// The deadlines that iOS has been asked to count down to.
+  public var countdowns: Set<String>?
+
   public init() {}
 
   public var texts: Texts { .of(plan.language) }
@@ -86,6 +92,50 @@ public struct EngineState: Codable, Equatable, Sendable {
   public mutating func setSkipping(_ skip: Bool, now: Double) {
     settle(now)
     skipDate = skip ? nextWake(now)?.date ?? Dates.plusDays(Dates.key(now), 1) : nil
+  }
+
+  // ───────────────────────── deadlines ─────────────────────────
+
+  public func activeDeadlines(_ now: Double) -> [Deadline] {
+    (plan.deadlines ?? []).filter { $0.deadline > now }
+  }
+
+  /// The notifications that iOS should still show, and when. No time means now.
+  /// Each is only shown once, unless the deadline is moved.
+  public mutating func announcements(_ now: Double) -> [(deadline: Deadline, at: Double?)] {
+    var times: [String: Double] = [:]
+    var result: [(deadline: Deadline, at: Double?)] = []
+    for d in activeDeadlines(now) {
+      if d.from > now {
+        times[d.key] = d.from
+        result.append((d, d.from))
+      } else if let shown = announced?[d.key], shown <= now {
+        times[d.key] = shown
+      } else {
+        times[d.key] = now
+        result.append((d, nil))
+      }
+    }
+    announced = times
+    return result
+  }
+
+  /// iOS stops a countdown after eight hours, and doesn't allow many at a time.
+  private static let countdownHours = 8.0
+  private static let maxCountdowns = 3
+
+  /// The next deadlines that iOS hasn't been asked to count down to, and when that should start.
+  public func countdownsToRequest(_ now: Double) -> [(deadline: Deadline, start: Double)] {
+    activeDeadlines(now)
+      .sorted { $0.deadline < $1.deadline }
+      .prefix(Self.maxCountdowns)
+      .filter { countdowns?.contains($0.key) != true }
+      .map { ($0, max($0.from, $0.deadline - Self.countdownHours * 3_600_000)) }
+  }
+
+  /// Remembered until the deadline has passed, so a countdown that the user removed doesn't come back.
+  public mutating func countdownRequested(_ key: String, now: Double) {
+    countdowns = (countdowns ?? []).union([key]).intersection(activeDeadlines(now).map(\.key))
   }
 
   // ───────────────────────── checks ─────────────────────────

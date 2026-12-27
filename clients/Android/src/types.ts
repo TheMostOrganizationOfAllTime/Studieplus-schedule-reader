@@ -1,3 +1,4 @@
+import type { DeadlineSettings } from "../../../lib/deadlines";
 import type { Language } from "./i18n/languages";
 
 export type UpdateMode = "times" | "interval";
@@ -59,6 +60,10 @@ export interface Config {
       whenNone: boolean;
     };
     morning: NotificationSettings;
+    /** This and the next two need a personal login. */
+    invitations: NotificationSettings;
+    deadlines: NotificationSettings & DeadlineSettings;
+    evaluations: NotificationSettings & { showGrade: boolean };
     problems: NotificationSettings;
   };
   /** Class server only: keep days that have passed. */

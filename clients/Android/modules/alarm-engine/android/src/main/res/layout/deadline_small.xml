@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <TextView
+    android:id="@+id/deadline_title"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:singleLine="true" />
+
+  <Chronometer
+    android:id="@+id/deadline_timer"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:singleLine="true"
+    android:textStyle="bold" />
+
+  <!-- No room for it here. -->
+  <TextView
+    android:id="@+id/deadline_text"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:visibility="gone" />
+</LinearLayout>

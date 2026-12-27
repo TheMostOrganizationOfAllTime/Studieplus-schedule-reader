@@ -54,6 +54,13 @@ export const en = {
   duration: (hours: number, minutes: number) =>
     [hours > 0 && `${hours} h`, (minutes > 0 || hours === 0) && `${minutes} min`].filter(Boolean).join(" "),
 
+  /** "2 days 12 h" */
+  daysAndHours: (hours: number) => {
+    const days = Math.floor(hours / 24);
+    const rest = hours % 24;
+    return [days > 0 && `${days} ${days === 1 ? "day" : "days"}`, (rest > 0 || days === 0) && `${rest} h`].filter(Boolean).join(" ");
+  },
+
   // ───────────────────────── notifications ─────────────────────────
 
   plan: {
@@ -66,6 +73,22 @@ export const en = {
     login: (error: string) => `${error}. Until then the alarm follows the last schedule that was fetched.`,
     checkTitle: "Couldn't check today's schedule",
     check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
+  },
+
+  /** Notifications about assignments. */
+  news: {
+    due: (day: string, time: string, studentTime: number) =>
+      `Due ${day} at ${time}${studentTime > 0 ? ` · ${studentTime} h of student time` : ""}`,
+    evaluated: (title: string) => `Evaluated: ${title}`,
+    rejected: (title: string) => `Rejected: ${title}`,
+    grade: (grade: string) => `Grade: ${grade}`,
+    forAssignment: (title: string) => `Group assignment: ${title}`,
+    joining: (group: string) => `Joining ${group}…`,
+    joined: (group: string) => `You have joined ${group}`,
+    notJoined: (group: string) => `You haven't joined ${group}`,
+    inOtherGroup: (group: string) => `You are already in ${group}.`,
+    invitationGone: "The invitation is no longer there.",
+    tryAgain: "Try again",
   },
 
   // ───────────────────────── errors ─────────────────────────
@@ -355,6 +378,25 @@ export const en = {
     whenNone: "Also when there is none",
     firstLesson: "First lesson",
     firstLessonText: "When the alarm rings: what your first lesson is, where and when.",
+    deadlines: "Deadlines",
+    deadlinesText:
+      "One notification for each assignment, with a timer that counts down to the deadline. It goes away when you have handed in or swipe it away.",
+    deadlinesTextIos:
+      "One notification for each assignment. When 8 hours are left, a timer on the lock screen counts down to the deadline, if you have opened the app since the assignment was given.",
+    before: (time: string) => `${time} before`,
+    earlier: "Earlier for more student time",
+    earlierHint: "So you hear about the big assignments first",
+    perHour: (time: string) => `${time} earlier per student hour`,
+    earlierExample: (none: string, studentTime: number, some: string) =>
+      `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
+    latest: "Latest in the evening",
+    latestHint: "Instead of between this time and 07:00",
+    invitations: "Group invitations",
+    invitationsText:
+      "When someone invites you to their group, with a button to join it. The app looks for invitations each time it checks your schedule.",
+    evaluations: "Evaluations",
+    evaluationsText: "When a teacher has evaluated an assignment. The app finds out when it checks your schedule.",
+    showGrade: "Show the grade",
     problems: "Problems",
     problemsText: "When the app couldn't check your schedule before the alarm, or has to be logged in again.",
   },

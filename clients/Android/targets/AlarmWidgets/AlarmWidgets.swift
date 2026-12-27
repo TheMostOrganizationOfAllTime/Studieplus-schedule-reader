@@ -7,5 +7,6 @@ struct AlarmWidgets: WidgetBundle {
     ScheduleWidget()
     SkipWidget()
     SnoozeActivity()
+    DeadlineActivity()
   }
 }

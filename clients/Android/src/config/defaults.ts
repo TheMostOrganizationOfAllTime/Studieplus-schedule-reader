@@ -49,6 +49,9 @@ export const defaultConfig: Config = {
   notifications: {
     homework: { enabled: true, silent: true, target: "next", whenNone: false },
     morning: { enabled: true, silent: true },
+    invitations: { enabled: true, silent: true },
+    deadlines: { enabled: false, silent: true, before: 48, earlier: false, perHour: 12, latest: "20:00" },
+    evaluations: { enabled: true, silent: true, showGrade: true },
     problems: { enabled: true, silent: true },
   },
   keepHistory: false,

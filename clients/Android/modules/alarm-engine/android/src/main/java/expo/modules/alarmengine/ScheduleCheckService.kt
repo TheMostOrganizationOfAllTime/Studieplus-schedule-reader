@@ -21,7 +21,7 @@ class ScheduleCheckService : HeadlessJsTaskService() {
     Notifications.createChannel(this, Notifications.CHECK_CHANNEL, NotificationManager.IMPORTANCE_MIN)
     val notification = NotificationCompat.Builder(this, Notifications.CHECK_CHANNEL)
       .setSmallIcon(R.drawable.engine_alarm)
-      .setContentTitle(inAppLanguage().getString(R.string.checking))
+      .setContentTitle(inAppLanguage().getString(if (intent?.hasExtra(EXTRA_WORK) == true) R.string.working else R.string.checking))
       .setSilent(true)
       .build()
     ServiceCompat.startForeground(
@@ -33,7 +33,10 @@ class ScheduleCheckService : HeadlessJsTaskService() {
   }
 
   override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig {
-    val data = Bundle().apply { putString("reason", intent?.getStringExtra(EXTRA_REASON) ?: "routine") }
+    val data = Bundle().apply {
+      putString("reason", intent?.getStringExtra(EXTRA_REASON) ?: "routine")
+      intent?.getStringExtra(EXTRA_WORK)?.let { putString("work", it) }
+    }
     return HeadlessJsTaskConfig("ScheduleCheck", Arguments.fromBundle(data), TIMEOUT, true)
   }
 
@@ -42,18 +45,22 @@ class ScheduleCheckService : HeadlessJsTaskService() {
 
   companion object {
     private const val EXTRA_REASON = "reason"
+    private const val EXTRA_WORK = "work"
     private const val TIMEOUT = 170_000L
 
-    fun start(context: Context, reason: String?) {
+    /** `work` belongs to the button of a notification. Returns false if it can't run now. */
+    fun start(context: Context, reason: String?, work: String? = null): Boolean {
       // Settings and password can't be read before the first unlock after a restart.
-      if (!(context.getSystemService(Context.USER_SERVICE) as UserManager).isUserUnlocked) return
+      if (!(context.getSystemService(Context.USER_SERVICE) as UserManager).isUserUnlocked) return false
       try {
-        ContextCompat.startForegroundService(
-          context, Intent(context, ScheduleCheckService::class.java).putExtra(EXTRA_REASON, reason)
-        )
+        val intent = Intent(context, ScheduleCheckService::class.java).putExtra(EXTRA_REASON, reason)
+        if (work != null) intent.putExtra(EXTRA_WORK, work)
+        ContextCompat.startForegroundService(context, intent)
         acquireWakeLockNow(context)
+        return true
       } catch (e: IllegalStateException) {
         Log.w(Scheduler.TAG, "Android didn't allow a schedule check", e)
+        return false
       }
     }
   }

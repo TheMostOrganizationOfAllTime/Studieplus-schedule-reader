@@ -44,7 +44,7 @@ export async function loadStored(): Promise<StoredAssignments | null> {
 }
 
 /** For calls that only read. Studie+ can also refuse those because the login is too old. */
-const read = <T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> =>
+export const read = <T>(work: (cfg: LibConfig) => Promise<T>): Promise<T> =>
   exclusive(() => withSession(work, (e) => e instanceof RefusedError));
 
 /** For calls that change something. */

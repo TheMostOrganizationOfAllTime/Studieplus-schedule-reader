@@ -110,6 +110,10 @@ class AlarmEngineModule : Module() {
       Notifications.show(context, Store(context).plan, "problems", title, text)
     }
 
+    Function("notify") { json: String -> Notifications.show(context, Store(context).plan, json) }
+
+    Function("removeNotification") { id: String -> Notifications.remove(context, id) }
+
     AsyncFunction("openHiddenPage") { uri: String, beforeScript: String?, script: String?, domains: List<String> ->
       page?.close()
       page = HiddenPage(
