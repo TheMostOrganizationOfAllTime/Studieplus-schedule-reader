@@ -54,6 +54,7 @@ export const da: Texts = {
     check: (error) => `${error}. Alarmen følger det skema, der sidst blev hentet.`,
     outdatedTitle: "Dit skema er forældet",
     outdated: (error) => `${error}. Åbn appen, og tjek din næste alarm.`,
+    formatTitle: "Studie+ er ændret, så tjek din alarm",
   },
 
   news: {
@@ -81,6 +82,7 @@ export const da: Texts = {
     internal: "Intern fejl",
     unreachable: "Kunne ikke få forbindelse til Studie+",
     badAnswer: (code) => `Studie+ svarede ikke som forventet${code ? ` (${code})` : ""}`,
+    format: "Studie+ er ændret, og appen kan ikke læse svaret",
     refused: (reason) => `Studie+ tillod det ikke${reason ? `: ${reason}` : ""}`,
     notLoggedIn: "Ikke logget ind",
     loginNotAccepted: "Studie+ accepterede ikke det nye login",
@@ -88,11 +90,61 @@ export const da: Texts = {
     server: "Serveren sendte ikke et skema",
   },
 
+  // ───────────────────────── ændringer i Studie+ ─────────────────────────
+
+  format: {
+    title: "Ændringer i Studie+",
+    text: "Studie+ ændrer nogle gange den måde, dit skema bliver sendt på. Appen holder øje med det hver gang og tilpasser sig, når den kan.",
+    changed: "Studie+ er ændret",
+    expected: "Alt er, som appen forventer.",
+    differs: "Appen læser dit skema, men er ikke sikker på en detalje i det. Tiderne er rigtige.",
+    adapted: "Studie+ har ændret noget, og appen har tilpasset sig. Du behøver ikke gøre noget.",
+    guessed: "Appen fandt dine lektioner, men der kan mangle nogle. Sammenlign din næste alarm med Studie+.",
+    unreadable: "Appen kan ikke længere læse dit skema. Alarmen følger det skema, der sidst blev hentet, så sammenlign den med Studie+.",
+    report: "Rapportér det",
+    reportText: "Rapporten åbner på GitHub, hvor du kan læse den, før du sender den. Den siger kun, hvad Studie+ har ændret, og intet om dig eller dit skema.",
+  },
+
+  appUpdate: {
+    title: "Opdatering af appen",
+    text: "Nye versioner kommer fra GitHub. Dine indstillinger og alarmer bliver, når appen opdateres.",
+    textIos: "Nye versioner kommer fra GitHub. iPhone lader ikke appen installere dem selv.",
+    available: "Der er en ny version",
+    yours: (version) => `Du har version ${version}.`,
+    look: "Se efter en opdatering",
+    newest: "Du har den nyeste version.",
+    unreachable: "Kunne ikke få forbindelse til GitHub",
+    update: "Opdater",
+    updateTo: (version) => `Opdater til ${version}`,
+    see: (version) => `Se version ${version}`,
+    news: "Hvad er nyt",
+    newsHint: "Åbner GitHub",
+    askTitle: (version) => `Vil du opdatere til version ${version}?`,
+    askText: (megabytes) => `Appen henter ${megabytes} MB og lukker, mens den opdateres.`,
+    downloading: (percent) => `Henter… ${percent}%`,
+    waiting: "Venter på forbindelse…",
+    installing: "Installerer…",
+    automatic: "Opdater automatisk",
+    automaticHint: "Efter et tjek af dit skema, når du ikke bruger appen, og der ikke snart er en alarm",
+    wifiOnly: "Kun på wi-fi",
+    permissionTitle: "Tillad opdateringer først",
+    permissionText: "Android skal give appen lov til at installere opdateringer. Det gør du kun én gang.",
+    permissionButton: "Åbn indstillinger",
+    failures: {
+      DOWNLOAD: "Den nye version kunne ikke hentes. Prøv igen.",
+      INSTALL: "Android kunne ikke installere den nye version.",
+      OTHER_KEY: "Denne version kan ikke erstatte din, fordi den er signeret med en anden nøgle. Slet appen, og installer den nye fra GitHub.",
+      SPACE: "Der er ikke plads nok på telefonen.",
+      BLOCKED: "Telefonen blokerede opdateringen. Installer den fra GitHub i stedet.",
+    },
+  },
+
   schedule: {
     title: "Skema",
     goToNext: "Gå til næste lektion",
     showDay: "Vis én dag",
     showWeek: "Vis hele ugen",
+    rejected: (error) => `${error}. Alarmen følger det skema, der sidst blev hentet. Tryk for at logge ind igen.`,
     permission: "Alarmen mangler en tilladelse for at virke. Tryk for at ordne det.",
     previousWeek: "Forrige uge",
     nextWeek: "Næste uge",
@@ -119,6 +171,7 @@ export const da: Texts = {
     notComingText: "Ingen alarm. Den slår sig selv til igen bagefter.",
     alarm: (day, time) => `Alarm ${day} kl. ${time}`,
     none: "Ingen alarm planlagt",
+    notFetched: "Dit skema er ikke hentet endnu, så appen kan ikke vække dig.",
     nothingToGetUpFor: "Ingen lektioner at stå op til i denne uge eller den næste.",
     turnedOff: "Alarmen er slået fra i indstillingerne.",
     button: "Kommer ikke",
@@ -360,6 +413,8 @@ export const da: Texts = {
       "Det samme login, som du bruger til Studie+. Din adgangskode gemmes krypteret på denne telefon og sendes kun til Unilogin.",
     warning:
       "Pas på din adgangskode: Denne app er ikke lavet af det firma, den hører til. Fortsæt kun, hvis du stoler på denne app.",
+    rejected: (error) =>
+      `Unilogin siger: ${error.toLowerCase()}. Din alarm følger stadig det skema, der sidst blev hentet. Skriv din nye adgangskode for at få ændringer igen.`,
     username: "Brugernavn",
     password: "Adgangskode",
     logIn: "Log ind",
@@ -400,8 +455,6 @@ export const da: Texts = {
       `Ingen elevtid: ${none} før.\n${studentTime} t elevtid: ${some} før.`,
     beforeNight: "Før natten",
     beforeNightHint: (last, morning) => `Hvad der ville komme mellem ${last} og ${morning}, kommer kl. ${last}`,
-    night: "Nat",
-    nightText: "Ingen nye notifikationer om afleveringsfrister, og appen kigger ikke efter nyt om opgaver, medmindre du vælger det under Avanceret.",
     invitations: "Invitationer til grupper",
     invitationsText:
       "Når nogen inviterer dig til deres gruppe, med en knap til at blive medlem. Under Avanceret vælger du, hvor tit appen leder efter dem.",
@@ -409,7 +462,8 @@ export const da: Texts = {
     evaluationsText: "Når en lærer har rettet en opgave. Under Avanceret vælger du, hvor tit appen kigger.",
     showGrade: "Vis karakteren",
     problems: "Problemer",
-    problemsText: "Når appen ikke kunne tjekke dit skema før alarmen, eller når du skal logge ind igen.",
+    problemsText:
+      "Når appen ikke kunne tjekke dit skema før alarmen, eller når du skal logge ind igen. Hvis Studie+ er ændret, så alarmen kan være forkert, kommer der lyd, selv om det her er på lydløs.",
   },
   ignored: {
     title: "Ignorerede lektioner",
@@ -435,6 +489,8 @@ export const da: Texts = {
     fadeInHint: "Tid, før lyden når fuld styrke",
     giveUp: "Giv op efter",
     giveUpHint: "Hvis du ikke reagerer, udsættes alarmen og prøver igen, indtil din lektion starter",
+    night: "Nat",
+    nightText: "Ingen nye notifikationer om afleveringsfrister, og appen kigger ikke efter nyt om opgaver, medmindre du slår “Hold pause om natten” fra.",
     ownVolume: "Egen lydstyrke",
     ownVolumeHint: "Ellers bruges telefonens lydstyrke for alarmer",
     volume: "Lydstyrke",
@@ -483,7 +539,7 @@ export const da: Texts = {
     assignmentsTextIos:
       "Hvornår appen skal kigge efter nye frister, invitationer til grupper og rettede opgaver, hvis du får notifikationer om nogen af dem. iPhone har det sidste ord og gør det som regel sjældnere.",
     nightPause: "Hold pause om natten",
-    nightPauseHint: (from, to) => `Fra ${from} til ${to}. Du kan ændre det under Notifikationer`,
+    nightPauseHint: (from, to) => `Fra ${from} til ${to}. Du kan ændre det nedenfor`,
     updatedAssignments: "Opdaterede dine opgaver",
   },
 };

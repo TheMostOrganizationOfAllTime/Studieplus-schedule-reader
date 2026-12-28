@@ -42,6 +42,9 @@
   <string name="channel_deadlines">Afleveringsfrister</string>
   <string name="channel_invitations">Invitationer til grupper</string>
   <string name="channel_evaluations">Rettede opgaver</string>
+  <string name="channel_updates">Opdatering af appen</string>
+  <string name="update_ready">Version %s er klar. Tryk for at installere den.</string>
+  <string name="updated">Opdateret til version %s</string>
 
   <plurals name="countdown_days">
     <item quantity="one">%d dag %%s</item>

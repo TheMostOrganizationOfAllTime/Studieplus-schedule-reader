@@ -79,10 +79,14 @@ export function AccountSections() {
       if (result.ok) {
         update({
           utoken: result.token,
+          loginProblem: null,
           ...(result.params ?? {}), // strongName + permutation, when they could be read
         });
       } else {
-        update({ utoken: null });
+        const { reason } = result;
+        // The login that worked until now is still good if Unilogin couldn't be asked.
+        if (reason === "invalid-username" || reason === "invalid-password")
+          update({ utoken: null, loginProblem: config.utoken || config.loginProblem ? reason : null });
         setLoginError({ reason: result.reason, message: result.message });
       }
     } finally {
@@ -137,7 +141,7 @@ export function AccountSections() {
         <Section title="Unilogin" description={t.uniloginText}>
           {!config.utoken && (
             <Text style={{ color: colors.warning, marginBottom: 12 }}>
-              {t.warning}
+              {config.loginProblem ? t.rejected(text.loginFailure[config.loginProblem]) : t.warning}
             </Text>
           )}
           <TextInput
@@ -146,7 +150,7 @@ export function AccountSections() {
             placeholderTextColor={colors.muted}
             value={config.username}
             onChangeText={(username) => {
-              update({ username, utoken: null }); // the session belongs to the old name
+              update({ username, utoken: null, loginProblem: null }); // the session belongs to the old name
               setLoginError(null);
             }}
             autoCapitalize="none"

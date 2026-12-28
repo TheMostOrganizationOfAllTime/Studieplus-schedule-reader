@@ -58,6 +58,8 @@ You need a phone with Android 7 or newer.
 5. If a box called **Make sure the alarm works** is shown, press each button in it. Without these permissions Android can stop the alarm.
 6. Press **Try the alarm** once, so you know what it sounds like and that it is loud enough.
 
+When a new version comes out, the settings show **Update to …** at the top. The first time, Android asks whether the app may install updates. Under **Advanced** you can let the app update itself instead, only on Wi-Fi unless you turn that off. It then waits until you aren't using it and no alarm is planned for the next hour. Android 11 and older ask you every time.
+
 Some phones (Xiaomi, Huawei, OnePlus, Oppo and Samsung among others) stop apps in the background on their own. Search for your phone on [dontkillmyapp.com](https://dontkillmyapp.com) if the alarm or the widgets stop updating.
 
 ## Installing on iPhone
@@ -99,8 +101,10 @@ On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget*
 - If you snooze but get up anyway, press **Turn off** on the notification (Android) or the countdown on the lock screen (iPhone) to stop it from ringing again.
 - On iPhone, don't swipe the app away in the app switcher. iOS then stops checking for changes until you open it again. Alarms that are already set still ring.
 - **Log out** in the settings deletes your login, schedule and assignments from the phone. Do that before you give the phone to someone else.
+- The app asks GitHub now and then whether there is a new version. Nothing about you is sent along.
 - If you change your Unilogin password, the app notifies you that you have to log in again. Until you do, the alarm follows the last schedule that was fetched, which covers this week and the next.
 - The schedule is checked at least once a day, also if you remove all the chosen times. If that fails for more than a day, the app notifies you, because it may not know about tomorrow.
+- Studie+ can change how it sends the schedule without telling anyone. The app adapts to most changes. If it can't, it tells you, keeps the alarm it had, and never takes an answer it can't read for a day off.
 
 ## Building the app yourself
 
@@ -141,6 +145,8 @@ To publish a release, push a tag. GitHub then builds the APK, the IPA and the Do
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+The app gets the version of the tag, and compares it with the newest release to see if there is an update. **What's new** in the app opens the page of the release, so write there what has changed. The APK of a pull request can be tried before you release it, because it is signed with the same key.
 
 ### The key that releases are signed with
 
@@ -224,6 +230,23 @@ TZ=Europe/Copenhagen npm run server
 - `app/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
 - `app/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
 - `app/targets/AlarmWidgets` has the iPhone widgets.
+
+### When Studie+ changes its format
+
+Studie+ sends numbers and texts without saying what they are. `lib/knownFormats.ts` has the order of the fields for each type, and each type has a checksum that changes when its fields do. An answer is read in these steps:
+
+1. If all checksums are known, every value is read by its place, and none may be left over.
+2. If a checksum is new, the format is read from the public program behind Studie+'s page (`pageProgram.ts`) and compared with the known one, so the fields keep their meaning when others are added, removed or moved.
+3. If that fails, `decoder.ts` searches for lessons by their patterns. The user is asked to check the alarm, and the alarm isn't moved later because of it.
+4. If there is nothing to find either, it is an error, and the last schedule is kept.
+
+GitHub compares the formats every day and opens an issue when something changed. You can do the same with `npm run formats`, and `npm run formats -- --update` writes the new formats to `knownFormats.ts`. Fields that are new get no name, and only need one if the app uses them. GitHub pauses the daily check when nothing has happened in the repository for 60 days, and it can be turned on again under **Actions**.
+
+The class server reads in the same way. It writes in its log when something changed, and keeps handing out the last schedules it could read for up to 48 hours. After that the app uses its own copy.
+
+What the app sends, such as a reason for absence, doesn't adapt. It fails with an error until the code is changed.
+
+### Languages and tests
 
 To add a language, translate `src/i18n/en.ts` and add it to `languages.ts` next to it. The native parts have a few texts of their own: `android/src/main/res/values/strings.xml` and `ios/Core/Sources/Texts.swift` in `alarm-engine`, and `languages/en.json` for what the iPhone itself asks.
 

@@ -79,6 +79,7 @@ export const en = {
     check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
     outdatedTitle: "Your schedule is out of date",
     outdated: (error: string) => `${error}. Open the app and check your next alarm.`,
+    formatTitle: "Studie+ has changed, so check your alarm",
   },
 
   /** Notifications about assignments. */
@@ -106,11 +107,63 @@ export const en = {
     /** `code`: "HTTP 500", if there is one. */
     badAnswer: (code?: string) => `Studie+ didn't answer as expected${code ? ` (${code})` : ""}`,
     /** `reason` is Studie+'s own text, and can be empty. */
+    format: "Studie+ has changed, and the app can't read its answer",
     refused: (reason: string) => `Studie+ didn't allow it${reason ? `: ${reason}` : ""}`,
     notLoggedIn: "Not logged in",
     loginNotAccepted: "Studie+ did not accept the new login",
     nothingChosen: "No server or classes chosen",
     server: "The server didn't send a schedule",
+  },
+
+  // ───────────────────────── changes to Studie+ ─────────────────────────
+
+  format: {
+    title: "Changes to Studie+",
+    text: "Studie+ sometimes changes how it sends your schedule. The app checks that every time, and adapts when it can.",
+    changed: "Studie+ has changed",
+    expected: "Everything is as the app expects.",
+    differs: "The app reads your schedule, but isn't sure about a detail in it. The times are right.",
+    adapted: "Studie+ has changed something, and the app has adapted. You don't have to do anything.",
+    guessed: "The app found your lessons, but some could be missing. Check your next alarm against Studie+.",
+    unreadable: "The app can't read your schedule anymore. The alarm follows the last one that was fetched, so check it against Studie+.",
+    report: "Report it",
+    reportText: "A report opens on GitHub, where you can read it before you send it. It only says what Studie+ changed, nothing about you or your schedule.",
+  },
+
+  // ───────────────────────── updates of the app ─────────────────────────
+
+  appUpdate: {
+    title: "App updates",
+    text: "New versions come from GitHub. Your settings and alarms stay when the app is updated.",
+    textIos: "New versions come from GitHub. The iPhone doesn't let the app install them itself.",
+    available: "There is a new version",
+    yours: (version: string) => `You have version ${version}.`,
+    look: "Look for an update",
+    newest: "You have the newest version.",
+    unreachable: "Couldn't reach GitHub",
+    update: "Update",
+    updateTo: (version: string) => `Update to ${version}`,
+    see: (version: string) => `See version ${version}`,
+    news: "What's new",
+    newsHint: "Opens GitHub",
+    askTitle: (version: string) => `Update to version ${version}?`,
+    askText: (megabytes: number) => `The app downloads ${megabytes} MB and closes while it is updated.`,
+    downloading: (percent: number) => `Downloading… ${percent}%`,
+    waiting: "Waiting for a connection…",
+    installing: "Installing…",
+    automatic: "Update automatically",
+    automaticHint: "After a check of your schedule, when you aren't using the app and no alarm is near",
+    wifiOnly: "Only on Wi-Fi",
+    permissionTitle: "Allow updates first",
+    permissionText: "Android has to allow this app to install updates. You only do that once.",
+    permissionButton: "Open settings",
+    failures: {
+      DOWNLOAD: "The new version couldn't be downloaded. Try again.",
+      INSTALL: "Android couldn't install the new version.",
+      OTHER_KEY: "This version can't replace yours, because it is signed with another key. Delete the app and install the new one from GitHub.",
+      SPACE: "There isn't enough space on the phone.",
+      BLOCKED: "The phone blocked the update. Install it from GitHub instead.",
+    },
   },
 
   // ───────────────────────── the schedule ─────────────────────────
@@ -120,6 +173,7 @@ export const en = {
     goToNext: "Go to next lesson",
     showDay: "Show one day",
     showWeek: "Show the whole week",
+    rejected: (error: string) => `${error}. The alarm follows the last schedule that was fetched. Tap to log in again.`,
     permission: "The alarm needs a permission to work. Tap to fix it.",
     previousWeek: "Previous week",
     nextWeek: "Next week",
@@ -146,6 +200,7 @@ export const en = {
     notComingText: "No alarm. It turns itself back on after that.",
     alarm: (day: string, time: string) => `Alarm ${day} at ${time}`,
     none: "No alarm planned",
+    notFetched: "Your schedule hasn't been fetched yet, so the app can't wake you.",
     nothingToGetUpFor: "No lessons to get up for this week or next.",
     turnedOff: "The alarm is turned off in the settings.",
     button: "Not coming",
@@ -391,6 +446,8 @@ export const en = {
       "The same login you use for Studie+. Your password is stored encrypted on this phone and only sent to Unilogin.",
     warning:
       "Be careful with your password: this app isn't made by the company it belongs to. Only continue if you trust this app.",
+    rejected: (error: string) =>
+      `Unilogin says: ${error.toLowerCase()}. Your alarm still follows the last schedule that was fetched. Type your new password to get changes again.`,
     username: "Username",
     password: "Password",
     logIn: "Log in",
@@ -431,8 +488,6 @@ export const en = {
       `No student time: ${none} before.\n${studentTime} h of student time: ${some} before.`,
     beforeNight: "Before the night",
     beforeNightHint: (last: string, morning: string) => `What would come between ${last} and ${morning} comes at ${last}`,
-    night: "Night",
-    nightText: "No new notifications about deadlines, and the app doesn't look for news about assignments unless you choose that under Advanced.",
     invitations: "Group invitations",
     invitationsText:
       "When someone invites you to their group, with a button to join it. Under Advanced you choose how often the app looks for them.",
@@ -440,7 +495,8 @@ export const en = {
     evaluationsText: "When a teacher has evaluated an assignment. Under Advanced you choose how often the app looks.",
     showGrade: "Show the grade",
     problems: "Problems",
-    problemsText: "When the app couldn't check your schedule before the alarm, or has to be logged in again.",
+    problemsText:
+      "When the app couldn't check your schedule before the alarm, or has to be logged in again. If Studie+ has changed so the alarm may be wrong, it makes a sound even if this is silent.",
   },
   ignored: {
     title: "Ignored lessons",
@@ -466,6 +522,8 @@ export const en = {
     fadeInHint: "Time to reach full volume",
     giveUp: "Give up after",
     giveUpHint: "If you don't react, it snoozes and tries again until your lesson starts",
+    night: "Night",
+    nightText: "No new notifications about deadlines, and the app doesn't look for news about assignments unless you turn off “Pause at night”.",
     ownVolume: "Own volume",
     ownVolumeHint: "Otherwise the phone's alarm volume is used",
     volume: "Volume",
@@ -514,7 +572,7 @@ export const en = {
     assignmentsTextIos:
       "When the app should look for new deadlines, group invitations and evaluations, if you get notifications about any of them. The iPhone has the last word, and usually does it less often.",
     nightPause: "Pause at night",
-    nightPauseHint: (from: string, to: string) => `From ${from} to ${to}. You can change that under Notifications`,
+    nightPauseHint: (from: string, to: string) => `From ${from} to ${to}. You can change that below`,
     updatedAssignments: "Updated your assignments",
   },
 };

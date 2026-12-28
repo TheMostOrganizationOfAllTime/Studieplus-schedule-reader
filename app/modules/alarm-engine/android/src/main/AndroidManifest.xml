@@ -10,6 +10,8 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
   <!-- Cleartext: a class server on the local network usually has no https. The Unilogin password is only ever sent over https. -->
   <application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security">
@@ -24,6 +26,14 @@
         <action android:name="android.intent.action.TIMEZONE_CHANGED" />
       </intent-filter>
     </receiver>
+
+    <!-- Exported, because the app that downloads for others isn't part of the system itself. -->
+    <receiver android:name=".DownloadReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name=".InstallReceiver" android:exported="false" />
 
     <service
       android:name=".AlarmService"

@@ -11,6 +11,7 @@ import type { Day, Lesson } from "../../../lib/types";
 import { attended, defaultDay, lessonKey } from "../../../lib/wake";
 import { AlarmCard, type SkipLink } from "../components/AlarmCard";
 import { DayGrid, GUTTER } from "../components/DayGrid";
+import { FormatWarning } from "../components/FormatStatus";
 import { Header } from "../components/Header";
 import { LessonSheet } from "../components/LessonSheet";
 import { PickerDialog } from "../components/PickerDialog";
@@ -35,7 +36,7 @@ interface Props {
   link: LessonLink | null;
   skipLink: SkipLink | null;
   onSkipLinkUsed: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (page?: "account") => void;
 }
 
 export function ScheduleScreen(props: Props) {
@@ -136,15 +137,22 @@ function Schedule({ start, link, skipLink, onSkipLinkUsed, onOpenSettings }: Pro
               update({ scheduleView: weekView ? "day" : "week" });
             },
           },
-          { icon: "settings-outline", label: text.settings.title, onPress: onOpenSettings },
+          { icon: "settings-outline", label: text.settings.title, onPress: () => onOpenSettings() },
         ]}
       />
       {!(readiness.notifications && readiness.exactAlarms && readiness.fullScreen) && (
-        <Pressable onPress={onOpenSettings} style={styles.warning} accessibilityRole="button">
+        <Pressable onPress={() => onOpenSettings()} style={styles.warning} accessibilityRole="button">
           <Ionicons name="warning" size={18} color="#fff" />
           <Text style={styles.warningText}>{t.permission}</Text>
         </Pressable>
       )}
+      {config.useLogin && !config.utoken && (
+        <Pressable onPress={() => onOpenSettings("account")} style={styles.warning} accessibilityRole="button">
+          <Ionicons name="warning" size={18} color="#fff" />
+          <Text style={styles.warningText}>{t.rejected(config.loginProblem ? text.loginFailure[config.loginProblem] : text.errors.notLoggedIn)}</Text>
+        </Pressable>
+      )}
+      <FormatWarning />
       <AlarmCard link={skipLink} onLinkUsed={onSkipLinkUsed} />
 
       <View style={styles.weekBar}>

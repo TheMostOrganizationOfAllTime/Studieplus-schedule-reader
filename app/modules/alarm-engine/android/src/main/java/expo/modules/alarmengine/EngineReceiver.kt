@@ -39,6 +39,7 @@ class EngineReceiver : BroadcastReceiver() {
     // lost. The phone can also have been off, or Android can have forgotten the alarm.
     ringIfDue(context, store, now)
     Scheduler.stateChanged(context)
+    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.replaced(context)
   }
 
   companion object {

@@ -96,7 +96,19 @@ export interface Readiness {
   notifications: boolean;
 }
 
-export type SettingsPage = "exactAlarms" | "fullScreen" | "background" | "notifications";
+export type SettingsPage = "exactAlarms" | "fullScreen" | "background" | "notifications" | "updates";
+
+/** A new version of the app that is on its way. */
+export interface UpdateProgress {
+  version: string;
+  automatic: boolean;
+  downloaded: boolean;
+  /** The phone hasn't started the download, or has paused it. */
+  waiting: boolean;
+  /** How much of it has been downloaded, from 0 to 1. */
+  part: number;
+  failure: "DOWNLOAD" | "INSTALL" | "OTHER_KEY" | "SPACE" | "BLOCKED" | null;
+}
 
 interface AlarmEngineModule {
   /** The language the phone is set to, like "da". */
@@ -110,10 +122,16 @@ interface AlarmEngineModule {
   openSettings(page: SettingsPage): void;
   /** False if the user has to do it. Always the case on iOS. */
   addWidget(widget: "schedule" | "skip"): boolean;
-  notifyProblem(title: string, text: string): void;
+  /** `loud`: with sound, also if the user has set these notifications to silent. */
+  notifyProblem(title: string, text: string, loud: boolean): void;
   /** Takes a Notification as JSON. */
   notify(notification: string): void;
   removeNotification(id: string): void;
+  /** Android only, like the next two: whether the user lets the app install updates. */
+  canUpdate?(): boolean;
+  /** Downloads and installs a version. `automatic`: nobody is waiting for it, so it is installed when nobody notices. */
+  startUpdate?(url: string, version: string, automatic: boolean, wifiOnly: boolean): Promise<void>;
+  getUpdate?(): UpdateProgress | null;
   /** iOS only: ends the background check that <ScheduleCheck/> was started for. */
   finishCheck?(): void;
   /** iOS only: the link of the widget or notification that was just tapped, once. */

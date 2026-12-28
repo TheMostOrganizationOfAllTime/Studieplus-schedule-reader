@@ -8,10 +8,12 @@ import {
   type Config as LibConfig,
   type Day,
 } from "../../../lib/types";
+import { keepEarlierStart } from "../../../lib/wake";
 import { fetchClassSchedule } from "../api/server";
 import { configSaved, getConfig, updateConfig } from "../config/store";
 import { text } from "../i18n";
 import type { Config } from "../types";
+import "./studieFormat"; // before anything is fetched
 import { clearLoginCookies, login } from "./unilogin";
 
 export interface StoredWeek {
@@ -120,7 +122,7 @@ export async function withSession<T>(
   alsoFor: (e: unknown) => boolean = () => false,
 ): Promise<T> {
   const config = getConfig();
-  if (!config.utoken) throw new Error(text().errors.notLoggedIn);
+  if (!config.utoken) throw new Error(config.loginProblem ? text().loginFailure[config.loginProblem] : text().errors.notLoggedIn);
 
   // The config lib/apiCore.ts expects. getWeek doesn't use the id ranges.
   const cfg: LibConfig = {
@@ -145,14 +147,14 @@ export async function withSession<T>(
       const message = text().loginFailure[result.reason];
       if (result.reason === "invalid-username" || result.reason === "invalid-password") {
         // Trying a wrong password again and again could lock the account.
-        updateConfig({ utoken: null });
+        updateConfig({ utoken: null, loginProblem: result.reason });
         throw new LoginRejectedError(message);
       }
       throw new Error(message);
     }
     cfg.utoken = result.token;
     if (result.params) Object.assign(cfg, result.params);
-    updateConfig({ utoken: result.token, ...(result.params ?? {}) });
+    updateConfig({ utoken: result.token, loginProblem: null, ...(result.params ?? {}) });
     return result.token;
   };
   setTokenRefresher(renew);
@@ -178,14 +180,17 @@ async function updateWithUnilogin(mondays: Date[]): Promise<void> {
       fetched.push({ monday, days: await getWeek(cfg, monday) });
     return fetched;
   });
-  for (const { monday, days } of weeks) saveWeek(monday, days);
+  for (const { monday, days } of weeks) {
+    const stored = days.some((d) => d.guessed) ? ((await loadWeek(monday))?.days ?? []) : [];
+    saveWeek(monday, days.map((d) => keepEarlierStart(d, stored.find((s) => dateKey(s.date) === dateKey(d.date)))));
+  }
 }
 
 /** Removes the login from the phone, with everything that was fetched with it. */
 export function logOut(): Promise<void> {
   // In the queue, so a check that is running can't save anything afterwards.
   return exclusive(async () => {
-    updateConfig({ username: "", password: "", utoken: null, registeredAbsence: null });
+    updateConfig({ username: "", password: "", utoken: null, loginProblem: null, registeredAbsence: null });
     for (const entry of Paths.document.list())
       if (entry instanceof File && /^(schedule_.*|assignments|invitations)\.json$/.test(entry.name)) entry.delete();
     await clearLoginCookies();

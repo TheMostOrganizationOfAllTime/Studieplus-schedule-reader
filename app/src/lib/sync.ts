@@ -19,8 +19,10 @@ import { configSaved, getConfig, initConfig } from "../config/store";
 import { errorText, text } from "../i18n";
 import { joinGroup, notifyEvaluated, notifyInvitations, planDeadlineNotifications, type JoinRequest } from "./assignmentNews";
 import { loadStored, updateAssignments, type StoredAssignments } from "./assignments";
+import { updateAutomatically } from "./appUpdate";
 import { asksForReason, registeredAbsence } from "./absenceSettings";
 import { isSetUp } from "../types";
+import { takeFormatProblem } from "./studieFormat";
 import {
   currentMondays,
   loadWeek,
@@ -193,19 +195,41 @@ function checksAgain(): boolean {
   return !!wake && checkBefore > lastCheck && wake.at - Date.now() > (lastCheck + 1) * 60_000;
 }
 
+/**
+ * Notifies the user, once, that Studie+ has changed in a way that can make the alarm wrong. Trying again doesn't help
+ * against that, so it doesn't wait like the other problems.
+ */
+function tellAboutFormat(): boolean {
+  const { useLogin, notifications } = getConfig();
+  if (!useLogin || !notifications.problems.enabled) return false;
+  const status = takeFormatProblem();
+  if (!status) return false;
+  const { problems, format } = text();
+  AlarmEngine?.notifyProblem(problems.formatTitle, status.state === "guessed" ? format.guessed : format.unreadable, true);
+  return true;
+}
+
 /** Runs without any screen, started by the native side at the times planned in planChecks. */
-export async function backgroundCheck({ reason, work, short = false }: CheckRequest): Promise<void> {
+export async function backgroundCheck(request: CheckRequest): Promise<void> {
+  await check(request);
+  await configSaved();
+  // Last, because installing an update closes the app. Someone who pressed a button is still waiting.
+  if (request.reason !== "button")
+    await updateAutomatically().catch((e) => console.warn("Could not update the app", e));
+}
+
+async function check({ reason, work, short = false }: CheckRequest): Promise<void> {
   await initConfig();
   if (reason === "button") {
     await joinGroup(JSON.parse(work ?? "{}") as JoinRequest);
-    return configSaved();
+    return;
   }
   const config = getConfig();
   if (!isSetUp(config)) {
     // Every check reminds the user, until the stored schedule has run out.
-    const { problems, errors } = text();
+    const { problems, errors, loginFailure } = text();
     if (isSignedOut((await loadCurrent()).days)) {
-      AlarmEngine?.notifyProblem(problems.loginTitle, problems.login(errors.notLoggedIn));
+      AlarmEngine?.notifyProblem(problems.loginTitle, problems.login(config.loginProblem ? loginFailure[config.loginProblem] : errors.notLoggedIn), false);
       await replan(true);
     }
     return;
@@ -213,6 +237,7 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
   try {
     // The alarm comes first.
     if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
+    tellAboutFormat();
     if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, config.night, await assignmentsCheckedAt(), new Date()))
       await checkAssignments(true).catch((e) => {
         if (e instanceof LoginRejectedError) throw e;
@@ -223,24 +248,25 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
     const message = errorText(e);
     console.warn(`Background check (${reason}) failed:`, message);
     const { problems } = text();
-    if (config.notifications.problems.enabled) {
+    if (config.notifications.problems.enabled && !tellAboutFormat()) {
       if (e instanceof LoginRejectedError) {
         AlarmEngine?.notifyProblem(
           problems.loginTitle,
           problems.login(message),
+          false,
         );
       } else if (reason === "wake" && !checksAgain()) {
         AlarmEngine?.notifyProblem(
           problems.checkTitle,
           problems.check(message),
+          false,
         );
       } else if (reason !== "assignments") {
         // One failure is nothing to worry about, but nobody would notice if all of them fail.
         const { days, updatedAt } = await loadCurrent();
         if (isOutdated(days, updatedAt, new Date()))
-          AlarmEngine?.notifyProblem(problems.outdatedTitle, problems.outdated(message));
+          AlarmEngine?.notifyProblem(problems.outdatedTitle, problems.outdated(message), false);
       }
     }
   }
-  await configSaved();
 }

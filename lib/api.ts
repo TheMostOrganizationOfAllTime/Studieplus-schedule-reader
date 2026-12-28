@@ -1,7 +1,7 @@
 // Node-side entry point: everything from apiCore.ts plus the parts that need the file system.
 // The Android app imports apiCore.ts directly, because node:fs doesn't exist on a phone.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dateKey } from "./times.ts";
 import {
   getRoomWeek as fetchRoomWeek,
@@ -16,12 +16,35 @@ import {
   type Teacher,
 } from "./types.ts";
 import { dataPath } from "./paths.ts";
+import { onFormatReport } from "./formatReport.ts";
+import { setProgramStore } from "./program.ts";
+
+setProgramStore({
+  load: async () => {
+    const path = dataPath("formats.json");
+    return existsSync(path) ? readFileSync(path, "utf-8") : null;
+  },
+  save: (text) => writeFileSync(dataPath("formats.json"), text),
+});
+
+/** What the log already says, because hundreds of schedules are read in a row. */
+const said = new Set<string>();
+onFormatReport(({ state, types, problem }) => {
+  const line = {
+    expected: "",
+    differs: `A schedule was read, but not without doubt. ${problem}.`,
+    adapted: "Studie+ changed its format, and the server adapted to it.",
+    guessed: `Studie+ changed its format. Lessons can be missing, so look for an update. ${problem}.`,
+    unreadable: `Studie+ changed its format, and a schedule can't be read. Look for an update. ${problem}.`,
+  }[state];
+  const text = [line, ...types.map((type) => `  ${type}`)].join("\n");
+  if (!line || said.has(text)) return;
+  said.add(text);
+  console.warn(text);
+});
 
 export {
   setTokenRefresher,
-  buildBody,
-  buildRoomBody,
-  buildTeacherBody,
   fetchWeekText,
   fetchRoomWeekText,
   fetchTeacherWeekText,

@@ -11,6 +11,7 @@ export const defaultConfig: Config = {
   username: "",
   password: "",
   utoken: null,
+  loginProblem: null,
   strongName: "",
   permutation: "",
   instnr: DEFAULT_INSTNR,
@@ -65,6 +66,7 @@ export const defaultConfig: Config = {
     evaluations: { enabled: false, silent: true, showGrade: true },
     problems: { enabled: true, silent: true },
   },
+  appUpdate: { automatic: false, wifiOnly: true },
   keepHistory: false,
   scheduleView: "day",
 };

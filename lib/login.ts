@@ -7,7 +7,7 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 import { ScheduleError } from "./types.ts";
-import { HOST } from "./apiCore.ts";
+import { HOST } from "./http.ts";
 import { loadConfig } from "./api.ts";
 
 // ───────────────────────── paths & constants ─────────────────────────

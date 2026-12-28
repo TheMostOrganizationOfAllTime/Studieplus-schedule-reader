@@ -1,30 +1,14 @@
 // Giving a reason for absence ("fraværsårsag") for a whole day, like the menu above a day in Studie+'s schedule.
 // Platform-neutral, like apiCore.ts. Only possible with a personal login, so the class server doesn't use it.
 
-import { buildBody, HOST, post } from "./apiCore.ts";
+import { fetchDaysText } from "./apiCore.ts";
 import { parseSchedule } from "./decoder.ts";
 import { GwtObject, GwtReader, typeName, type GwtValue } from "./gwt.ts";
-import { connect, RefusedError } from "./program.ts";
+import { connect, RefusedError, SKEMA } from "./program.ts";
 import { addDays, dateKey, startOfDayOf } from "./times.ts";
 import type { Config } from "./types.ts";
 
-const BASE = `${HOST}/skema/skema/`;
-const call = connect({
-  base: BASE,
-  serviceBase: BASE,
-  script: "skema.nocache.js",
-  services: {
-    skemaservice: "dk.uddata.services.interfaces.SkemaService",
-    fravaservice: "dk.uddata.gwt.skema.shared.service.FravaService",
-  },
-  version: {
-    permutation: "F8D5F1C0E171C7912A6467DF169D4A37",
-    strongNames: {
-      skemaservice: "C866CFA55BE479B0FF46F6EEC155CF08",
-      fravaservice: "6405B87318F2E0EFD35758CDA36C96C2",
-    },
-  },
-});
+const { call } = connect(SKEMA);
 
 export interface AbsenceReason {
   id: number;
@@ -94,7 +78,7 @@ const fromDate = (d: Date) =>
 const integer = (value: number) => new GwtObject(typeName("Integer"), { value });
 
 function toAbsence(o: GwtObject, types: GwtObject[]): Absence {
-  const reasonId = num(o.fields.type);
+  const reasonId = num(o.need("id", "type", "from", "to").fields.type);
   return {
     id: num(o.fields.id),
     reasonId,
@@ -122,9 +106,9 @@ const toFrava = (studentId: number, a: Omit<Absence, "name">, status: number) =>
 
 export async function getAbsenceDay(cfg: Config, day: Date): Promise<AbsenceDay> {
   const date = startOfDayOf(day);
-  const answer = await post(cfg, buildBody(cfg, date, date));
+  const answer = await fetchDaysText(cfg, date, date);
   const lessons = parseSchedule(answer).find((d) => dateKey(d.date) === dateKey(date))?.lessons ?? [];
-  const schedule = new GwtReader(answer.slice(4)).object()?.fields;
+  const schedule = new GwtReader(answer.slice(4)).object()?.need("reasonTypes", "absences", "students").fields;
   const studentId = num(valuesOf(schedule?.students)[0]?.fields.id);
   if (!studentId) throw new RefusedError("");
 
@@ -133,7 +117,7 @@ export async function getAbsenceDay(cfg: Config, day: Date): Promise<AbsenceDay>
       w.object(integer(studentId)).object(fromDate(date)),
     )).object()?.fields.value === true;
 
-  const types = valuesOf(schedule?.reasonTypes);
+  const types = valuesOf(schedule?.reasonTypes).map((o) => o.need("id", "name", "kind", "usableBy", "inactive"));
   const usable = [EVERYONE, upperSecondary ? UPPER_SECONDARY : NOT_UPPER_SECONDARY];
   const reasons = types
     .map((o) => o.fields)

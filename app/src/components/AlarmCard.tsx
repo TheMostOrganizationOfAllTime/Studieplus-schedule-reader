@@ -10,6 +10,7 @@ import { useEngineState } from "../hooks/useEngine";
 import type { Texts } from "../i18n/en";
 import { asksForReason, nextDay, registeredAbsence } from "../lib/absenceSettings";
 import { takeBack, undoNotComing } from "../lib/notComing";
+import { loadCurrent, subscribeSchedule } from "../lib/sync";
 import { NotComingDialog } from "./NotComingDialog";
 import { themed, useColors } from "./colors";
 
@@ -27,6 +28,18 @@ export interface SkipLink {
   undo: boolean;
 }
 
+/** Whether there is a schedule for this or next week. Without one, nobody knows if there is something to get up for. */
+function useFetched(): boolean {
+  const { config } = useConfig();
+  const [fetched, setFetched] = useState(true);
+  useEffect(() => {
+    const look = () => void loadCurrent().then(({ updatedAt }) => setFetched(updatedAt !== null));
+    look();
+    return subscribeSchedule(look);
+  }, [config.useLogin, config.username]);
+  return fetched;
+}
+
 /** The next alarm, and the switch for not coming that day. The home screen widget does the same. */
 export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void }) {
   const colors = useColors();
@@ -35,6 +48,7 @@ export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void
   const text = useText();
   const t = text.alarmCard;
   const { skipDate, nextWake } = useEngineState();
+  const fetched = useFetched();
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const off = skipDate !== null;
@@ -90,7 +104,7 @@ export function AlarmCard(props: { link: SkipLink | null; onLinkUsed: () => void
     detail = `${nextWake.title} · ${nextWake.text}`;
   } else {
     title = t.none;
-    detail = config.enabled ? t.nothingToGetUpFor : t.turnedOff;
+    detail = !config.enabled ? t.turnedOff : fetched ? t.nothingToGetUpFor : t.notFetched;
   }
 
   return (

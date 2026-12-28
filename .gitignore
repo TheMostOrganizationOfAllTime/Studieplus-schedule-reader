@@ -5,4 +5,5 @@ roomNames.json
 teachers.json
 rooms.json
 *Schedules.json
+/server/formats.json
 debug

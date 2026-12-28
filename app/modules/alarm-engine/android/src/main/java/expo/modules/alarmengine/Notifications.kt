@@ -16,9 +16,11 @@ object Notifications {
   const val RING_ID = 1
   const val CHECK_ID = 2
   const val SNOOZE_ID = 3
+  private const val UPDATE_ID = 4
   const val RING_CHANNEL = "alarm"
   const val CHECK_CHANNEL = "checks"
   const val SNOOZE_CHANNEL = "snoozed"
+  private const val UPDATE_CHANNEL = "updates"
 
   private const val EXTRA_NOTIFICATION = "notification"
   private const val SILENT = "-silent"
@@ -31,6 +33,7 @@ object Notifications {
       RING_CHANNEL -> R.string.alarm
       CHECK_CHANNEL -> R.string.channel_checks
       SNOOZE_CHANNEL -> R.string.channel_snoozed
+      UPDATE_CHANNEL -> R.string.channel_updates
       "homework" -> R.string.channel_homework
       "morning" -> R.string.channel_morning
       "problems" -> R.string.channel_problems
@@ -53,14 +56,14 @@ object Notifications {
     }
   }
 
-  /** Shows one of the notifications that can be configured in the app. */
-  fun show(context: Context, plan: Plan, kind: String, title: String, text: String) {
-    if (plan.isEnabled(kind)) notify(context, kind, build(context, plan, kind, title, text, link = null))
+  /** Shows one of the notifications that can be configured in the app. `loud`: also with sound if it is set to silent. */
+  fun show(context: Context, plan: Plan, kind: String, title: String, text: String, loud: Boolean = false) {
+    if (plan.isEnabled(kind)) notify(context, kind, build(context, plan, kind, title, text, link = null, loud))
   }
 
   /** The channel of a kind of notification with the chosen sound. Creates it if necessary. */
-  fun channelFor(context: Context, plan: Plan, kind: String): String {
-    val silent = plan.isSilent(kind)
+  fun channelFor(context: Context, plan: Plan, kind: String, loud: Boolean = false): String {
+    val silent = plan.isSilent(kind) && !loud
     // The sound of a channel can't be changed afterwards, so there is one with and one without.
     val channel = kind + if (silent) SILENT else SOUND
     createChannel(
@@ -79,15 +82,17 @@ object Notifications {
     )
   }
 
-  private fun build(context: Context, plan: Plan, kind: String, title: String, text: String, link: String?) =
-    NotificationCompat.Builder(context, channelFor(context, plan, kind))
+  private fun build(
+    context: Context, plan: Plan, kind: String, title: String, text: String, link: String?, loud: Boolean = false
+  ) =
+    NotificationCompat.Builder(context, channelFor(context, plan, kind, loud))
       .setSmallIcon(R.drawable.engine_alarm)
       .setContentTitle(title)
       .setContentText(text)
       .setStyle(NotificationCompat.BigTextStyle().bigText(text))
       .setContentIntent(open(context, link))
       .setAutoCancel(true)
-      .setSilent(plan.isSilent(kind))
+      .setSilent(plan.isSilent(kind) && !loud)
 
   @SuppressLint("MissingPermission") // without the permission Android just drops it
   private fun notify(context: Context, tag: String, notification: NotificationCompat.Builder) =
@@ -127,6 +132,23 @@ object Notifications {
         .setProgress(0, 0, true)
         .setSilent(true)
     )
+  }
+
+  /** Says something about a new version of the app. A tap opens `question`, or the app. */
+  @SuppressLint("MissingPermission")
+  fun showUpdate(context: Context, title: Int, version: String, question: Intent?) {
+    createChannel(context, UPDATE_CHANNEL, NotificationManager.IMPORTANCE_LOW)
+    val tapped = if (question == null) open(context, null) else PendingIntent.getActivity(
+      context, 1, question, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL)
+      .setSmallIcon(R.drawable.engine_alarm)
+      .setContentTitle(context.inAppLanguage().getString(title, version))
+      .setContentIntent(tapped)
+      .setAutoCancel(true)
+      .setSilent(true)
+      .build()
+    NotificationManagerCompat.from(context).notify(UPDATE_ID, notification)
   }
 
   /** Says when a snoozed alarm rings again, with a button for those who got up in the meantime. */

@@ -53,6 +53,8 @@ export class Lesson {
 export interface Day {
   date: Date; // local midnight
   lessons: Lesson[];
+  /** The format had changed and the lessons were found by searching, so some can be missing. */
+  guessed?: boolean;
 }
 
 // next to the Day interface
@@ -120,3 +122,6 @@ export interface Config {
 
 /** An error whose message is meant to be shown to the user as-is. */
 export class ScheduleError extends Error {}
+
+/** Studie+ answered, but not in a way that can be read. Its message never holds anything from the answer but types. */
+export class FormatError extends ScheduleError {}

@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Alert, BackHandler, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
 import { AccountSections } from "../components/AccountSections";
+import { AppUpdateSection, UpdateNotice } from "../components/AppUpdate";
 import { AssignmentUpdateSection } from "../components/AssignmentUpdateSection";
 import { ConditionalOffsetEditor } from "../components/ConditionalOffsetEditor";
+import { FormatSection } from "../components/FormatStatus";
 import { Header } from "../components/Header";
 import { LanguageSection } from "../components/LanguageSection";
 import { ReadinessSection } from "../components/ReadinessSection";
@@ -19,7 +21,7 @@ import { hoursBefore, lastTimeOfDay } from "../../../lib/deadlines";
 import { DurationField } from "../components/DurationField";
 import { TimeRange } from "../components/TimeRange";
 import { checkAssignments, loadCurrent } from "../lib/sync";
-import { isSetUp, type AlarmSettings, type Config } from "../types";
+import { isUsable, type AlarmSettings, type Config } from "../types";
 
 type Page = "main" | "account" | "notifications" | "ignored" | "advanced";
 
@@ -28,14 +30,16 @@ const titleOf = (page: Page, t: Texts): string => (page === "main" ? t.settings 
 /** The iPhone itself decides how its alarms ring, apart from the sound. */
 const iOS = Platform.OS === "ios";
 
-export function ConfigScreen({ onClose }: { onClose: () => void }) {
+export type ConfigPage = Page;
+
+export function ConfigScreen({ start = "main", onClose }: { start?: Page; onClose: () => void }) {
   const colors = useColors();
   const { config } = useConfig();
   const t = useText();
-  const ready = isSetUp(config);
+  const ready = isUsable(config);
   // Stays true after the login, so the first visit ends with a look at the times.
   const [firstTime] = useState(!ready);
-  const [page, setPage] = useState<Page>(ready ? "main" : "account");
+  const [page, setPage] = useState<Page>(ready ? start : "account");
 
   const back = !ready ? null : page !== "main" ? () => setPage("main") : onClose;
   useEffect(() => {
@@ -117,6 +121,7 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
         </Section>
       )}
       <ReadinessSection />
+      <UpdateNotice />
 
       <Section title={t.alarm}>
         <Toggle label={t.wakeMe} value={config.enabled} onChange={(enabled) => update({ enabled })} />
@@ -253,9 +258,6 @@ function NotificationsPage() {
                 />
               </>
             )}
-          </Section>
-          <Section title={t.night} description={t.nightText}>
-            <TimeRange {...config.night} onChange={(from, to) => update({ night: { from, to } })} />
           </Section>
         </>
       )}
@@ -399,6 +401,13 @@ function AdvancedPage() {
 
       <ScheduleUpdateSection />
       {config.useLogin && <AssignmentUpdateSection />}
+      {config.useLogin && (
+        <Section title={t.night} description={t.nightText}>
+          <TimeRange {...config.night} onChange={(from, to) => update({ night: { from, to } })} />
+        </Section>
+      )}
+      {config.useLogin && <FormatSection />}
+      <AppUpdateSection />
 
       {config.useLogin ? (
         <Section title={t.school} description={t.schoolText}>
