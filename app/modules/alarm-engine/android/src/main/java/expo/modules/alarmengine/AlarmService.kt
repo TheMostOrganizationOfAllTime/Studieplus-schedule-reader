@@ -63,17 +63,30 @@ class AlarmService : Service() {
     wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
       .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlarmEngine:ring")
       .apply { acquire(settings.ringMinutes * 60_000L + 10_000L) }
-    settings.volumePercent?.let(::overrideVolume)
+    keepAlive()
+    val muted = (getSystemService(AUDIO_SERVICE) as AudioManager).getStreamVolume(AudioManager.STREAM_ALARM) == 0
+    (settings.volumePercent ?: VOLUME_IF_MUTED.takeIf { muted })?.let(::overrideVolume)
     startSound()
     if (settings.vibrate) startVibrating()
     handler.postDelayed(::unanswered, settings.ringMinutes * 60_000L)
+  }
+
+  /** Rings again soon if the app crashes or the phone restarts while it rings, by snoozing it again and again. */
+  private fun keepAlive() {
+    val again = Clock.now() + 2 * KEEP_ALIVE
+    Store(this).snoozeUntil = again
+    Scheduler.setSnooze(this, again)
+    handler.postDelayed(::keepAlive, KEEP_ALIVE)
   }
 
   /** Nobody answered: try again after a snooze, as long as the first lesson hasn't begun. */
   private fun unanswered() {
     val now = Clock.now()
     val lessonStart = Store(this).plan.wakes.firstOrNull { it.date == Dates.key(now) }?.lessonStart ?: 0
-    if (settings.snoozeMinutes > 0 && now + settings.snoozeMinutes * 60_000L < lessonStart) snooze() else stop()
+    if (settings.snoozeMinutes > 0 && now + settings.snoozeMinutes * 60_000L < lessonStart) return snooze()
+    Store(this).snoozeUntil = 0
+    Scheduler.reschedule(this)
+    stop()
   }
 
   private fun snooze() {
@@ -118,10 +131,15 @@ class AlarmService : Service() {
     )
     player = candidates.firstNotNullOfOrNull(::play)
     if (player != null) return fadeIn(0)
-    // The chosen file may be deleted or still locked after a restart. An ugly sound beats none.
+    beep()
+  }
+
+  /** The chosen file may be deleted or still locked after a restart. An ugly sound beats none. */
+  private fun beep() {
     try {
-      tone = ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME)
-        .apply { startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD) }
+      val tone = tone ?: ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).also { tone = it }
+      tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD)
+      handler.postDelayed(::beep, BEEP_EVERY) // it is only a short tone
     } catch (e: RuntimeException) {
       Log.e(Scheduler.TAG, "No sound could be played", e)
     }
@@ -136,6 +154,10 @@ class AlarmService : Service() {
       player.prepare()
       if (settings.fadeInSeconds > 0) player.setVolume(QUIET, QUIET)
       player.start()
+      player.setOnErrorListener { _, _, _ ->
+        if (tone == null) beep()
+        true
+      }
       player
     } catch (e: Exception) {
       Log.w(Scheduler.TAG, "Could not play $uri", e)
@@ -186,6 +208,11 @@ class AlarmService : Service() {
     private const val ACTION_SNOOZE = "snooze"
     private const val QUIET = 0.08f
     private const val FADE_STEP = 500L
+    private const val BEEP_EVERY = 1000L
+    private const val KEEP_ALIVE = 60_000L
+    private const val RETRY = 3000L
+    /** Percent, for a phone whose alarm volume is all the way down. */
+    private const val VOLUME_IF_MUTED = 50
     private val ALARM_AUDIO = AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_ALARM)
       .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -197,12 +224,16 @@ class AlarmService : Service() {
     /** Lets the alarm screen close itself, however the alarm was stopped. */
     var onStopped: (() -> Unit)? = null
 
-    fun ring(context: Context) {
+    fun ring(context: Context, retry: Boolean = true) {
       try {
         ContextCompat.startForegroundService(context, Intent(context, AlarmService::class.java))
       } catch (e: IllegalStateException) {
-        // Android refused to start the service. The notification can still open the alarm screen.
+        // Android refuses it to an app in the background, but not right after an alarm. So set one.
         Log.e(Scheduler.TAG, "Could not start ringing", e)
+        if (retry) {
+          Store(context).snoozeUntil = Clock.now() + RETRY
+          Scheduler.setSnooze(context, Clock.now() + RETRY)
+        }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(Notifications.RING_ID, notification(context, Store(context).plan.alarm))
       }

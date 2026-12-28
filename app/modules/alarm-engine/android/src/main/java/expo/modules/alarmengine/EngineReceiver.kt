@@ -12,13 +12,7 @@ class EngineReceiver : BroadcastReceiver() {
     val time = intent.getLongExtra(Scheduler.EXTRA_TIME, now)
 
     when (intent.action) {
-      Scheduler.WAKE -> ringIfDue(context, store, now)
-
-      Scheduler.SNOOZE_OVER -> {
-        store.snoozeUntil = 0
-        AlarmService.ring(context)
-      }
-
+      // Scheduler.WAKE and Scheduler.SNOOZE_OVER need nothing here: whatever is due rings below.
       Scheduler.HOMEWORK ->
         store.plan.homework.firstOrNull { it.at == time }?.let {
           Notifications.show(context, store.plan, "homework", it.title, it.text)
@@ -33,15 +27,17 @@ class EngineReceiver : BroadcastReceiver() {
 
       Scheduler.REFRESH_WIDGETS -> ScheduleWidget.backToDefaultDay(context)
 
-      // The phone was off when the alarm should have rung.
-      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_LOCKED_BOOT_COMPLETED -> {
-        if (store.snoozeUntil in 1..now) {
-          store.snoozeUntil = 0
-          AlarmService.ring(context)
-        }
-        ringIfDue(context, store, now)
-      }
+      // The lessons are at other moments now, or a new version may understand them better.
+      Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+        if (store.plan.checks.isNotEmpty()) ScheduleCheckService.start(context, "routine")
+
+      // Every check makes a new plan, so one in the past was missed, for example because the phone was off.
+      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED ->
+        if (store.plan.checks.any { it.at <= now && it.date == null }) ScheduleCheckService.start(context, "routine")
     }
+    // Always, and before anything is planned again: that only looks ahead, so an alarm that is due right now would be
+    // lost. The phone can also have been off, or Android can have forgotten the alarm.
+    ringIfDue(context, store, now)
     Scheduler.stateChanged(context)
   }
 
@@ -49,6 +45,13 @@ class EngineReceiver : BroadcastReceiver() {
     /** Rings if there is an alarm that should have rung by now, and says what the day starts with. */
     fun ringIfDue(context: Context, store: Store, now: Long) {
       val plan = store.plan
+      val snoozed = store.snoozeUntil
+      if (snoozed in 1..now) {
+        store.snoozeUntil = 0
+        // Not in the evening, if the phone was off all day.
+        val lessonStart = plan.wakes.firstOrNull { it.date == Dates.key(snoozed) }?.lessonStart ?: 0
+        if (now < maxOf(lessonStart, snoozed + Scheduler.LATE)) AlarmService.ring(context, retry = false)
+      }
       val wake = Scheduler.missedWake(store, plan, now) ?: return
       store.handledDate = wake.date
       AlarmService.ring(context)

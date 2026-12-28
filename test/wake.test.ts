@@ -6,6 +6,7 @@ import {
   assignmentsDue,
   defaultDay,
   ignoreReason,
+  isOutdated,
   lessonKey,
   placeLessons,
   planAssignmentChecks,
@@ -157,6 +158,39 @@ test("a day keeps its date when it was written in another time zone", () => {
     const date = new Date(midnight + hours * 3_600_000).toISOString();
     assert.equal(dateKey(dayFromJSON({ date, lessons: [] }).date), "2026-12-23");
   }
+});
+
+test("a lesson keeps its time when it was written in another time zone", () => {
+  const midnight = Date.parse("2026-12-23T00:00:00Z") + new Date(2026, 11, 23).getTimezoneOffset() * 60_000;
+  for (const hours of [-6, -1, 0, 1, 6]) {
+    const time = (h: number) => new Date(midnight + (hours + h) * 3_600_000).toISOString();
+    const [l] = dayFromJSON({ date: time(0), lessons: [{ start: time(8.25), end: time(9.25) }] }).lessons;
+    assert.deepEqual([dateKey(l.start), dateToHhmm(l.start), dateToHhmm(l.end)], ["2026-12-23", "08:15", "09:15"]);
+  }
+});
+
+test("an entry for the whole day doesn't wake anyone at midnight", () => {
+  const allDay = lesson(1, "00:00", "23:59", { subject: "Projektuge" });
+  assert.equal(planWakes(weeks(allDay), settings(), texts, at(0, 20)).length, 0);
+  assert.equal(hm(planWakes(weeks(allDay, lesson(1, "08:15", "09:15")), settings(), texts, at(0, 20))[0].at), "07:00");
+});
+
+test("there is always a next check, also in a long holiday without chosen times", () => {
+  const c = { mode: "times" as const, times: [], interval: "03:00", checkBefore: 60, lastCheck: 5 };
+  const now = at(0, 17);
+  const checks = planChecks(weeks(), settings(), [], c, true, null, now);
+  assert.deepEqual(checks.map((x) => dateKey(new Date(x.at))), Array.from({ length: 13 }, (_, i) => dateKey(addDays(monday, i + 1))));
+  // Skipping a day drops the checks before its alarm, so those don't count.
+  const days = weeks(lesson(1, "08:15", "09:15"));
+  const withLesson = planChecks(days, settings(), planWakes(days, settings(), texts, now), c, false, null, now);
+  assert.ok(withLesson.some((x) => x.date === null && dateKey(new Date(x.at)) === "2026-12-08"));
+});
+
+test("a schedule is out of date after two days of failed checks, or when tomorrow is missing", () => {
+  assert.equal(isOutdated(weeks(), at(0, 16), at(1, 16)), false);
+  assert.equal(isOutdated(weeks(), at(0, 16), at(2, 16)), true);
+  assert.equal(isOutdated(weeks(), at(13, 10), at(13, 16)), true);
+  assert.equal(isOutdated([], null, at(0, 16)), true);
 });
 
 test("assignments are checked on their own, but not at night", () => {

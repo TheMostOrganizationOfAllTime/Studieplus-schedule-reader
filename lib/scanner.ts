@@ -13,7 +13,7 @@ import {
   parseIsoDate,
   startOfDayOf,
 } from "./times.ts";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "fs";
 import { dataPath } from "./paths.ts";
 
 export async function scanRooms(
@@ -209,6 +209,17 @@ export async function compileAllSchedules(
   writeFileSync(dataPath("allSchedules.json"), JSON.stringify(schedules));
 }
 
+/** They are fetched every day, so this is two failures in a row. */
+const OUTDATED_MS = 48 * 3_600_000;
+
+/**
+ * Whether the stored schedules are too old to hand out. A day that isn't in them looks like a day without lessons,
+ * and then nobody would be woken. Without an answer, the app keeps the schedule it has.
+ */
+export const schedulesOutdated = (now = Date.now()): boolean =>
+  existsSync(dataPath("allSchedules.json")) &&
+  now - statSync(dataPath("allSchedules.json")).mtimeMs > OUTDATED_MS;
+
 export function getLocallyStoredSchedules(classes: string[]): Day[] {
   if (!existsSync(dataPath("allSchedules.json")))
     throw new ScheduleError("allSchedules.json has not been generated");
@@ -278,9 +289,9 @@ export const compileCurrentSchedules = (cfg: Config): Promise<void> =>
 
 export async function updateSchedule(cfg: Config, classes: string[]) {
   const current = getLocallyStoredSchedules(classes);
-  const mondays = [
-    ...new Set(current.map((day) => dateKey(mondayOf(day.date)))),
-  ].map((date) => parseIsoDate(date)!);
+  // Also a week that had no lessons, because it can have got some.
+  const monday = mondayOf(new Date());
+  const mondays = [monday, addDays(monday, 7)];
   const teacherMap: Record<string, number> = existsSync(
     dataPath("teachers.json"),
   )
@@ -291,7 +302,7 @@ export async function updateSchedule(cfg: Config, classes: string[]) {
       day.lessons.flatMap((lesson) =>
         lesson.teachers.map((teacher) => teacherMap[teacher]),
       ),
-    ),
+    ).filter((id) => id !== undefined),
   );
   const updated = Object.values(
     (
@@ -341,6 +352,7 @@ export async function updateSchedule(cfg: Config, classes: string[]) {
   const today = startOfDayOf(new Date());
 
   if (
+    !schedulesOutdated() &&
     compareSchedules(
       current.filter((day) => today <= day.date),
       updated.filter((day) => today <= day.date),
@@ -351,18 +363,17 @@ export async function updateSchedule(cfg: Config, classes: string[]) {
   return getLocallyStoredSchedules(classes);
 }
 
-function compareSchedules(a: Day[], b: Day[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every(
-      (day, di) =>
-        dateKey(day.date) === dateKey(b[di].date) &&
-        day.lessons.length === b[di].lessons.length &&
-        day.lessons.every(
-          (lesson, li) => lesson.eventId === b[di].lessons[li].eventId,
+/** Whether both have the same lessons at the same times. A lesson with two teachers can be in one of them twice. */
+export function compareSchedules(a: Day[], b: Day[]): boolean {
+  const keys = (days: Day[]) =>
+    [
+      ...new Set(
+        days.flatMap((day) =>
+          day.lessons.map((l) => `${l.start.getTime()} ${l.end.getTime()} ${l.eventId}`),
         ),
-    )
-  );
+      ),
+    ].sort().join();
+  return keys(a) === keys(b);
 }
 
 /** Checks if the input is a valid teacher. */

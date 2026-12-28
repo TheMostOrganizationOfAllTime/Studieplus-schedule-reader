@@ -162,7 +162,12 @@ class Store(context: Context) {
     get() = prefs.getString("handledDate", null)
     set(value) = put("handledDate", value)
 
-  /** When a snoozed alarm rings again. 0 = not snoozed. */
+  /** A day whose alarm time was already in the past when the user changed something. They are awake. */
+  var quietDate: String?
+    get() = prefs.getString("quietDate", null)
+    set(value) = put("quietDate", value)
+
+  /** When a snoozed alarm rings again, or one that is cut off while it rings. 0 = neither. */
   var snoozeUntil: Long
     get() = prefs.getLong("snoozeUntil", 0)
     set(value) {

@@ -77,6 +77,8 @@ export const en = {
     login: (error: string) => `${error}. Until then the alarm follows the last schedule that was fetched.`,
     checkTitle: "Couldn't check today's schedule",
     check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
+    outdatedTitle: "Your schedule is out of date",
+    outdated: (error: string) => `${error}. Open the app and check your next alarm.`,
   },
 
   /** Notifications about assignments. */

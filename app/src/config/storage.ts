@@ -19,11 +19,14 @@ function withDefaults<T>(defaults: T, saved: unknown): T {
   return merged as T;
 }
 
+let savedPassword: string | null = null;
+
 async function loadPassword(): Promise<string> {
   try {
     return (await SecureStore.getItemAsync(PASSWORD_KEY)) ?? "";
   } catch {
-    return ""; // the other settings are still good
+    savedPassword = ""; // the other settings are still good, and saving them must not remove it
+    return "";
   }
 }
 
@@ -42,12 +45,11 @@ export async function loadConfig(): Promise<Config> {
   };
 }
 
-let savedPassword: string | null = null;
-
 export async function saveConfig(config: Config): Promise<void> {
   const { password, ...rest } = config;
   await AsyncStorage.setItem(CONFIG_KEY, JSON.stringify(rest));
-  if (password === savedPassword) return;
+  // Logging out always removes it, also when it couldn't be read.
+  if (password === savedPassword && rest.username) return;
   if (password) {
     // iOS: also readable while the phone is locked, for the checks at night.
     await SecureStore.setItemAsync(PASSWORD_KEY, password, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });

@@ -27,12 +27,16 @@ export const weekFileName = (monday: Date) =>
 const weekFile = (monday: Date) =>
   new File(Paths.document, weekFileName(monday));
 
+/** Where a week is written first, so there is always a whole file if the phone stops the app halfway. */
+const newWeekFile = (monday: Date) =>
+  new File(Paths.document, weekFileName(monday).replace(".json", ".new.json"));
+
 /** Whose schedule a file holds, so another user's schedule is never shown after switching. */
 export const ownerOf = (c: Config) =>
   c.useLogin ? `login:${c.instnr}:${c.username.trim().toLowerCase()}` : "server";
 
 function saveWeek(monday: Date, days: Day[]): void {
-  const file = weekFile(monday);
+  const file = newWeekFile(monday);
   if (!file.exists) file.create();
   file.write(
     JSON.stringify({
@@ -42,12 +46,15 @@ function saveWeek(monday: Date, days: Day[]): void {
       days,
     }),
   );
+  file.moveSync(weekFile(monday), { overwrite: true });
 }
 
 /** Reads a stored week back. Null if that week has never been saved. */
-export async function loadWeek(monday: Date): Promise<StoredWeek | null> {
+export const loadWeek = async (monday: Date): Promise<StoredWeek | null> =>
+  (await readWeek(weekFile(monday))) ?? (await readWeek(newWeekFile(monday)));
+
+async function readWeek(file: File): Promise<StoredWeek | null> {
   try {
-    const file = weekFile(monday);
     if (!file.exists) return null;
     const data = JSON.parse(await file.text());
     if (data.owner !== ownerOf(getConfig())) return null;
@@ -100,9 +107,9 @@ export class LoginRejectedError extends Error {}
 const RELOGIN_COOLDOWN_MS = 10 * 60_000;
 let lastForcedLogin = 0;
 
-/** Errors that a new login can fix: Studie+ got a new version, or it sent us to the login page. */
+/** Errors that a new login can fix: Studie+ got a new version, or it sent us to the login page or another page. */
 const newLoginMayHelp = (e: unknown) =>
-  e instanceof Error && /HTTP 500|\/\/EX|redirected the request/.test(e.message);
+  e instanceof Error && /HTTP 500|did not return a schedule|redirected the request/.test(e.message);
 
 /**
  * Runs `work` with the saved session and logs in again, at most once, if the session is no longer accepted.
@@ -131,6 +138,8 @@ export async function withSession<T>(
   const renew = async () => {
     if (renewed) throw new Error(text().errors.loginNotAccepted);
     renewed = true;
+    // The phone can fail to read it. Unilogin would say it is wrong, and then it would never be tried again.
+    if (!config.password) throw new Error(text().errors.notLoggedIn);
     const result = await login(config.username, config.password, config.instnr);
     if (!result.ok) {
       const message = text().loginFailure[result.reason];

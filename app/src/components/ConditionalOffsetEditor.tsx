@@ -40,7 +40,7 @@ export function ConditionalOffsetEditor({ value, onChange }: Props) {
     let offset: Offset;
     if (action === "before") {
       const n = Number(minutes);
-      if (!Number.isInteger(n) || n < 0) {
+      if (!minutes.trim() || !Number.isInteger(n) || n < 0) {
         setError(t.minutesError);
         return;
       }

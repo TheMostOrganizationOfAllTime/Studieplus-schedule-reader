@@ -59,10 +59,19 @@ export interface Day {
 export function dayFromJSON(d: { date: string; lessons: unknown[] }): Day {
   // `date` is midnight where the JSON was written. If this device is in another time zone, that can
   // be the day before, so go by the middle of the day.
-  const midday = new Date(new Date(d.date).getTime() + 12 * 3_600_000);
+  const midnight = new Date(d.date).getTime();
+  const date = startOfDayOf(new Date(midnight + 12 * 3_600_000));
+  // A lesson at 08:15 is at 08:15 on the school's clock, also if this was written in another time zone.
+  const here = (time: string) => {
+    const at = new Date(time);
+    if (date.getTime() === midnight) return at;
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, at.getTime() - midnight);
+  };
   return {
-    date: startOfDayOf(midday),
-    lessons: d.lessons.map((l) => Lesson.fromJSON(l as Record<string, any>)),
+    date,
+    lessons: (d.lessons as Record<string, any>[]).map((l) =>
+      Lesson.fromJSON({ ...l, start: here(l.start), end: here(l.end) }),
+    ),
   };
 }
 

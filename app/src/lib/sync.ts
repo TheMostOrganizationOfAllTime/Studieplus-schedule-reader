@@ -6,6 +6,7 @@ import type { Day } from "../../../lib/types";
 import {
   assignmentsDue,
   ignoreReason,
+  isOutdated,
   lessonKey,
   placeLessons,
   planAssignmentChecks,
@@ -61,6 +62,15 @@ function wantsAssignments(): boolean {
 
 const assignmentsCheckedAt = async (): Promise<Date | null> => lastAssignments ?? (await loadStored())?.updatedAt ?? null;
 
+/**
+ * The login no longer works, but there is still a schedule from before. The alarm keeps following it, or a password
+ * that has expired would make the user oversleep. After logging out nothing is stored.
+ */
+const isSignedOut = (days: Day[]): boolean => {
+  const config = getConfig();
+  return config.useLogin && !isSetUp(config) && days.length > 0;
+};
+
 async function buildPlan(): Promise<Plan> {
   const config = getConfig();
   const now = new Date();
@@ -68,10 +78,11 @@ async function buildPlan(): Promise<Plan> {
   const usable = isSetUp(config);
   const t = text();
   const texts = { ...t.plan, dayLabel: t.dayLabel };
-  const wakes = usable ? planWakes(days, config, texts, now) : [];
+  const followed = usable || isSignedOut(days);
+  const wakes = followed ? planWakes(days, config, texts, now) : [];
   const { homework } = config.notifications;
 
-  const checks = usable
+  const checks = followed
     ? planChecks(days, config, wakes, config.scheduleUpdate, homework.enabled, lastAttempt ?? updatedAt, now)
     : [];
   if (usable && wantsAssignments()) {
@@ -190,7 +201,15 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
     return configSaved();
   }
   const config = getConfig();
-  if (!isSetUp(config)) return;
+  if (!isSetUp(config)) {
+    // Every check reminds the user, until the stored schedule has run out.
+    const { problems, errors } = text();
+    if (isSignedOut((await loadCurrent()).days)) {
+      AlarmEngine?.notifyProblem(problems.loginTitle, problems.login(errors.notLoggedIn));
+      await replan(true);
+    }
+    return;
+  }
   try {
     // The alarm comes first.
     if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
@@ -215,6 +234,11 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
           problems.checkTitle,
           problems.check(message),
         );
+      } else if (reason !== "assignments") {
+        // One failure is nothing to worry about, but nobody would notice if all of them fail.
+        const { days, updatedAt } = await loadCurrent();
+        if (isOutdated(days, updatedAt, new Date()))
+          AlarmEngine?.notifyProblem(problems.outdatedTitle, problems.outdated(message));
       }
     }
   }

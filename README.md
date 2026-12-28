@@ -99,7 +99,8 @@ On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget*
 - If you snooze but get up anyway, press **Turn off** on the notification (Android) or the countdown on the lock screen (iPhone) to stop it from ringing again.
 - On iPhone, don't swipe the app away in the app switcher. iOS then stops checking for changes until you open it again. Alarms that are already set still ring.
 - **Log out** in the settings deletes your login, schedule and assignments from the phone. Do that before you give the phone to someone else.
-- If you change your Unilogin password, the app notifies you that you have to log in again.
+- If you change your Unilogin password, the app notifies you that you have to log in again. Until you do, the alarm follows the last schedule that was fetched, which covers this week and the next.
+- The schedule is checked at least once a day, also if you remove all the chosen times. If that fails for more than a day, the app notifies you, because it may not know about tomorrow.
 
 ## Building the app yourself
 
