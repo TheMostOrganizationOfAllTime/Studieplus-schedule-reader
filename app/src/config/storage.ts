@@ -37,7 +37,8 @@ export async function loadConfig(): Promise<Config> {
   }
   return {
     ...withDefaults(defaultConfig, saved),
-    password: await loadPassword(),
+    // iOS keeps the password when the app is deleted. The first save then removes it.
+    password: raw ? await loadPassword() : "",
   };
 }
 

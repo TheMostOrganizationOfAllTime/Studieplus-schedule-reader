@@ -1,4 +1,4 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { addDays, mondayOf, parseIsoDate } from "../lib/times.ts";
 import {
   getTeacherWeek,
@@ -13,7 +13,7 @@ import {
   type Teacher,
 } from "../lib/types.ts";
 import {
-  compileAllSchedules,
+  compileCurrentSchedules,
   getLocallyStoredSchedules,
   isTeacher,
   updateSchedule,
@@ -25,12 +25,16 @@ import { existsSync, readFileSync } from "node:fs";
 const app = express();
 const PORT = 3000;
 const ALLOWSHOWINGPERSONALSCHEDULE =
-  process.env.ALLOW_PERSONAL_SCHEDULE !== "false";
+  process.env.ALLOW_PERSONAL_SCHEDULE === "true";
 // Must be "HH:mm", separated by commas
 const RECHECKTIMES = (process.env.RECHECK_TIMES || "16:00")
   .split(",")
   .map((time) => time.trim());
 const RETRY_MS = 10 * 60_000;
+// Every week is a request to Studie+ with the login of whoever hosts the server.
+const MAX_WEEKS = 10;
+const weeksOf = (value: unknown): number =>
+  Math.min(Math.max(Math.floor(Number(value)) || 1, 1), MAX_WEEKS);
 
 for (const time of RECHECKTIMES)
   if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) {
@@ -75,7 +79,7 @@ function getNextRun(): Date {
 async function refreshSchedules(): Promise<void> {
   try {
     console.log("Fetching all schedules...");
-    await compileAllSchedules(cfg, new Date(), 2);
+    await compileCurrentSchedules(cfg);
     console.log("All schedules are up to date.");
   } catch (e) {
     console.error(
@@ -109,8 +113,7 @@ async function startScheduler(): Promise<void> {
 
 startScheduler();
 
-// app.use(cookieParser())
-app.use(express.json());
+app.disable("x-powered-by");
 
 app.listen(PORT, () => console.log(`Server running on port: ${PORT}`));
 
@@ -125,7 +128,7 @@ app.get("/api/teacher/:input", async (req, res) => {
     weeks: string | undefined;
     from: string | undefined;
   };
-  const weeks = Number(params.weeks) || 1;
+  const weeks = weeksOf(params.weeks);
   const from = mondayOf(
     params.from ? (parseIsoDate(params.from) ?? new Date()) : new Date(),
   );
@@ -209,7 +212,7 @@ app.get("/api/student", async (req, res) => {
     return res.status(200).json(getLocallyStoredSchedules(classes));
 
   if (ALLOWSHOWINGPERSONALSCHEDULE) {
-    const weeks = Number(params.weeks) || 1;
+    const weeks = weeksOf(params.weeks);
     const from = mondayOf(
       params.from ? (parseIsoDate(params.from) ?? new Date()) : new Date(),
     );
@@ -245,4 +248,14 @@ app.get("/api/newestSchedule", async (req, res) => {
         ? schedule.find((schDay) => schDay.date.getTime() == day.getTime())
         : schedule,
     );
+});
+
+// The details are only for whoever hosts the server. Express would send them to everyone.
+app.use((e: unknown, _req: Request, res: Response, next: NextFunction) => {
+  console.error(e instanceof ScheduleError ? e.message : e);
+  if (res.headersSent) return next(e);
+  const status = (e as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status >= 400 && status < 500)
+    return res.status(status).send("Bad request");
+  return res.status(500).send("Something went wrong. The log of the server says what.");
 });

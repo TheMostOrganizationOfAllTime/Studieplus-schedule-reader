@@ -64,7 +64,11 @@ function Main() {
       }
       const key = url?.match(/^studiealarm:\/\/lesson\?key=(.+)$/)?.[1];
       if (!key) return;
-      setLink({ key: decodeURIComponent(key) });
+      try {
+        setLink({ key: decodeURIComponent(key) });
+      } catch {
+        return; // any website or app can open a link, also a broken one
+      }
       setScreen((s) => (ready ? "schedule" : s));
     };
     void Linking.getInitialURL().then((url) => open(url ?? AlarmEngine?.takeLink?.()));

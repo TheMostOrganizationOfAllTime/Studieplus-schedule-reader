@@ -9,10 +9,10 @@ import {
   type Day,
 } from "../../../lib/types";
 import { fetchClassSchedule } from "../api/server";
-import { getConfig, updateConfig } from "../config/store";
+import { configSaved, getConfig, updateConfig } from "../config/store";
 import { text } from "../i18n";
 import type { Config } from "../types";
-import { login } from "./unilogin";
+import { clearLoginCookies, login } from "./unilogin";
 
 export interface StoredWeek {
   updatedAt: Date;
@@ -170,6 +170,18 @@ async function updateWithUnilogin(mondays: Date[]): Promise<void> {
     return fetched;
   });
   for (const { monday, days } of weeks) saveWeek(monday, days);
+}
+
+/** Removes the login from the phone, with everything that was fetched with it. */
+export function logOut(): Promise<void> {
+  // In the queue, so a check that is running can't save anything afterwards.
+  return exclusive(async () => {
+    updateConfig({ username: "", password: "", utoken: null, registeredAbsence: null });
+    for (const entry of Paths.document.list())
+      if (entry instanceof File && /^(schedule_.*|assignments|invitations)\.json$/.test(entry.name)) entry.delete();
+    await clearLoginCookies();
+    await configSaved();
+  });
 }
 
 // ───────────────────────── class server ─────────────────────────

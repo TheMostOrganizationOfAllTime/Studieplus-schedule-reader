@@ -89,10 +89,12 @@ function buildLoginScript(
   if (window.__uniloginRunning) return;
   window.__uniloginRunning = true;
 
-  var USERNAME = ${JSON.stringify(username)};
-  var PASSWORD = ${JSON.stringify(password)};
+  // Checked here too, because the WebView doesn't ask the app about every navigation.
+  var onUnilogin = location.protocol === "https:" && /(^|\.)unilogin\.dk$/.test(location.hostname);
+  var USERNAME = onUnilogin ? ${JSON.stringify(username)} : "";
+  var PASSWORD = onUnilogin ? ${JSON.stringify(password)} : "";
   var INSTNR = ${JSON.stringify(instnr)};
-  var onStudie = location.hostname === ${JSON.stringify(STUDIE_HOST)};
+  var onStudie = location.protocol === "https:" && location.hostname === ${JSON.stringify(STUDIE_HOST)};
   var started = Date.now();
   var acted = null;
 
@@ -120,8 +122,9 @@ function buildLoginScript(
   log("page " + location.hostname + location.pathname);
 
   var timer = setInterval(function () {
-    var onPasswordPage = visible($('input[name="password"]'));
-    var onCredentialPage = visible($("input#username")) || onPasswordPage;
+    var onPasswordPage = onUnilogin && visible($('input[name="password"]'));
+    var onUsernamePage = onUnilogin && visible($("input#username"));
+    var onCredentialPage = onUsernamePage || onPasswordPage;
     var err = fieldError();
     if (err && onCredentialPage) {
       stop();
@@ -158,7 +161,7 @@ function buildLoginScript(
       acted = "picker";
       log("picker");
       clickLater($('button[name="selectedIdp"][value="uni_idp"]'));
-    } else if (visible($("input#username"))) {
+    } else if (onUsernamePage) {
       acted = "username";
       log("username");
       fill($("input#username"), USERNAME);
@@ -259,6 +262,15 @@ const setInstnrCookie = (instnr: string) =>
     secure: true,
   }, WEBVIEW_COOKIES);
 
+/** Removes the sessions the pages left behind. The app sends its own utoken, so it doesn't need them. */
+export async function clearLoginCookies(): Promise<void> {
+  try {
+    await CookieManager.clearAll(WEBVIEW_COOKIES);
+  } catch (e) {
+    console.warn("Unilogin: could not clear the cookies", e);
+  }
+}
+
 /** Step 1: the Unilogin flow, ending with the utoken cookie. */
 async function loginWithCredentials(
   username: string,
@@ -341,6 +353,9 @@ async function captureParams(instnr: string): Promise<StudieParams | null> {
   });
 }
 
+/** Goes up with every login, so an old one doesn't clear the cookies of the one that replaced it. */
+let attempts = 0;
+
 /**
  * Logs in through Unilogin, then reads strongName and permutation from /skema/.
  * Never throws: failures come back as { ok: false, reason }. `params` is null if
@@ -351,10 +366,15 @@ export async function login(
   password: string,
   instnr: string = DEFAULT_INSTNR,
 ): Promise<LoginResult> {
+  const attempt = ++attempts;
   finishCapture?.(null); // cancel an earlier capture that is still running
-  const result = await loginWithCredentials(username, password, instnr);
-  if (!result.ok) return result;
-  return { ...result, params: await captureParams(instnr) };
+  try {
+    const result = await loginWithCredentials(username, password, instnr);
+    if (!result.ok) return result;
+    return { ...result, params: await captureParams(instnr) };
+  } finally {
+    if (attempt === attempts) await clearLoginCookies();
+  }
 }
 
 /** Called by <UniloginHost/> for every message the script sends. */

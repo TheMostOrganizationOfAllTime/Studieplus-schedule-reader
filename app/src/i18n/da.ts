@@ -364,6 +364,10 @@ export const da: Texts = {
     logInAgain: "Log ind igen",
     loggingIn: "Logger ind…",
     loggedIn: "Du er logget ind.",
+    logOut: "Log ud",
+    logOutTitle: "Vil du logge ud?",
+    logOutText:
+      "Dit brugernavn, din adgangskode og det skema og de opgaver, der er gemt på denne telefon, bliver slettet. Der er ingen alarmer, før du logger ind igen.",
     classServerText: "Adressen på en server, der kører dette projekt, og de hold, du går på.",
     address: "Adresse",
     serverDown: "Serveren svarer ikke",
