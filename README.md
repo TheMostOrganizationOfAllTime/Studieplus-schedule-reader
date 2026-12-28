@@ -237,6 +237,8 @@ Studie+ sends numbers and texts without saying what they are. `lib/knownFormats.
 
 GitHub compares the formats every day and opens an issue when something changed. You can do the same with `npm run formats`, and `npm run formats -- --update` writes the new formats to `knownFormats.ts`. Fields that are new get no name, and only need one if the app uses them. GitHub pauses the daily check when nothing has happened in the repository for 60 days, and it can be turned on again under **Actions**.
 
+The class server reads in the same way. It writes in its log when something changed, and keeps handing out the last schedules it could read for up to 48 hours. After that the app uses its own copy.
+
 What the app sends, such as a reason for absence, doesn't adapt. It fails with an error until the code is changed.
 
 ### Languages and tests

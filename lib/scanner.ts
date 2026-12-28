@@ -13,6 +13,7 @@ import {
   parseIsoDate,
   startOfDayOf,
 } from "./times.ts";
+import { keepEarlierStart } from "./wake.ts";
 import { existsSync, readFileSync, statSync, writeFileSync } from "fs";
 import { dataPath } from "./paths.ts";
 
@@ -144,6 +145,8 @@ export async function compileAllSchedules(
 
   // Track lesson signatures to avoid repeatedly searching arrays.
   const seen = new Map<string, Set<string>>();
+  // Days where Studie+'s format had changed, so lessons can be missing.
+  const guessed = new Set<string>();
 
   const concurrency = 20;
   let nextTask = 0;
@@ -163,6 +166,7 @@ export async function compileAllSchedules(
         if (day.date < startOfDayOf(date)) continue;
 
         const key = dateKey(day.date);
+        if (day.guessed) guessed.add(key);
 
         for (const lesson of day.lessons) {
           const signature = JSON.stringify([
@@ -206,7 +210,25 @@ export async function compileAllSchedules(
     }
   }
 
+  if (guessed.size > 0 && existsSync(dataPath("allSchedules.json")))
+    keepEarlierDays(schedules, JSON.parse(readFileSync(dataPath("allSchedules.json"), "utf8")), guessed, classes);
   writeFileSync(dataPath("allSchedules.json"), JSON.stringify(schedules));
+}
+
+type Schedules = Record<string, Record<string, Lesson[]>>;
+
+/** On guessed days, a class keeps the day it had if that starts earlier. The app does the same with a login. */
+export function keepEarlierDays(schedules: Schedules, before: Schedules, guessed: Set<string>, classes?: string[]): void {
+  for (const [cl, days] of Object.entries(before)) {
+    if (classes && !classes.includes(cl)) continue;
+    for (const [key, stored] of Object.entries(days)) {
+      const date = parseIsoDate(key);
+      if (!date || !guessed.has(key)) continue;
+      const old: Day = { date, lessons: stored.map((l) => Lesson.fromJSON(l)) };
+      const now: Day = { date, lessons: schedules[cl]?.[key] ?? [], guessed: true };
+      if (keepEarlierStart(now, old) === old) (schedules[cl] ??= {})[key] = old.lessons;
+    }
+  }
 }
 
 /** They are fetched every day, so this is two failures in a row. */
