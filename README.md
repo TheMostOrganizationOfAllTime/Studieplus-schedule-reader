@@ -101,6 +101,7 @@ On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget*
 - **Log out** in the settings deletes your login, schedule and assignments from the phone. Do that before you give the phone to someone else.
 - If you change your Unilogin password, the app notifies you that you have to log in again. Until you do, the alarm follows the last schedule that was fetched, which covers this week and the next.
 - The schedule is checked at least once a day, also if you remove all the chosen times. If that fails for more than a day, the app notifies you, because it may not know about tomorrow.
+- Studie+ can change how it sends the schedule without telling anyone. The app adapts to most changes. If it can't, it tells you, keeps the alarm it had, and never takes an answer it can't read for a day off.
 
 ## Building the app yourself
 
@@ -224,6 +225,21 @@ TZ=Europe/Copenhagen npm run server
 - `app/src` is the app, written in React Native with Expo. `lib/sync.ts` turns the schedule and the settings into a plan.
 - `app/modules/alarm-engine` is the native part, in Kotlin for Android and Swift for iPhone. It follows the last plan it was given, so the alarm rings even if the rest of the app isn't running.
 - `app/targets/AlarmWidgets` has the iPhone widgets.
+
+### When Studie+ changes its format
+
+Studie+ sends numbers and texts without saying what they are. `lib/knownFormats.ts` has the order of the fields for each type, and each type has a checksum that changes when its fields do. An answer is read in these steps:
+
+1. If all checksums are known, every value is read by its place, and none may be left over.
+2. If a checksum is new, the format is read from the public program behind Studie+'s page (`pageProgram.ts`) and compared with the known one, so the fields keep their meaning when others are added, removed or moved.
+3. If that fails, `decoder.ts` searches for lessons by their patterns. The user is asked to check the alarm, and the alarm isn't moved later because of it.
+4. If there is nothing to find either, it is an error, and the last schedule is kept.
+
+GitHub compares the formats every day and opens an issue when something changed. You can do the same with `npm run formats`, and `npm run formats -- --update` writes the new formats to `knownFormats.ts`. Fields that are new get no name, and only need one if the app uses them. GitHub pauses the daily check when nothing has happened in the repository for 60 days, and it can be turned on again under **Actions**.
+
+What the app sends, such as a reason for absence, doesn't adapt. It fails with an error until the code is changed.
+
+### Languages and tests
 
 To add a language, translate `src/i18n/en.ts` and add it to `languages.ts` next to it. The native parts have a few texts of their own: `android/src/main/res/values/strings.xml` and `ios/Core/Sources/Texts.swift` in `alarm-engine`, and `languages/en.json` for what the iPhone itself asks.
 
