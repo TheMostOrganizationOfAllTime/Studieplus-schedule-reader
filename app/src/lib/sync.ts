@@ -210,11 +210,19 @@ function tellAboutFormat(): boolean {
 }
 
 /** Runs without any screen, started by the native side at the times planned in planChecks. */
-export async function backgroundCheck({ reason, work, short = false }: CheckRequest): Promise<void> {
+export async function backgroundCheck(request: CheckRequest): Promise<void> {
+  await check(request);
+  await configSaved();
+  // Last, because installing an update closes the app. Someone who pressed a button is still waiting.
+  if (request.reason !== "button")
+    await updateAutomatically().catch((e) => console.warn("Could not update the app", e));
+}
+
+async function check({ reason, work, short = false }: CheckRequest): Promise<void> {
   await initConfig();
   if (reason === "button") {
     await joinGroup(JSON.parse(work ?? "{}") as JoinRequest);
-    return configSaved();
+    return;
   }
   const config = getConfig();
   if (!isSetUp(config)) {
@@ -261,7 +269,4 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
       }
     }
   }
-  await configSaved();
-  // Last, because installing an update closes the app.
-  await updateAutomatically().catch((e) => console.warn("Could not update the app", e));
 }
