@@ -11,6 +11,7 @@ import type { Day, Lesson } from "../../../lib/types";
 import { attended, defaultDay, lessonKey } from "../../../lib/wake";
 import { AlarmCard, type SkipLink } from "../components/AlarmCard";
 import { DayGrid, GUTTER } from "../components/DayGrid";
+import { FormatWarning } from "../components/FormatStatus";
 import { Header } from "../components/Header";
 import { LessonSheet } from "../components/LessonSheet";
 import { PickerDialog } from "../components/PickerDialog";
@@ -145,6 +146,7 @@ function Schedule({ start, link, skipLink, onSkipLinkUsed, onOpenSettings }: Pro
           <Text style={styles.warningText}>{t.permission}</Text>
         </Pressable>
       )}
+      <FormatWarning />
       <AlarmCard link={skipLink} onLinkUsed={onSkipLinkUsed} />
 
       <View style={styles.weekBar}>

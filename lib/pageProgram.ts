@@ -73,6 +73,7 @@ export class PageProgram {
   readonly permutation: string;
   private readonly code: string;
   private found: Functions | null = null;
+  private classes: Map<string, string> | null = null;
 
   /** `file` is what <permutation>.cache.js holds. */
   constructor(file: string, permutation = "") {
@@ -175,8 +176,28 @@ export class PageProgram {
 
   /** The class that has this number in the program: a cast only says the number. */
   private className(id: string): string | undefined {
-    const name = new RegExp(String.raw`=${NAME}\(${NAME},'([\w$/]+)',${id}[,)]`).exec(this.code)?.[1];
-    return name?.replace(/\//g, "$");
+    if (!this.classes) {
+      this.classes = new Map();
+      const made = new RegExp(String.raw`=${NAME}\(${NAME},'([\w$/]+)',(\d+)[,)]`, "g");
+      for (const m of this.code.matchAll(made)) if (!this.classes.has(m[2])) this.classes.set(m[2], m[1].replace(/\//g, "$"));
+    }
+    return this.classes.get(id);
+  }
+
+  /**
+   * What follows `<name>=` where it matches the pattern. A plain search for the name comes first, because a phone
+   * needs a tenth of a second to search the whole program with a pattern.
+   */
+  private assigned(name: string, pattern: RegExp): RegExpExecArray | null {
+    const start = `${name}=`;
+    for (let at = this.code.indexOf(start); at !== -1; at = this.code.indexOf(start, at + 1)) {
+      if (at > 0 && /[\w$]/.test(this.code[at - 1])) continue;
+      const after = new RegExp(pattern, "y");
+      after.lastIndex = at + start.length;
+      const found = after.exec(this.code);
+      if (found) return found;
+    }
+    return null;
   }
 
   /** The names of an enum's values, in order. Null if the function doesn't create an enum. */
@@ -193,8 +214,8 @@ export class PageProgram {
     }
     return (
       values?.map((value) => {
-        const made = new RegExp(String.raw`(?<![\w$])${quoted(value)}=new ${NAME}\((?:'([^']*)'|(${NAME}))`).exec(this.code);
-        const text = made?.[1] ?? (made?.[2] && new RegExp(String.raw`(?<![\w$])${quoted(made[2])}='([^']*)'`).exec(this.code)?.[1]);
+        const made = this.assigned(value, new RegExp(String.raw`new ${NAME}\((?:'([^']*)'|(${NAME}))`));
+        const text = made?.[1] ?? (made?.[2] && this.assigned(made[2], /'([^']*)'/)?.[1]);
         return text || "?";
       }) ?? null
     );

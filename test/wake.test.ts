@@ -7,6 +7,7 @@ import {
   defaultDay,
   ignoreReason,
   isOutdated,
+  keepEarlierStart,
   lessonKey,
   placeLessons,
   planAssignmentChecks,
@@ -63,6 +64,20 @@ const weeks = (...lessons: Lesson[]): Day[] =>
 const hm = (ms: number) => dateToHhmm(new Date(ms));
 const at = (day: number, h: number, m = 0) =>
   new Date(2026, 11, 7 + day, h, m);
+
+test("a day that was read with doubt never starts later than was known", () => {
+  const day = (hour: number, guessed = false) => ({
+    date: new Date(2026, 11, 7), guessed,
+    lessons: [new Lesson(new Date(2026, 11, 7, hour), new Date(2026, 11, 7, hour + 1))],
+  });
+  const empty = { date: new Date(2026, 11, 7), guessed: true, lessons: [] };
+  assert.equal(keepEarlierStart(day(10, true), day(8)).lessons[0].start.getHours(), 8);
+  assert.equal(keepEarlierStart(day(8, true), day(10)).lessons[0].start.getHours(), 8);
+  assert.equal(keepEarlierStart(empty, day(8)).lessons.length, 1);
+  // Without doubt, the new one is right.
+  assert.equal(keepEarlierStart(day(10), day(8)).lessons[0].start.getHours(), 10);
+  assert.equal(keepEarlierStart(day(10, true), undefined).lessons[0].start.getHours(), 10);
+});
 
 test("wakes you getting-ready time plus travel time before the first lesson", () => {
   const plan = planWakes(weeks(lesson(1, "09:35", "10:35"), lesson(1, "08:15", "09:15")), settings(), texts, at(0, 20));

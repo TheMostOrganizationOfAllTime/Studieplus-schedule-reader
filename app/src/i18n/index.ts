@@ -1,5 +1,5 @@
 import { RefusedError } from "../../../lib/program";
-import { ScheduleError } from "../../../lib/types";
+import { FormatError, ScheduleError } from "../../../lib/types";
 import { useConfig } from "../config/ConfigContext";
 import { getConfig } from "../config/store";
 import type { Texts } from "./en";
@@ -18,5 +18,6 @@ export function errorText(e: unknown): string {
   if (e instanceof RefusedError) return errors.refused(e.message);
   if (!(e instanceof ScheduleError)) return e.message;
   console.warn(e.message);
+  if (e instanceof FormatError) return errors.format;
   return e.message.startsWith("Could not reach") ? errors.unreachable : errors.badAnswer(/HTTP \d+/.exec(e.message)?.[0]);
 }

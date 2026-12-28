@@ -79,6 +79,7 @@ export const en = {
     check: (error: string) => `${error}. The alarm follows the last schedule that was fetched.`,
     outdatedTitle: "Your schedule is out of date",
     outdated: (error: string) => `${error}. Open the app and check your next alarm.`,
+    formatTitle: "Studie+ has changed, so check your alarm",
   },
 
   /** Notifications about assignments. */
@@ -106,11 +107,28 @@ export const en = {
     /** `code`: "HTTP 500", if there is one. */
     badAnswer: (code?: string) => `Studie+ didn't answer as expected${code ? ` (${code})` : ""}`,
     /** `reason` is Studie+'s own text, and can be empty. */
+    format: "Studie+ has changed, and the app can't read its answer",
     refused: (reason: string) => `Studie+ didn't allow it${reason ? `: ${reason}` : ""}`,
     notLoggedIn: "Not logged in",
     loginNotAccepted: "Studie+ did not accept the new login",
     nothingChosen: "No server or classes chosen",
     server: "The server didn't send a schedule",
+  },
+
+  // ───────────────────────── changes to Studie+ ─────────────────────────
+
+  format: {
+    title: "Changes to Studie+",
+    text: "Studie+ sometimes changes how it sends your schedule. The app checks that every time, and adapts when it can.",
+    changed: "Studie+ has changed",
+    expected: "Everything is as the app expects.",
+    differs: "The app reads your schedule, but isn't sure about a detail in it. The times are right.",
+    adapted: "Studie+ has changed something, and the app has adapted. You don't have to do anything.",
+    guessed: "The app found your lessons, but some could be missing. Check your next alarm against Studie+.",
+    unreadable: "The app can't read your schedule anymore. The alarm follows the last one that was fetched, so check it against Studie+.",
+    update: "Look for an update",
+    report: "Report it",
+    reportText: "A report opens on GitHub, where you can read it before you send it. It only says what Studie+ changed, nothing about you or your schedule.",
   },
 
   // ───────────────────────── the schedule ─────────────────────────

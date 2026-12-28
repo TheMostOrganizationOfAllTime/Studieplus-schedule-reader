@@ -55,6 +55,15 @@ export const attended = (day: Day, s: WakeSettings): Lesson[] =>
     .filter((l) => ignoreReason(l, s) === null)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 
+/**
+ * When the lessons had to be found by searching, the first one can be missing. Then the day as it was known before
+ * is kept if it starts earlier: being woken too early is better than too late.
+ */
+export function keepEarlierStart(day: Day, before: Day | undefined): Day {
+  const start = (d: Day) => Math.min(...d.lessons.filter(hasTime).map((l) => l.start.getTime()));
+  return day.guessed && before && start(before) < start(day) ? before : day;
+}
+
 /** The day the schedule should open on: the day of the current or next lesson, otherwise today. */
 export function defaultDay(days: Day[], s: WakeSettings, now: Date): Date {
   const next = days

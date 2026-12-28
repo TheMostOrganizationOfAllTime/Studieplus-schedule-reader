@@ -21,6 +21,7 @@ import { joinGroup, notifyEvaluated, notifyInvitations, planDeadlineNotification
 import { loadStored, updateAssignments, type StoredAssignments } from "./assignments";
 import { asksForReason, registeredAbsence } from "./absenceSettings";
 import { isSetUp } from "../types";
+import { takeFormatProblem } from "./studieFormat";
 import {
   currentMondays,
   loadWeek,
@@ -193,6 +194,20 @@ function checksAgain(): boolean {
   return !!wake && checkBefore > lastCheck && wake.at - Date.now() > (lastCheck + 1) * 60_000;
 }
 
+/**
+ * Notifies the user, once, that Studie+ has changed in a way that can make the alarm wrong. Trying again doesn't help
+ * against that, so it doesn't wait like the other problems.
+ */
+function tellAboutFormat(): boolean {
+  const { useLogin, notifications } = getConfig();
+  if (!useLogin || !notifications.problems.enabled) return false;
+  const status = takeFormatProblem();
+  if (!status) return false;
+  const { problems, format } = text();
+  AlarmEngine?.notifyProblem(problems.formatTitle, status.state === "guessed" ? format.guessed : format.unreadable);
+  return true;
+}
+
 /** Runs without any screen, started by the native side at the times planned in planChecks. */
 export async function backgroundCheck({ reason, work, short = false }: CheckRequest): Promise<void> {
   await initConfig();
@@ -213,6 +228,7 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
   try {
     // The alarm comes first.
     if (reason !== "assignments") await sync({ precise: reason === "wake" && !short, background: true });
+    tellAboutFormat();
     if (reason === "assignments" || assignmentsDue(config.assignmentUpdate, config.night, await assignmentsCheckedAt(), new Date()))
       await checkAssignments(true).catch((e) => {
         if (e instanceof LoginRejectedError) throw e;
@@ -223,7 +239,7 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
     const message = errorText(e);
     console.warn(`Background check (${reason}) failed:`, message);
     const { problems } = text();
-    if (config.notifications.problems.enabled) {
+    if (config.notifications.problems.enabled && !tellAboutFormat()) {
       if (e instanceof LoginRejectedError) {
         AlarmEngine?.notifyProblem(
           problems.loginTitle,

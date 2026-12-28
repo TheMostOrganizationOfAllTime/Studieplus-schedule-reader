@@ -54,6 +54,7 @@ export const da: Texts = {
     check: (error) => `${error}. Alarmen følger det skema, der sidst blev hentet.`,
     outdatedTitle: "Dit skema er forældet",
     outdated: (error) => `${error}. Åbn appen, og tjek din næste alarm.`,
+    formatTitle: "Studie+ er ændret, så tjek din alarm",
   },
 
   news: {
@@ -81,11 +82,28 @@ export const da: Texts = {
     internal: "Intern fejl",
     unreachable: "Kunne ikke få forbindelse til Studie+",
     badAnswer: (code) => `Studie+ svarede ikke som forventet${code ? ` (${code})` : ""}`,
+    format: "Studie+ er ændret, og appen kan ikke læse svaret",
     refused: (reason) => `Studie+ tillod det ikke${reason ? `: ${reason}` : ""}`,
     notLoggedIn: "Ikke logget ind",
     loginNotAccepted: "Studie+ accepterede ikke det nye login",
     nothingChosen: "Der er ikke valgt en server eller nogen hold",
     server: "Serveren sendte ikke et skema",
+  },
+
+  // ───────────────────────── ændringer i Studie+ ─────────────────────────
+
+  format: {
+    title: "Ændringer i Studie+",
+    text: "Studie+ ændrer nogle gange den måde, dit skema bliver sendt på. Appen holder øje med det hver gang og tilpasser sig, når den kan.",
+    changed: "Studie+ er ændret",
+    expected: "Alt er, som appen forventer.",
+    differs: "Appen læser dit skema, men er ikke sikker på en detalje i det. Tiderne er rigtige.",
+    adapted: "Studie+ har ændret noget, og appen har tilpasset sig. Du behøver ikke gøre noget.",
+    guessed: "Appen fandt dine lektioner, men der kan mangle nogle. Sammenlign din næste alarm med Studie+.",
+    unreadable: "Appen kan ikke længere læse dit skema. Alarmen følger det skema, der sidst blev hentet, så sammenlign den med Studie+.",
+    update: "Se efter en opdatering",
+    report: "Rapportér det",
+    reportText: "Rapporten åbner på GitHub, hvor du kan læse den, før du sender den. Den siger kun, hvad Studie+ har ændret, og intet om dig eller dit skema.",
   },
 
   schedule: {

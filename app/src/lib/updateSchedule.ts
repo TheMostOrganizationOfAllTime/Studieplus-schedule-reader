@@ -8,10 +8,12 @@ import {
   type Config as LibConfig,
   type Day,
 } from "../../../lib/types";
+import { keepEarlierStart } from "../../../lib/wake";
 import { fetchClassSchedule } from "../api/server";
 import { configSaved, getConfig, updateConfig } from "../config/store";
 import { text } from "../i18n";
 import type { Config } from "../types";
+import "./studieFormat"; // before anything is fetched
 import { clearLoginCookies, login } from "./unilogin";
 
 export interface StoredWeek {
@@ -178,7 +180,10 @@ async function updateWithUnilogin(mondays: Date[]): Promise<void> {
       fetched.push({ monday, days: await getWeek(cfg, monday) });
     return fetched;
   });
-  for (const { monday, days } of weeks) saveWeek(monday, days);
+  for (const { monday, days } of weeks) {
+    const stored = days.some((d) => d.guessed) ? ((await loadWeek(monday))?.days ?? []) : [];
+    saveWeek(monday, days.map((d) => keepEarlierStart(d, stored.find((s) => dateKey(s.date) === dateKey(d.date)))));
+  }
 }
 
 /** Removes the login from the phone, with everything that was fetched with it. */
