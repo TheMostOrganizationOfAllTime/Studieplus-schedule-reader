@@ -45,6 +45,18 @@ const work: string[] = [];
 const fine: string[] = [];
 const updated: Record<string, string> = {};
 
+/** Studie+ sometimes closes the connection halfway. That isn't a change, so it is tried a few times. */
+async function patiently<T>(download: () => Promise<T>, tries = 4): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await download();
+    } catch (e) {
+      if (i === tries) throw e;
+      await new Promise((resolve) => setTimeout(resolve, i * 5_000));
+    }
+  }
+}
+
 /** The parts of a program that the page only loads when it needs them. They are numbered from 1. */
 async function laterParts({ base }: Program<string>, permutation: string): Promise<string[]> {
   const parts: string[] = [];
@@ -58,13 +70,13 @@ async function laterParts({ base }: Program<string>, permutation: string): Promi
 
 const pages: PageProgram[] = [];
 for (const { name, program, methods } of PAGES) {
-  const page = await loadPage(null, program);
+  const page = await patiently(() => loadPage(null, program));
   if (!page) {
     work.push(`The program of the ${name} page isn't at ${program.base}${program.script} anymore.`);
     continue;
   }
   pages.push(page);
-  const parts = await laterParts(program, page.permutation);
+  const parts = await patiently(() => laterParts(program, page.permutation));
   for (const method of methods)
     if (!page.has(`'${method}'`) && !parts.some((part) => part.includes(method))) work.push(`The ${name} page no longer calls \`${method}\`.`);
   for (const service of Object.keys(program.services))
