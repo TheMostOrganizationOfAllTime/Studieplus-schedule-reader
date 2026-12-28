@@ -129,19 +129,7 @@ class AlarmEngineModule : Module() {
     }.runOnQueue(Queues.MAIN)
   }
 
-  private fun setPlan(json: String, background: Boolean) {
-    val store = Store(context)
-    val now = Clock.now()
-    val before = store.plan
-    store.savePlan(json)
-    if (store.plan.language != before.language) Notifications.renameChannels(context)
-    // A check just found an earlier lesson, so the alarm should already have rung. Only in the background:
-    // someone who is changing their settings is awake.
-    val missed = Scheduler.missedWake(store, store.plan, now)
-    if (background && missed != null && before.wakes.none { it.date == missed.date && it.at <= now })
-      EngineReceiver.ringIfDue(context, store, now)
-    Scheduler.stateChanged(context)
-  }
+  private fun setPlan(json: String, background: Boolean) = setPlan(context, json, background)
 
   private fun alarms() = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -172,6 +160,23 @@ class AlarmEngineModule : Module() {
   companion object {
     private const val PICK_SOUND = 7301
     private var instance: WeakReference<AlarmEngineModule>? = null
+
+    internal fun setPlan(context: Context, json: String, background: Boolean) {
+      val store = Store(context)
+      val now = Clock.now()
+      val before = store.plan
+      // One that is due right now, or that never rang, would be lost with the old plan.
+      val due = Scheduler.missedWake(store, before, now)
+      if (due != null && (background || now - due.at < 60_000)) EngineReceiver.ringIfDue(context, store, now)
+      store.savePlan(json)
+      if (store.plan.language != before.language) Notifications.renameChannels(context)
+      // A check just found an earlier lesson, so the alarm should already have rung. Only in the background:
+      // someone who is changing their settings is awake.
+      val past = Scheduler.pastWake(store, store.plan, now)
+      if (past == null || !background) store.quietDate = past?.date
+      EngineReceiver.ringIfDue(context, store, now)
+      Scheduler.stateChanged(context)
+    }
 
     /** Tells the app, if it is running, that the skipped day or the next alarm changed. */
     fun stateChanged() {

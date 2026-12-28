@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.IntentSender
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -150,6 +151,118 @@ class EngineTest {
     assertNotNull(notification("homework"))
     Notifications.show(app, store.plan, "problems", "x", "y")
     assertNull(notification("problems"))
+  }
+
+  // ───────────────────────── what could make an alarm get lost ─────────────────────────
+
+  private fun rang(): Boolean {
+    val services = generateSequence { startedService() }.toList()
+    return services.any { it.component?.className == AlarmService::class.java.name && it.action == null }
+  }
+
+  @Test
+  fun `an alarm that is due while something else happens still rings`() {
+    setNow(time(9, 7))
+    fire(Scheduler.REFRESH_WIDGETS) // plans everything again just before Android delivers the alarm
+    assertTrue(rang())
+    fire(Scheduler.WAKE)
+    assertFalse(rang())
+  }
+
+  @Test
+  fun `an alarm that is due while a new plan arrives still rings`() {
+    for ((day, background) in listOf(9 to true, 10 to false)) {
+      setNow(time(day, 7) + 500)
+      AlarmEngineModule.setPlan(app, plan(twoDays), background)
+      assertTrue(rang())
+      AlarmEngineModule.setPlan(app, plan(twoDays), background)
+      assertFalse(rang())
+    }
+  }
+
+  @Test
+  fun `someone who changes the time while awake isn't woken, but a later time still counts`() {
+    setNow(time(9, 6, 50))
+    fun wakeAt(hour: Int, minute: Int) = plan(wake(9, time(9, hour, minute), time(9, 8, 15)))
+    AlarmEngineModule.setPlan(app, wakeAt(6, 45), false)
+    AlarmEngineModule.setPlan(app, wakeAt(6, 45), true)
+    fire(Scheduler.REFRESH_WIDGETS)
+    assertFalse(rang())
+    AlarmEngineModule.setPlan(app, wakeAt(7, 0), false)
+    setNow(time(9, 7))
+    fire(Scheduler.WAKE)
+    assertTrue(rang())
+  }
+
+  @Test
+  fun `a check that finds an earlier lesson rings right away`() {
+    setNow(time(9, 6, 50))
+    AlarmEngineModule.setPlan(app, plan(wake(9, time(9, 6, 45), time(9, 8))), true)
+    assertTrue(rang())
+  }
+
+  @Test
+  fun `an alarm at the start of the lesson rings`() {
+    load(plan(wake(9, time(9, 8, 15), time(9, 8, 15))))
+    setNow(time(9, 8, 15))
+    fire(Scheduler.WAKE)
+    assertTrue(rang())
+  }
+
+  @Test
+  fun `a snooze that ended while the phone was off only rings if it still makes sense`() {
+    store.handledDate = "2026-12-09"
+    store.snoozeUntil = time(9, 7, 9)
+    setNow(time(9, 7, 40))
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertTrue(rang())
+    store.snoozeUntil = time(9, 7, 9)
+    setNow(time(9, 20))
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertFalse(rang())
+    assertEquals(0, store.snoozeUntil)
+  }
+
+  @Test
+  fun `an alarm that is cut off rings again and one that is stopped doesn't`() {
+    setNow(time(9, 7))
+    fire(Scheduler.WAKE)
+    rang()
+    val service = Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1)
+    assertEquals(time(9, 7, 2), nextClock())
+    service.destroy() // the user didn't do this
+    setNow(time(9, 7, 2))
+    fire(Scheduler.SNOOZE_OVER)
+    assertTrue(rang())
+
+    val again = Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1).get()
+    again.onStartCommand(AlarmService.stopIntent(app), 0, 2)
+    assertEquals(0, store.snoozeUntil)
+    assertEquals(time(10, 7), nextClock())
+  }
+
+  @Test
+  fun `a phone with its alarm volume all the way down still makes a sound`() {
+    val audio = app.getSystemService(AudioManager::class.java)
+    audio.setStreamVolume(AudioManager.STREAM_ALARM, 0, 0)
+    setNow(time(9, 7))
+    val service = Robolectric.buildService(AlarmService::class.java, Intent()).create().startCommand(0, 1).get()
+    assertTrue(audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0)
+    service.onStartCommand(AlarmService.stopIntent(app), 0, 2)
+    assertEquals(0, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+  }
+
+  @Test
+  fun `a check that was missed is made after a restart, and after moving to another time zone`() {
+    load(plan(checks = """{"at":${time(8, 21)},"reason":"routine","date":null}"""))
+    val checks = { generateSequence { startedService() }.count { it.component?.className == ScheduleCheckService::class.java.name } }
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertEquals(0, checks())
+    fire(Intent.ACTION_TIMEZONE_CHANGED)
+    assertEquals(1, checks())
+    setNow(time(8, 22))
+    fire(Intent.ACTION_BOOT_COMPLETED)
+    assertEquals(1, checks())
   }
 
   // ───────────────────────── assignments ─────────────────────────

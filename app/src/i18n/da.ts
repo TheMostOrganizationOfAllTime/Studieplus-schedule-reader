@@ -52,6 +52,8 @@ export const da: Texts = {
     login: (error) => `${error}. Indtil da følger alarmen det skema, der sidst blev hentet.`,
     checkTitle: "Kunne ikke tjekke dagens skema",
     check: (error) => `${error}. Alarmen følger det skema, der sidst blev hentet.`,
+    outdatedTitle: "Dit skema er forældet",
+    outdated: (error) => `${error}. Åbn appen, og tjek din næste alarm.`,
   },
 
   news: {

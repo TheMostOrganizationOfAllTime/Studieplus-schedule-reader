@@ -182,6 +182,9 @@ export const placeAndTime = (l: Lesson): string =>
     .filter(Boolean)
     .join(" · ");
 
+/** An entry for the whole day starts at midnight. That isn't a time to get up for. */
+const hasTime = (l: Lesson): boolean => dateToHhmm(l.start) !== "00:00";
+
 /** One wake-up for every coming day with lessons. */
 export function planWakes(
   days: Day[],
@@ -192,7 +195,7 @@ export function planWakes(
   if (!s.enabled) return [];
   return days
     .flatMap((day) => {
-      const first = attended(day, s)[0];
+      const first = attended(day, s).find(hasTime);
       if (!first || first.start <= now) return [];
       return [
         {
@@ -265,6 +268,9 @@ export interface CheckSettings extends RoutineSettings {
 
 const HOMEWORK_CHECK_MINUTES = 3;
 const DAYS_OF_CHECKS = 7;
+/** Each check plans the next ones. So that never ends, every day of this many has at least one, at this time. */
+const DAYS_WITH_A_CHECK = 14;
+const DAILY_CHECK = "16:00";
 
 /** At the chosen times, or the chosen interval after the last update. */
 function planRoutine(c: RoutineSettings, lastUpdate: Date | null, now: Date): number[] {
@@ -314,10 +320,27 @@ export function planChecks(
   }
   for (const at of planRoutine(c, lastUpdate, now))
     checks.push({ at, reason: "routine", date: null });
+  // The ones for an alarm don't count, because they are dropped when the day is skipped.
+  const covered = new Set(checks.filter((x) => x.date === null).map((x) => dateKey(new Date(x.at))));
+  for (let i = 0; i < DAYS_WITH_A_CHECK; i++) {
+    const at = addDays(now, i);
+    if (covered.has(dateKey(at))) continue;
+    at.setMinutes(hhmmToMinutes(DAILY_CHECK));
+    checks.push({ at: at.getTime(), reason: "routine", date: null });
+  }
   return checks
     .filter((x) => x.at > now.getTime())
     .sort((a, b) => a.at - b.at);
 }
+
+/** With one check a day, this is two in a row that failed. */
+const OUTDATED_MS = 36 * 3_600_000;
+
+/** Whether the stored schedule is too old to trust that there is nothing to get up for. */
+export const isOutdated = (days: Day[], updatedAt: Date | null, now: Date): boolean =>
+  !updatedAt ||
+  now.getTime() - updatedAt.getTime() > OUTDATED_MS ||
+  !days.some((d) => dateKey(d.date) === dateKey(addDays(now, 1)));
 
 export interface AssignmentCheckSettings extends RoutineSettings {
   /** Only with an interval: chosen times always count. */

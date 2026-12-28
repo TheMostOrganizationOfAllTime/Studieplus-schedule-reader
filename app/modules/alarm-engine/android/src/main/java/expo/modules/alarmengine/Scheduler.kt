@@ -32,7 +32,7 @@ object Scheduler {
     val wake = plan.wakes.firstOrNull { it.at > now && it.date != store.handledDate && it.date != store.skipDate }
     setClock(context, WAKE, wake?.at)
 
-    setClock(context, SNOOZE_OVER, store.snoozeUntil.takeIf { it > now })
+    setSnooze(context, store.snoozeUntil.takeIf { it > now })
 
     set(context, SKIP_OVER, store.skipDate?.let { skipEnd(plan, it) })
 
@@ -56,14 +56,24 @@ object Scheduler {
     manager(context).set(AlarmManager.RTC, refresh, pending(context, REFRESH_WIDGETS, refresh))
   }
 
+  fun setSnooze(context: Context, at: Long?) = setClock(context, SNOOZE_OVER, at)
+
   /** The next day with an alarm, also if it is being skipped. */
   fun nextWake(store: Store, plan: Plan, now: Long): Wake? =
     plan.wakes.firstOrNull { it.at > now && it.date != store.handledDate }
 
+  /** How late an alarm may still ring when the lesson has begun. It can be set to the start of the lesson itself. */
+  const val LATE = 10 * 60_000L
+
   /** An alarm whose time has passed while its first lesson hasn't begun yet, and that never rang. */
   fun missedWake(store: Store, plan: Plan, now: Long): Wake? =
+    pastWake(store, plan, now)?.takeIf { it.date != store.quietDate }
+
+  /** The same, also if the user was awake when its time was set. */
+  fun pastWake(store: Store, plan: Plan, now: Long): Wake? =
     plan.wakes.firstOrNull {
-      now >= it.at && now < it.lessonStart && it.date != store.handledDate && it.date != store.skipDate
+      now >= it.at && now < maxOf(it.lessonStart, it.at + LATE) &&
+        it.date != store.handledDate && it.date != store.skipDate
     }
 
   /** The day that "not coming" is about: the next one with an alarm, or tomorrow if there is none. */

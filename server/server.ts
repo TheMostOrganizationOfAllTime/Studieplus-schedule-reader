@@ -15,6 +15,7 @@ import {
 import {
   compileCurrentSchedules,
   getLocallyStoredSchedules,
+  schedulesOutdated,
   isTeacher,
   updateSchedule,
 } from "../lib/scanner.ts";
@@ -75,6 +76,8 @@ function getNextRun(): Date {
   );
 }
 
+let retry: NodeJS.Timeout | undefined;
+
 /** Fetches all schedules. If that fails, the old ones are kept and it is tried again later. */
 async function refreshSchedules(): Promise<void> {
   try {
@@ -89,7 +92,10 @@ async function refreshSchedules(): Promise<void> {
       console.error(
         "The server won't log in again until you have run the setup and restarted it.",
       );
-    else setTimeout(refreshSchedules, RETRY_MS);
+    else {
+      clearTimeout(retry); // or every day of failures would add one more
+      retry = setTimeout(refreshSchedules, RETRY_MS);
+    }
   }
 }
 
@@ -208,8 +214,10 @@ app.get("/api/student", async (req, res) => {
       : Array.isArray(params.class)
         ? params.class
         : [params.class];
-  if (classes.length > 0)
+  if (classes.length > 0) {
+    if (schedulesOutdated()) return res.status(503).send("The schedules are out of date");
     return res.status(200).json(getLocallyStoredSchedules(classes));
+  }
 
   if (ALLOWSHOWINGPERSONALSCHEDULE) {
     const weeks = weeksOf(params.weeks);
