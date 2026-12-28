@@ -3,9 +3,10 @@
 // A response looks like  //OK[ ...values..., ["string table"...], 0, 7 ]  and is read from the back. A value
 // says what type it has by pointing into the string table ("java.lang.Integer/3438268394"), and then follow
 // that type's fields in a fixed order. decoder.ts gets by with looking for patterns, but objects that have
-// to be sent back must be read completely, so here every type that can occur is described.
+// to be sent back must be read completely. formats.ts knows which fields each type has.
 
-import { ScheduleError } from "./types.ts";
+import { formatOf, knownType, shortName, withoutChecksum } from "./formats.ts";
+import { FormatError } from "./types.ts";
 
 /** One object as Studie+ sent it. `type` includes the checksum that changes when the type's fields change. */
 export class GwtObject {
@@ -18,98 +19,73 @@ export class GwtObject {
     this.fields = fields;
     this.items = items;
   }
+
+  /** Without the package and the checksum: "SkemaBegivenhed". */
+  get name(): string {
+    return shortName(this.type);
+  }
+
+  /** Stops if one of the fields disappeared when Studie+ changed the type. Only for what can't be done without. */
+  need(...names: string[]): this {
+    const gone = names.filter((name) => !(name in this.fields));
+    if (gone.length > 0) throw new FormatError(`${this.type} no longer has: ${gone.join(", ")}`);
+    return this;
+  }
 }
 
 export type GwtValue = GwtObject | string | number | boolean | null;
 
-/** The fields of a type, in the order they are sent, as "name:kind".
- *  Kinds: o = object, s = string, i = whole number, d = decimal number, b = yes/no, l = long. */
-type Fields = [name: string, kind: string][];
-const fields = (spec: string): Fields =>
-  spec.trim().split(/\s+/).map((f) => f.split(":") as [string, string]);
-
-// Fields nobody needs are only numbered: they still have to be read to get to the next one.
-const USER =
-  "u1:o id:o u3:s u4:o lastName:s u6:s u7:o firstName:s u9:s u10:o u11:o initials:s u13:s u14:o u15:o " +
-  "u16:o u17:o u18:o u19:o role:o u21:o u22:o u23:s u24:s u25:s u26:s";
-
-const TYPES: Record<string, Fields> = Object.fromEntries(
-  Object.entries({
-    "java.lang.Integer/3438268394": "value:i",
-    "java.lang.Double/858496421": "value:d",
-    "java.lang.Boolean/476441737": "value:b",
-    "java.util.Date/3385151746": "time:l",
-    "java.sql.Date/730999118": "time:l",
-    "java.sql.Timestamp/3040052672": "time:l nanos:i",
-    "dk.uddata.gwt.comm.shared.UDate/2314285719":
-      "marker:s year:i month:i day:i hour:i minute:i second:i",
-    "dk.uddata.gwt.comm.shared.user.RolleType/3581769507": "ordinal:i",
-    "dk.uddata.model.bruger.Elev/1380547595":
-      "e1:o e2:o e3:b e4:o e5:i e6:i e7:s e8:o e9:o e10:b e11:o e12:s e13:o e14:s e15:s e16:o e17:b e18:s e19:o " +
-      USER,
-    "dk.uddata.model.bruger.Medarbejder/2058628006": "m1:o m2:i m3:i m4:s " + USER,
-    "dk.uddata.model.opgave.Aflevering/2377986334":
-      "handedInAt:o feedback:o a3:o filesId:i student:o group:o a7:b a8:b id:o assignment:o status:o a12:b a13:o",
-    "dk.uddata.model.opgave.AfleveringBedoemmelse/2931321670":
-      "filesId:i absence:o grade:s comment:s b5:i at:o by:o",
-    "dk.uddata.model.opgave.AfleveringStatus/3020807409": "ordinal:i",
-    "dk.uddata.model.opgave.BedoemmelsesForm/586280939": "ordinal:i",
-    "dk.uddata.model.opgave.OpgaveElev/3004648144":
-      "deadline:o o2:i className:s evaluation:o description:s studentTime:d timePool:d opensAt:o closesAt:o " +
-      "id:i teacher:o filesId:i o13:i subject:s isGroup:b title:s unit:o o18:o o19:o o20:b",
-    "dk.uddata.model.opgave.Gruppe/3875012373": "id:i invited:o members:o name:s assignmentId:i",
-    "dk.uddata.model.opgave.PersGruppeStatus/2373707534": "p1:b group:o p3:b invitations:o p5:i",
-    "dk.uddata.model.opgave.EdwordPlagiattjek/1443740913":
-      "e1:s e2:s e3:l e4:o e5:o e6:s e7:l e8:s e9:s e10:l e11:s e12:s e13:o e14:l e15:s",
-    "dk.uddata.model.opgave.EdwordPlagiattjek$PlagiattjekState/2912447354": "ordinal:i",
-    "dk.uddata.model.opgave.EdwordPlagiattjek$SystemState/4141943264": "ordinal:i",
-    "dk.uddata.model.opgave.UrkundPlagiattjek/1131744424":
-      "u1:s u2:s u3:s u4:o u5:o u6:o u7:i u8:o u9:i u10:s u11:s u12:o u13:o u14:s u15:i u16:s u17:s u18:o u19:s u20:s",
-    "dk.uddata.model.opgave.UrkundPlagiattjek$UDDATA_STATE/3364888357": "ordinal:i",
-    "dk.uddata.model.undervisningsplan.UndervisningsforloebResume/2641461256": "title:s u2:o u3:o",
-    "dk.uddata.model.ressourcer.Ressource/2690046949": "r1:i name:s id:i r4:s kind:o",
-    "dk.uddata.model.ressourcer.Ressource$Type/2909541113": "ordinal:i",
-    "dk.uddata.model.ressourcer.RessourceKey/785242658": "id:i kind:o",
-    "dk.uddata.model.ressourcer.RessourceObjektType/3745084519": "ordinal:i",
-    "dk.uddata.model.ressourcer.RessourceUpload/2657137291":
-      "headers:o parts:i partSize:l url:s u5:i uploadId:s",
-    // Your own schedule. Only its beginning: the lessons come after this, and decoder.ts reads those.
-    "dk.uddata.model.skema.PersSkemaData/2623342155":
-      "reasonTypes:o p2:o p3:o p4:o p5:o absences:o p7:o p8:o p9:i p10:i p11:i p12:i p13:i p14:o p15:b p16:i p17:i " +
-      "p18:o students:o",
-    "dk.uddata.model.bruger.Skemaelev/1918340907": "s1:o s2:o s3:o lastName:s s5:o firstName:s id:o initials:s s9:s",
-    "dk.uddata.model.skema.Aarstyp/3436335387": "kind:o id:o usableBy:i t4:o name:s inactive:b t7:o",
-    "dk.uddata.model.skema.Aarstyp$AarsagsType/1185577946": "ordinal:i",
-    "dk.uddata.model.skema.Aarstyp$AmuKode/1890370738": "ordinal:i",
-    "dk.uddata.model.skema.Aarstyp$Status/2076508582": "ordinal:i",
-    "dk.uddata.model.skema.Frava/3783712898":
-      "type:o id:i student:o changedAt:o f5:s f6:s to:o from:o status:o text:s",
-    "dk.uddata.model.skema.Frava$Status/90299290": "ordinal:i",
-    "dk.uddata.model.skema.Frareg/1291651799": "r1:i r2:i r3:i r4:o",
-    "dk.uddata.model.skema.Frareg$Status/15407941": "ordinal:i",
-    "dk.uddata.model.skema.Fraver/3718962541": "f1:o f2:i f3:i f4:o f5:o f6:i f7:s f8:s f9:i f10:o",
-    "dk.uddata.model.skema.Fraver$Status/768439696": "ordinal:i",
-    "dk.uddata.model.skema.Fravk/3596276343": "k1:s k2:s k3:s k4:o k5:o",
-    "dk.uddata.model.skema.Fravk$FravkStatus/1669850998": "ordinal:i",
-  }).map(([type, spec]) => [type, fields(spec)]),
-);
+/** Java's own types, by name. They hold one value, and their checksums belong to Java and not to Studie+. */
+const VALUES: Record<string, { type: string; fields: [name: string, kind: string][] }> = {
+  "java.lang.Integer": { type: "java.lang.Integer/3438268394", fields: [["value", "i"]] },
+  "java.lang.Short": { type: "java.lang.Short/551743396", fields: [["value", "i"]] },
+  "java.lang.Long": { type: "java.lang.Long/4227064769", fields: [["value", "l"]] },
+  "java.lang.Double": { type: "java.lang.Double/858496421", fields: [["value", "d"]] },
+  "java.lang.Boolean": { type: "java.lang.Boolean/476441737", fields: [["value", "b"]] },
+  "java.lang.String": { type: "java.lang.String/2004016611", fields: [["value", "s"]] },
+  "java.util.Date": { type: "java.util.Date/3385151746", fields: [["time", "l"]] },
+  "java.sql.Date": { type: "java.sql.Date/730999118", fields: [["time", "l"]] },
+  "java.sql.Timestamp": { type: "java.sql.Timestamp/3040052672", fields: [["time", "l"], ["nanos", "i"]] },
+};
 
 /** Types that hold a list. The items follow after how many there are. */
 const LISTS = new Set([
-  "java.util.ArrayList/4159755760",
-  "java.util.Arrays$ArrayList/2507071751",
-  "java.util.LinkedList/3953877921",
-  "java.util.HashMap/1797211028", // key, value, key, value...
+  "java.util.ArrayList", "java.util.Arrays$ArrayList", "java.util.LinkedList", "java.util.Vector", "java.util.Stack",
+  "java.util.HashSet", "java.util.LinkedHashSet", "java.util.TreeSet",
 ]);
-const EMPTY_LIST = "java.util.Collections$EmptyList/4157118744";
-const SINGLETON_LIST = "java.util.Collections$SingletonList/1586180994";
-const STRING = "java.lang.String/2004016611";
+/** The items of these are key, value, key, value... */
+const MAPS = new Set(["java.util.HashMap", "java.util.LinkedHashMap", "java.util.TreeMap"]);
+/** What sorts these is sent before the items. */
+const SORTED = new Set(["java.util.TreeSet", "java.util.TreeMap"]);
+/** Whether the order changes when something is looked up is sent before the items. */
+const LINKED_MAP = "java.util.LinkedHashMap";
+const STRINGS = "[Ljava.lang.String;";
+const EMPTY = new Set(["java.util.Collections$EmptyList", "java.util.Collections$EmptySet", "java.util.Collections$EmptyMap"]);
+const SINGLETON = "java.util.Collections$SingletonList";
+const COLLECTIONS: Record<string, string> = {
+  ArrayList: "java.util.ArrayList/4159755760",
+  HashMap: "java.util.HashMap/1797211028",
+};
 
-/** The full name, with its checksum, of a type this file knows. */
-export function typeName(shortName: string): string {
-  const all = [...Object.keys(TYPES), ...LISTS, STRING];
-  const found = all.find((t) => t.slice(0, t.indexOf("/")).split(".").pop() === shortName);
-  if (!found) throw new Error(`Unknown type ${shortName}`);
+/** How to read or write everything that isn't a list. Undefined if the type is unknown. */
+function fieldsOf(type: string): [name: string, kind: string][] | undefined {
+  const value = VALUES[withoutChecksum(type)];
+  if (value) return value.fields;
+  const format = formatOf(type);
+  if (format?.constants) return [["ordinal", "i"]];
+  return format?.fields?.map(({ name, kind }, i) => [name ?? `#${i}`, kind]);
+}
+
+const isKnown = (type: string): boolean => {
+  const name = withoutChecksum(type);
+  return LISTS.has(name) || MAPS.has(name) || EMPTY.has(name) || name === SINGLETON || name.startsWith("[L") ||
+    fieldsOf(type) !== undefined;
+};
+
+/** The full name, with its checksum, of a type this project knows. */
+export function typeName(short: string): string {
+  const found = COLLECTIONS[short] ?? VALUES[`java.lang.${short}`]?.type ?? knownType(short);
+  if (!found) throw new Error(`Unknown type ${short}`);
   return found;
 }
 
@@ -150,10 +126,13 @@ function unescape(token: string): string {
     .join("");
 }
 
+const TYPE = /^(?:\[+L)?[\w$]+(?:\.[\w$]+)+;?\/\d+$/;
+
 export class GwtReader {
   private readonly values: string[] = [];
   private readonly table: string[] = [];
-  private readonly seen: GwtObject[] = [];
+  /** Every object that was read, in order. */
+  readonly seen: GwtObject[] = [];
 
   /** `text` is everything after //OK or //EX. */
   constructor(text: string) {
@@ -164,28 +143,42 @@ export class GwtReader {
       else if (depth === 2) this.table.push(unescape(token));
       else this.values.push(token.startsWith('"') ? unescape(token) : token);
     }
-    if (this.values.length < 2) throw new ScheduleError("The answer from Studie+ is incomplete.");
+    if (this.values.length < 2) throw new FormatError("The answer from Studie+ is incomplete.");
     this.values.length -= 2; // flags and version
   }
 
   private next(): string {
     const value = this.values.pop();
-    if (value === undefined) throw new ScheduleError("The answer from Studie+ ended too early.");
+    if (value === undefined) throw new FormatError("The answer from Studie+ ended too early.");
     return value;
   }
 
-  private number = () => Number(this.next());
+  private number(): number {
+    const value = Number(this.next());
+    if (Number.isNaN(value)) throw new FormatError("The answer from Studie+ has a text where a number should be.");
+    return value;
+  }
 
   string(): string | null {
     const ref = this.number();
-    return ref > 0 ? (this.table[ref - 1] ?? null) : null;
+    if (ref === 0) return null;
+    const text = this.table[ref - 1];
+    if (text === undefined) throw new FormatError("The answer from Studie+ refers to a text that isn't in it.");
+    return text;
+  }
+
+  private yesNo(): boolean {
+    const value = this.number();
+    if (value !== 0 && value !== 1) throw new FormatError("The answer from Studie+ has a number where a yes or no should be.");
+    return value === 1;
   }
 
   private field(kind: string): GwtValue {
     switch (kind) {
       case "o": return this.object();
       case "s": return this.string();
-      case "b": return this.number() !== 0;
+      case "b": return this.yesNo();
+      case "d": return Number(this.next());
       case "l": return textToLong(this.next());
       default: return this.number();
     }
@@ -193,26 +186,53 @@ export class GwtReader {
 
   object(): GwtObject | null {
     const ref = this.number();
-    if (ref < 0) return this.seen[-ref - 1]; // the same object as earlier in the answer
-    const type = ref > 0 ? this.table[ref - 1] : null;
-    if (!type) return null;
+    if (ref < 0) {
+      // The same object as earlier in the answer.
+      const earlier = this.seen[-ref - 1];
+      if (!earlier) throw new FormatError("The answer from Studie+ refers to something that isn't in it.");
+      return earlier;
+    }
+    if (ref === 0) return null;
+    const type = this.table[ref - 1];
+    if (!type || !TYPE.test(type)) throw new FormatError("The answer from Studie+ has an object without a type.");
 
     const object = new GwtObject(type);
     this.seen.push(object); // before its fields, because those can hold objects too
-    if (type === STRING) {
-      const value = this.string();
-      object.fields.value = value;
-    } else if (LISTS.has(type)) {
-      const count = this.number() * (type.startsWith("java.util.HashMap/") ? 2 : 1);
-      for (let i = 0; i < count; i++) object.items.push(this.object());
-    } else if (type === SINGLETON_LIST) {
+    const name = withoutChecksum(type);
+    if (LISTS.has(name) || MAPS.has(name) || name.startsWith("[L")) {
+      if (SORTED.has(name)) object.fields.order = this.object();
+      if (name === LINKED_MAP) object.fields.order = this.yesNo();
+      const count = this.number() * (MAPS.has(name) ? 2 : 1);
+      for (let i = 0; i < count; i++) object.items.push(name === STRINGS ? this.string() : this.object());
+    } else if (name === SINGLETON) {
       object.items.push(this.object());
-    } else if (type !== EMPTY_LIST) {
-      const known = TYPES[type];
-      if (!known) throw new ScheduleError(`Studie+ sent something unknown: ${type}`);
-      for (const [name, kind] of known) object.fields[name] = this.field(kind);
+    } else if (!EMPTY.has(name)) {
+      const fields = fieldsOf(type);
+      if (!fields) throw new FormatError(`Studie+ sent something unknown: ${type}`);
+      for (const [field, kind] of fields) object.fields[field] = this.field(kind);
+      const ordinals = formatOf(type)?.ordinals;
+      if (ordinals) {
+        object.fields.sent = object.fields.ordinal;
+        object.fields.ordinal = ordinals[object.fields.ordinal as number] ?? -1;
+      }
     }
     return object;
+  }
+
+  /** Checks that everything was read. Only then it is certain that every value was taken for what it is. */
+  end(): void {
+    if (this.values.length > 0)
+      throw new FormatError(`${this.values.length} values of the answer from Studie+ were left over.`);
+  }
+
+  /** All types in the answer. */
+  get types(): string[] {
+    return this.table.filter((s) => TYPE.test(s));
+  }
+
+  /** The ones that can't be read. What a teacher wrote could look like a type, so they may not all be real. */
+  get unknownTypes(): string[] {
+    return this.types.filter((type) => /^(?:\[+L)?(?:dk|java|com|org)\./.test(type) && !isKnown(type));
   }
 
   /** The texts in an //EX answer that were written for people. */
@@ -256,15 +276,18 @@ export class GwtWriter {
     this.seen.set(value, this.seen.size);
     this.string(value.type);
 
-    if (value.type === STRING) return this.string(value.fields.value as string);
-    if (LISTS.has(value.type)) {
-      this.int(value.type.startsWith("java.util.HashMap/") ? value.items.length / 2 : value.items.length);
-      value.items.forEach((item) => this.object(item));
-    } else if (value.type === SINGLETON_LIST) {
+    const name = withoutChecksum(value.type);
+    if (LISTS.has(name) || MAPS.has(name) || name.startsWith("[L")) {
+      if (SORTED.has(name)) this.object(value.fields.order ?? null);
+      if (name === LINKED_MAP) this.int(Number(value.fields.order ?? 0));
+      this.int(MAPS.has(name) ? value.items.length / 2 : value.items.length);
+      value.items.forEach((item) => (name === STRINGS ? this.string(item as string | null) : this.object(item)));
+    } else if (name === SINGLETON) {
       this.object(value.items[0]);
-    } else if (value.type !== EMPTY_LIST) {
-      for (const [name, kind] of TYPES[value.type]) {
-        const field = value.fields[name] ?? null;
+    } else if (!EMPTY.has(name)) {
+      if (value.fields.sent !== undefined) return this.int(value.fields.sent as number);
+      for (const [fieldName, kind] of fieldsOf(value.type)!) {
+        const field = value.fields[fieldName] ?? null;
         if (kind === "o") this.object(field);
         else if (kind === "s") this.string(field as string | null);
         else if (kind === "l") this.long(Number(field));

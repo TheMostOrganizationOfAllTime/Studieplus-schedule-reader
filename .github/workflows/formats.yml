@@ -1,0 +1,50 @@
+name: Studie+ formats
+
+# Looks every day if Studie+ changed the format of what it sends, and opens an issue about it. It only reads the
+# public program behind Studie+'s pages, so there is no login in it.
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  pull_request:
+    paths: ["lib/**", "tools/**", ".github/workflows/formats.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Compare the formats
+        id: compare
+        run: |
+          set +e
+          npm run --silent formats -- --report report.json | tee -a "$GITHUB_STEP_SUMMARY"
+          code=${PIPESTATUS[0]}
+          # 2 means that something changed. Anything else is a mistake, or Studie+ that can't be reached.
+          if [ "$code" != 0 ] && [ "$code" != 2 ]; then exit "$code"; fi
+
+      - name: Open an issue, unless there already is one about the same change
+        if: github.event_name != 'pull_request' && hashFiles('report.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(jq -r .id report.json)
+          if gh issue list --state all --limit 200 --json body --jq '.[].body' | grep -q "formats $id"; then
+            echo "There already is an issue about this."
+          else
+            jq -r .body report.json > body.md
+            gh issue create --title "$(jq -r .title report.json)" --body-file body.md
+          fi

@@ -1,12 +1,18 @@
 // Decodes a Studie+ "skemaservice" response (GWT-RPC) into Lesson objects.
 //
+// exactSchedule.ts reads the whole response, and is tried first. What is here finds lessons without knowing the
+// format of everything around them, so it still works when something else in the response can't be read.
+//
 // The response looks like  //OK[ ...numbers..., ["string table"...], 0, 7 ]
 // The numbers are a data stream stored in reverse. Every string is a 1-based index into the table,
 // so a lesson is found by looking for known patterns of numbers and looking the strings up.
 // Everything in a lesson below is described in "file order" (the writer's order is the reverse).
 
+import { readExactly, readRecord } from "./exactSchedule.ts";
+import { hasLearnedTypes, reportFormat } from "./formatReport.ts";
 import { addDays, dateKey } from "./times.ts";
 import {
+  FormatError,
   Lesson,
   ScheduleError,
   Teacher,
@@ -139,13 +145,104 @@ function makeDate(
 
 // ------------------------------------------------------------------ decoding
 
-/** Turns a raw response into a flat list of lessons, sorted by time. */
-export function decodeLessons(text: string): Lesson[] {
+const byTime = (a: Lesson, b: Lesson) =>
+  a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime();
+
+/** Some lessons only have a booking type and a title. */
+function nameLesson(lesson: Lesson, bookingType: string): void {
+  if (lesson.subject) return;
+  const title = lesson.remark;
+  if (EXAM_TYPES.has(bookingType)) {
+    lesson.subject = title || bookingType;
+    lesson.remark = bookingType;
+    if (!lesson.level) {
+      const split = /^(.*?)\s+([A-Z])$/.exec(lesson.subject.trim()); // "Kemi B" -> "Kemi" + "B"
+      if (split) [, lesson.subject, lesson.level] = split;
+    }
+  } else if (bookingType) {
+    lesson.subject = bookingType;
+    lesson.remark = title;
+  }
+}
+
+/**
+ * Turns a raw response into a flat list of lessons, sorted by time. Throws a FormatError if there may be lessons in it
+ * that can't be read: a schedule that is wrongly empty would turn off the alarm.
+ */
+export function decodeLessons(text: string): { lessons: Lesson[]; guessed: boolean } {
   if (!text.startsWith("//OK")) {
     throw new ScheduleError(
       "Server did not return a schedule:\n  " + text.slice(0, 300),
     );
   }
+  let problem: string;
+  try {
+    const { lessons: raw, guessed } = readExactly(text, (plain, html) => htmlToText(html) || plain.trim());
+    const seen = new Set<string>();
+    const lessons = raw
+      .map(({ lesson, bookingType }) => {
+        nameLesson(lesson, bookingType);
+        return lesson;
+      })
+      .filter((l) => !seen.has(keyOf(l)) && seen.add(keyOf(l)))
+      .sort(byTime);
+    if (guessed) {
+      reportFormat("guessed", text, "The times were found by their values");
+      return { lessons, guessed };
+    }
+    return hasLearnedTypes(text) ? accept(lessons, text) : compare(lessons, text);
+  } catch (e) {
+    problem = e instanceof FormatError ? e.message : `${(e as Error).name} while reading`;
+  }
+
+  let lessons: Lesson[] = [];
+  try {
+    lessons = searchLessons(text);
+  } catch (e) {
+    problem += `. ${e instanceof ScheduleError ? e.message : `${(e as Error).name} while searching`}`;
+  }
+  reportFormat(lessons.length > 0 ? "guessed" : "unreadable", text, problem);
+  if (lessons.length === 0) throw new FormatError(problem);
+  return { lessons, guessed: true };
+}
+
+const keyOf = (l: Lesson) => `${l.start.getTime()}|${l.end.getTime()}|${l.eventId}`;
+
+function accept(lessons: Lesson[], text: string) {
+  reportFormat("expected", text);
+  return { lessons, guessed: false };
+}
+
+const DETAILS = ["subject", "level", "rooms", "teachers", "classes", "homework", "note"] as const;
+
+/**
+ * As long as the format is the one the patterns were made for, they have to find the same lessons. They have been used
+ * for longer, so they decide if not. That is only about details, or about a lesson that would otherwise be missing.
+ */
+function compare(lessons: Lesson[], text: string): { lessons: Lesson[]; guessed: boolean } {
+  let searched: Lesson[];
+  try {
+    searched = searchLessons(text);
+  } catch {
+    return accept(lessons, text);
+  }
+  const exact = new Map(lessons.map((l) => [keyOf(l), l]));
+  const missing = searched.filter((l) => !exact.has(keyOf(l))).length;
+  if (missing > 0) {
+    reportFormat("guessed", text, `The two ways to read it don't agree: ${missing} of ${searched.length} lessons`);
+    return { lessons: searched, guessed: true };
+  }
+  const different = DETAILS.filter((name) =>
+    searched.some((l) => JSON.stringify(l[name]) !== JSON.stringify(exact.get(keyOf(l))![name])),
+  );
+  if (different.length === 0) return accept(lessons, text);
+  reportFormat("differs", text, `The two ways to read it don't agree about: ${different.join(", ")}`);
+  const known = new Map(searched.map((l) => [keyOf(l), l]));
+  return { lessons: lessons.map((l) => known.get(keyOf(l)) ?? l), guessed: false };
+}
+
+/** Finds the lessons by what they look like. */
+function searchLessons(text: string): Lesson[] {
   const table = readStringTable(text);
   const str = (ref: string | number): string => table[Number(ref) - 1] ?? ""; // "" for null/empty
 
@@ -300,23 +397,9 @@ export function decodeLessons(text: string): Lesson[] {
         lesson.classes = names.filter((name) => name && !name.startsWith("*")); // skip *BOOKING
       }
 
-      if (!lesson.subject) {
-        const before = seg.slice(0, remarkStart - 1);
-        const prev = before.slice(before.lastIndexOf(",") + 1);
-        const bookingType = /^\d+$/.test(prev) ? str(prev).trim() : "";
-        const title = lesson.remark;
-        if (EXAM_TYPES.has(bookingType)) {
-          lesson.subject = title || bookingType;
-          lesson.remark = bookingType;
-          if (!lesson.level) {
-            const split = /^(.*?)\s+([A-Z])$/.exec(lesson.subject.trim()); // "Kemi B" -> "Kemi" + "B"
-            if (split) [, lesson.subject, lesson.level] = split;
-          }
-        } else if (bookingType) {
-          lesson.subject = bookingType;
-          lesson.remark = title;
-        }
-      }
+      const before = seg.slice(0, remarkStart - 1);
+      const prev = before.slice(before.lastIndexOf(",") + 1);
+      nameLesson(lesson, /^\d+$/.test(prev) ? str(prev).trim() : "");
     }
 
     const extra = eventId === null ? undefined : notes.get(eventId);
@@ -327,11 +410,7 @@ export function decodeLessons(text: string): Lesson[] {
     lessons.push(lesson);
   });
 
-  return lessons.sort(
-    (a, b) =>
-      a.start.getTime() - b.start.getTime() ||
-      a.end.getTime() - b.end.getTime(),
-  );
+  return lessons.sort(byTime);
 }
 
 /** Reads the room info from a room schedule response (hentLokaSkemaData). Null if there is none.
@@ -347,7 +426,10 @@ export function decodeRoom(text: string): Room | null {
     String.raw`(?<![\d-])\d+,\d+,\d+,\d+,(\d+),(\d+),\d+,(\d+),0,(\d+),0,${lokale},\d+,${int}(?!\d)`,
   );
   const m = re.exec(text);
-  if (!m) return null;
+  if (!m) {
+    const room = readRecord(text, "Lokale");
+    return room && { id: Number(room.id), name: String(room.name ?? "") || null, description: String(room.description ?? "") || null };
+  }
   const str = (ref: string) => table[Number(ref) - 1]?.trim() || null;
   // The name appears twice in the record; some rooms (e.g. "Virtuel T1") only have it in the first slot.
   return {
@@ -362,14 +444,16 @@ export function decodeRoom(text: string): Room | null {
  *  Without: only the days that have lessons. */
 export function parseSchedule(text: string, monday?: Date): Day[] {
   const byDay = new Map<string, Lesson[]>();
-  for (const lesson of decodeLessons(text)) {
+  const { lessons, guessed } = decodeLessons(text);
+  const extra = guessed ? { guessed } : {};
+  for (const lesson of lessons) {
     const key = dateKey(lesson.start);
     byDay.set(key, [...(byDay.get(key) ?? []), lesson]);
   }
   if (monday) {
     return Array.from({ length: 7 }, (_, i) => {
       const date = addDays(monday, i);
-      return { date, lessons: byDay.get(dateKey(date)) ?? [] };
+      return { date, lessons: byDay.get(dateKey(date)) ?? [], ...extra };
     });
   }
   return [...byDay.keys()].sort().map((key) => {
@@ -381,6 +465,7 @@ export function parseSchedule(text: string, monday?: Date): Day[] {
         lessons[0].start.getDate(),
       ),
       lessons,
+      ...extra,
     };
   });
 }
@@ -396,7 +481,12 @@ export function decodeTeacher(text: string): Teacher | null {
     String.raw`(?<![\d-])\d+,(\d+),(?:-?\d+,){1,2}?${int},0,(\d+),0,0,(\d+),0,(?:-?\d+,){0,20}?${med},(\d+),${int}(?!\d)`,
   );
   const m = re.exec(text);
-  if (!m) return null;
+  if (!m) {
+    const teacher = readRecord(text, "Medarbejder");
+    return teacher && new Teacher(
+      Number(teacher.id), String(teacher.initials ?? ""), [teacher.firstName, teacher.lastName].filter(Boolean).join(" "),
+    );
+  }
   const str = (ref: string) => table[Number(ref) - 1]?.trim() ?? "";
   const name = [str(m[2]), str(m[3])].filter(Boolean).join(" ");
   return new Teacher(Number(m[4]), str(m[1]), name);

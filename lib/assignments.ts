@@ -3,28 +3,12 @@
 //
 // Handing an assignment in can't be taken back, and is left out on purpose.
 
-import { HOST } from "./apiCore.ts";
+import { HOST } from "./http.ts";
 import { GwtObject, typeName, type GwtValue } from "./gwt.ts";
-import { connect, RefusedError } from "./program.ts";
+import { connect, OPGAVE, RefusedError } from "./program.ts";
 import { ScheduleError, type Config } from "./types.ts";
 
-const call = connect({
-  base: `${HOST}/opgave/opgave/`,
-  // Unlike the schedule's, these services aren't below the module's own address.
-  serviceBase: `${HOST}/opgave/`,
-  script: "opgave.nocache.js",
-  services: {
-    opgaveservice: "dk.uddata.services.interfaces.OpgaveService",
-    ressourceservice: "dk.uddata.services.interfaces.RessourceService",
-  },
-  version: {
-    permutation: "88F967703C830CD414D9604908399A64",
-    strongNames: {
-      opgaveservice: "CDC73E80BB28ACADA6031BDF0859DF03",
-      ressourceservice: "7BDAD68D62AEDE8123742853F43E426C",
-    },
-  },
-});
+const { call } = connect(OPGAVE);
 
 // ───────────────────────── what an assignment is ─────────────────────────
 
@@ -121,17 +105,19 @@ const nameOf = (v: GwtValue | undefined): string => {
   return f ? `${str(f.firstName)} ${str(f.lastName)}`.trim() : "";
 };
 const person = (o: GwtObject): Person => ({
-  id: num(o.fields.id),
+  id: num(o.need("id", "firstName", "lastName").fields.id),
   name: nameOf(o),
   firstName: str(o.fields.firstName),
   lastName: str(o.fields.lastName),
 });
 
 function toAssignment(o: GwtObject): Assignment {
-  const own = o.fields;
-  const shared = obj(own.assignment)?.fields;
+  // Without one of these, the app would say something that isn't true about the assignment.
+  const own = o.need("id", "assignment", "status", "handedInAt").fields;
+  const shared = obj(own.assignment)?.need("id", "title", "deadline", "closesAt", "isGroup", "filesId").fields;
   if (!shared) throw new ScheduleError("Studie+ sent an assignment without its details.");
-  const status = STATUSES[num(obj(own.status)?.fields.ordinal)];
+  // Studie+ can get a status that didn't exist when this was made.
+  const status = STATUSES[num(obj(own.status)?.fields.ordinal)] ?? (own.handedInAt ? "handedIn" : "open");
   const evaluated = status === "evaluated" || status === "rejectedEvaluated";
   const feedback = obj(own.feedback)?.fields;
   return {
@@ -147,7 +133,7 @@ function toAssignment(o: GwtObject): Assignment {
     closesAt: date(shared.closesAt),
     handedInAt: date(own.handedInAt),
     status,
-    evaluation: EVALUATIONS[obj(shared.evaluation) ? num(obj(shared.evaluation)!.fields.ordinal) : 6],
+    evaluation: EVALUATIONS[obj(shared.evaluation) ? num(obj(shared.evaluation)!.fields.ordinal) : 6] ?? "none",
     isGroup: shared.isGroup === true,
     studentTime: num(shared.studentTime),
     feedback:
@@ -163,7 +149,7 @@ function toAssignment(o: GwtObject): Assignment {
 }
 
 const toGroup = (o: GwtObject): Group => ({
-  id: num(o.fields.id),
+  id: num(o.need("id", "name", "members", "invited").fields.id),
   name: str(o.fields.name),
   members: list(o.fields.members).map(person),
   invited: list(o.fields.invited).map(person),
@@ -171,14 +157,14 @@ const toGroup = (o: GwtObject): Group => ({
 });
 
 const toStatus = (o: GwtObject | null): GroupStatus => ({
-  own: obj(o?.fields.group) ? toGroup(obj(o!.fields.group)!) : null,
+  own: obj(o?.need("group", "invitations").fields.group) ? toGroup(obj(o!.fields.group)!) : null,
   invitations: list(o?.fields.invitations).map(toGroup),
 });
 
 const toResource = (o: GwtObject): Resource => ({
-  id: num(o.fields.id),
+  id: num(o.need("id", "name", "kind").fields.id),
   name: str(o.fields.name),
-  kind: (["file", "note", "link"] as const)[num(obj(o.fields.kind)?.fields.ordinal)],
+  kind: (["file", "note", "link"] as const)[num(obj(o.fields.kind)?.fields.ordinal)] ?? "file",
 });
 
 const STRING = typeName("String");

@@ -19,9 +19,6 @@ import { dataPath } from "./paths.ts";
 
 export {
   setTokenRefresher,
-  buildBody,
-  buildRoomBody,
-  buildTeacherBody,
   fetchWeekText,
   fetchRoomWeekText,
   fetchTeacherWeekText,
