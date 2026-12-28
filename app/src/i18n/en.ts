@@ -149,6 +149,7 @@ export const en = {
     askTitle: (version: string) => `Update to version ${version}?`,
     askText: (megabytes: number) => `The app downloads ${megabytes} MB and closes while it is updated.`,
     downloading: (percent: number) => `Downloading… ${percent}%`,
+    waiting: "Waiting for a connection…",
     installing: "Installing…",
     automatic: "Update automatically",
     automaticHint: "After a check of your schedule, when you aren't using the app and no alarm is near",

@@ -103,6 +103,8 @@ export interface UpdateProgress {
   version: string;
   automatic: boolean;
   downloaded: boolean;
+  /** The phone hasn't started the download, or has paused it. */
+  waiting: boolean;
   /** How much of it has been downloaded, from 0 to 1. */
   part: number;
   failure: "DOWNLOAD" | "INSTALL" | "OTHER_KEY" | "SPACE" | "BLOCKED" | null;

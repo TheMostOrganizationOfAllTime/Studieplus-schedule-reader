@@ -53,7 +53,7 @@ export function describeProgress(p: UpdateProgress | null, t: Texts["appUpdate"]
   if (!p || p.failure) return null;
   // One that waits for Wi-Fi or for a better moment shouldn't block the button.
   if (p.automatic) return null;
-  return p.downloaded ? t.installing : t.downloading(Math.round(p.part * 100));
+  return p.downloaded ? t.installing : p.waiting ? t.waiting : t.downloading(Math.round(p.part * 100));
 }
 
 /** The button that updates the app, with how far it is. */

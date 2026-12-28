@@ -67,6 +67,7 @@ object Updater {
       "version" to update.version,
       "automatic" to update.automatic,
       "downloaded" to (status?.state == DownloadManager.STATUS_SUCCESSFUL),
+      "waiting" to (status?.state == DownloadManager.STATUS_PENDING || status?.state == DownloadManager.STATUS_PAUSED),
       "part" to (status?.part ?: 0.0),
       "failure" to failure?.name
     )

@@ -122,6 +122,7 @@ export const da: Texts = {
     askTitle: (version) => `Vil du opdatere til version ${version}?`,
     askText: (megabytes) => `Appen henter ${megabytes} MB og lukker, mens den opdateres.`,
     downloading: (percent) => `Henter… ${percent}%`,
+    waiting: "Venter på forbindelse…",
     installing: "Installerer…",
     automatic: "Opdater automatisk",
     automaticHint: "Efter et tjek af dit skema, når du ikke bruger appen, og der ikke snart er en alarm",
