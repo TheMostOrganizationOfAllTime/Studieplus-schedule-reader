@@ -19,6 +19,7 @@ import { configSaved, getConfig, initConfig } from "../config/store";
 import { errorText, text } from "../i18n";
 import { joinGroup, notifyEvaluated, notifyInvitations, planDeadlineNotifications, type JoinRequest } from "./assignmentNews";
 import { loadStored, updateAssignments, type StoredAssignments } from "./assignments";
+import { updateAutomatically } from "./appUpdate";
 import { asksForReason, registeredAbsence } from "./absenceSettings";
 import { isSetUp } from "../types";
 import { takeFormatProblem } from "./studieFormat";
@@ -204,7 +205,7 @@ function tellAboutFormat(): boolean {
   const status = takeFormatProblem();
   if (!status) return false;
   const { problems, format } = text();
-  AlarmEngine?.notifyProblem(problems.formatTitle, status.state === "guessed" ? format.guessed : format.unreadable);
+  AlarmEngine?.notifyProblem(problems.formatTitle, status.state === "guessed" ? format.guessed : format.unreadable, true);
   return true;
 }
 
@@ -218,9 +219,9 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
   const config = getConfig();
   if (!isSetUp(config)) {
     // Every check reminds the user, until the stored schedule has run out.
-    const { problems, errors } = text();
+    const { problems, errors, loginFailure } = text();
     if (isSignedOut((await loadCurrent()).days)) {
-      AlarmEngine?.notifyProblem(problems.loginTitle, problems.login(errors.notLoggedIn));
+      AlarmEngine?.notifyProblem(problems.loginTitle, problems.login(config.loginProblem ? loginFailure[config.loginProblem] : errors.notLoggedIn), false);
       await replan(true);
     }
     return;
@@ -244,19 +245,23 @@ export async function backgroundCheck({ reason, work, short = false }: CheckRequ
         AlarmEngine?.notifyProblem(
           problems.loginTitle,
           problems.login(message),
+          false,
         );
       } else if (reason === "wake" && !checksAgain()) {
         AlarmEngine?.notifyProblem(
           problems.checkTitle,
           problems.check(message),
+          false,
         );
       } else if (reason !== "assignments") {
         // One failure is nothing to worry about, but nobody would notice if all of them fail.
         const { days, updatedAt } = await loadCurrent();
         if (isOutdated(days, updatedAt, new Date()))
-          AlarmEngine?.notifyProblem(problems.outdatedTitle, problems.outdated(message));
+          AlarmEngine?.notifyProblem(problems.outdatedTitle, problems.outdated(message), false);
       }
     }
   }
   await configSaved();
+  // Last, because installing an update closes the app.
+  await updateAutomatically().catch((e) => console.warn("Could not update the app", e));
 }

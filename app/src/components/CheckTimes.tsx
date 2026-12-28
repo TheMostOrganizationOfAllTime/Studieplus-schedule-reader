@@ -38,7 +38,13 @@ export function CheckTimes(props: { settings: RoutineSettings; onChange: (patch:
 }
 
 /** A button that updates right away and says how it went. */
-export function UpdateNow({ update, done }: { update: () => Promise<unknown>; done: string }) {
+export function UpdateNow({ title, update, done, failed }: {
+  title?: string;
+  update: () => Promise<unknown>;
+  done: string;
+  /** Said instead of the error. */
+  failed?: string;
+}) {
   const colors = useColors();
   const ui = useUi();
   const t = useText().updates;
@@ -53,7 +59,7 @@ export function UpdateNow({ update, done }: { update: () => Promise<unknown>; do
       await update();
       setStatus({ ok: true, text: done });
     } catch (e) {
-      setStatus({ ok: false, text: errorText(e) });
+      setStatus({ ok: false, text: failed ?? errorText(e) });
     } finally {
       setBusy(false);
     }
@@ -61,7 +67,7 @@ export function UpdateNow({ update, done }: { update: () => Promise<unknown>; do
 
   return (
     <>
-      <Button title={busy ? t.updating : t.updateNow} onPress={run} disabled={busy} />
+      <Button title={busy ? t.updating : (title ?? t.updateNow)} onPress={run} disabled={busy} />
       {status && (
         <Text style={status.ok ? { color: colors.accent, marginTop: 8 } : [ui.error, { marginTop: 8 }]}>
           {status.text}

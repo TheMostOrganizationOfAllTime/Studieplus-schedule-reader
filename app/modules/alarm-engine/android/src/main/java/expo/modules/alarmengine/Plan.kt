@@ -184,6 +184,23 @@ class Store(context: Context) {
     get() = prefs.getStringSet("dismissedDeadlines", null).orEmpty()
     set(value) = putSet("dismissedDeadlines", value)
 
+  /** The new version of the app that is on its way. */
+  var update: Update?
+    get() = prefs.getString("updateVersion", null)?.let { version ->
+      Update(
+        version, prefs.getLong("updateDownload", -1), prefs.getBoolean("updateAutomatic", false),
+        prefs.getString("updateFailure", null)?.let(Updater.Failure::valueOf)
+      )
+    }
+    set(value) {
+      prefs.edit()
+        .putString("updateVersion", value?.version)
+        .putLong("updateDownload", value?.download ?: -1)
+        .putBoolean("updateAutomatic", value?.automatic ?: false)
+        .putString("updateFailure", value?.failure?.name)
+        .commit()
+    }
+
   /** The day a schedule widget has been moved to, or null for the default one. */
   fun widgetDate(id: Int): String? = prefs.getString("widget-$id", null)
   fun setWidgetDate(id: Int, date: String?) = put("widget-$id", date)

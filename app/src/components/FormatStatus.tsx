@@ -2,37 +2,51 @@ import { Ionicons } from "@expo/vector-icons";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useConfig } from "../config/ConfigContext";
 import { useText } from "../i18n";
-import { needsAttention, RELEASES_URL, reportUrl, useFormatStatus } from "../lib/studieFormat";
+import { needsAttention, reportUrl, useFormatStatus, type FormatStatus } from "../lib/studieFormat";
+import { useAvailableUpdate } from "../lib/appUpdate";
+import { askToUpdate, describeProgress, useUpdateProgress } from "./AppUpdate";
 import { themed, useColors } from "./colors";
 import { Button, Section, useUi } from "./ui";
 
 /** Above the schedule, when Studie+ has changed so much that the alarm may be wrong. */
 export function FormatWarning() {
+  const { config } = useConfig();
+  const status = useFormatStatus();
+  return config.useLogin && needsAttention(status) ? <Warning status={status} /> : null;
+}
+
+function Warning({ status }: { status: FormatStatus }) {
   const colors = useColors();
   const styles = useStyles();
-  const { config } = useConfig();
-  const t = useText().format;
-  const status = useFormatStatus();
-  if (!config.useLogin || !needsAttention(status)) return null;
+  const text = useText();
+  const t = text.format;
+  // An update is what solves it, so it is looked for more often than usual.
+  const release = useAvailableUpdate(1);
+  const progress = useUpdateProgress();
+  const busy = describeProgress(progress, text.appUpdate);
+  const failure = release && progress?.version === release.version ? progress.failure : null;
   return (
     <View style={styles.card}>
       <Ionicons name="warning" size={24} color={colors.warning} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{t.changed}</Text>
         <Text style={styles.text}>{status.state === "guessed" ? t.guessed : t.unreadable}</Text>
+        {failure && <Text style={[styles.text, { color: colors.danger }]}>{text.appUpdate.failures[failure]}</Text>}
         <View style={styles.buttons}>
-          <Link title={t.update} url={RELEASES_URL} />
-          <Link title={t.report} url={reportUrl(status)} />
+          {release && (
+            <Link title={busy ?? text.appUpdate.update} onPress={() => askToUpdate(release, text)} disabled={busy !== null} />
+          )}
+          <Link title={t.report} onPress={() => void Linking.openURL(reportUrl(status))} />
         </View>
       </View>
     </View>
   );
 }
 
-function Link({ title, url }: { title: string; url: string }) {
+function Link({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
   const styles = useStyles();
   return (
-    <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="link" hitSlop={8} style={styles.button}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={8} style={styles.button}>
       <Text style={styles.buttonText}>{title}</Text>
     </Pressable>
   );

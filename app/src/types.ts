@@ -52,6 +52,8 @@ export interface Config {
   username: string;
   password: string;
   utoken: string | null;
+  /** Why Unilogin no longer accepts the login that was used until now. The app still follows the last schedule. */
+  loginProblem: "invalid-username" | "invalid-password" | null;
   strongName: string;
   permutation: string;
   /** The school's number at Studie+. */
@@ -93,6 +95,8 @@ export interface Config {
     evaluations: NotificationSettings & { showGrade: boolean };
     problems: NotificationSettings;
   };
+  /** Updates of the app itself. Android only. */
+  appUpdate: { automatic: boolean; wifiOnly: boolean };
   /** Class server only: keep days that have passed. */
   keepHistory: boolean;
   scheduleView: "day" | "week";
@@ -101,3 +105,6 @@ export interface Config {
 /** True once the app has what it needs to fetch a schedule. */
 export const isSetUp = (c: Config): boolean =>
   c.useLogin ? !!c.utoken : c.url.trim() !== "" && c.classes.length > 0;
+
+/** True if there is something to show: also when a login that worked before was rejected. */
+export const isUsable = (c: Config): boolean => isSetUp(c) || (c.useLogin && c.loginProblem !== null);

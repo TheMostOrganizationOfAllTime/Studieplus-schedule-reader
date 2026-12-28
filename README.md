@@ -58,6 +58,8 @@ You need a phone with Android 7 or newer.
 5. If a box called **Make sure the alarm works** is shown, press each button in it. Without these permissions Android can stop the alarm.
 6. Press **Try the alarm** once, so you know what it sounds like and that it is loud enough.
 
+When a new version comes out, the settings show **Update to …** at the top. The first time, Android asks whether the app may install updates. Under **Advanced** you can let the app update itself instead, only on Wi-Fi unless you turn that off. It then waits until you aren't using it and no alarm is planned for the next hour. Android 11 and older ask you every time.
+
 Some phones (Xiaomi, Huawei, OnePlus, Oppo and Samsung among others) stop apps in the background on their own. Search for your phone on [dontkillmyapp.com](https://dontkillmyapp.com) if the alarm or the widgets stop updating.
 
 ## Installing on iPhone
@@ -99,6 +101,7 @@ On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget*
 - If you snooze but get up anyway, press **Turn off** on the notification (Android) or the countdown on the lock screen (iPhone) to stop it from ringing again.
 - On iPhone, don't swipe the app away in the app switcher. iOS then stops checking for changes until you open it again. Alarms that are already set still ring.
 - **Log out** in the settings deletes your login, schedule and assignments from the phone. Do that before you give the phone to someone else.
+- The app asks GitHub now and then whether there is a new version. Nothing about you is sent along.
 - If you change your Unilogin password, the app notifies you that you have to log in again. Until you do, the alarm follows the last schedule that was fetched, which covers this week and the next.
 - The schedule is checked at least once a day, also if you remove all the chosen times. If that fails for more than a day, the app notifies you, because it may not know about tomorrow.
 - Studie+ can change how it sends the schedule without telling anyone. The app adapts to most changes. If it can't, it tells you, keeps the alarm it had, and never takes an answer it can't read for a day off.
@@ -142,6 +145,8 @@ To publish a release, push a tag. GitHub then builds the APK, the IPA and the Do
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+The app gets the version of the tag, and compares it with the newest release to see if there is an update. **What's new** in the app opens the page of the release, so write there what has changed. The APK of a pull request can be tried before you release it, because it is signed with the same key.
 
 ### The key that releases are signed with
 

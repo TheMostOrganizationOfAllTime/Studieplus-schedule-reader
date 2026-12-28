@@ -43,6 +43,9 @@
   <string name="channel_deadlines">Deadlines</string>
   <string name="channel_invitations">Group invitations</string>
   <string name="channel_evaluations">Evaluations</string>
+  <string name="channel_updates">App updates</string>
+  <string name="update_ready">Version %s is ready. Tap to install it.</string>
+  <string name="updated">Updated to version %s</string>
 
   <!-- %%s becomes the hours, minutes and seconds: "2 days 03:12:45" -->
   <plurals name="countdown_days">

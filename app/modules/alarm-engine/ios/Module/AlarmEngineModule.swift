@@ -87,8 +87,8 @@ public class AlarmEngineModule: Module {
     // iOS doesn't let apps add widgets. The settings explain how to do it instead.
     Function("addWidget") { (_: String) in false }
 
-    Function("notifyProblem") { (title: String, text: String) in
-      Task { await Engine.notifyProblem(title, text) }
+    Function("notifyProblem") { (title: String, text: String, loud: Bool) in
+      Task { await Engine.notifyProblem(title, text, loud: loud) }
     }
 
     Function("notify") { (json: String) in

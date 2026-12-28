@@ -122,7 +122,7 @@ export async function withSession<T>(
   alsoFor: (e: unknown) => boolean = () => false,
 ): Promise<T> {
   const config = getConfig();
-  if (!config.utoken) throw new Error(text().errors.notLoggedIn);
+  if (!config.utoken) throw new Error(config.loginProblem ? text().loginFailure[config.loginProblem] : text().errors.notLoggedIn);
 
   // The config lib/apiCore.ts expects. getWeek doesn't use the id ranges.
   const cfg: LibConfig = {
@@ -147,14 +147,14 @@ export async function withSession<T>(
       const message = text().loginFailure[result.reason];
       if (result.reason === "invalid-username" || result.reason === "invalid-password") {
         // Trying a wrong password again and again could lock the account.
-        updateConfig({ utoken: null });
+        updateConfig({ utoken: null, loginProblem: result.reason });
         throw new LoginRejectedError(message);
       }
       throw new Error(message);
     }
     cfg.utoken = result.token;
     if (result.params) Object.assign(cfg, result.params);
-    updateConfig({ utoken: result.token, ...(result.params ?? {}) });
+    updateConfig({ utoken: result.token, loginProblem: null, ...(result.params ?? {}) });
     return result.token;
   };
   setTokenRefresher(renew);
@@ -190,7 +190,7 @@ async function updateWithUnilogin(mondays: Date[]): Promise<void> {
 export function logOut(): Promise<void> {
   // In the queue, so a check that is running can't save anything afterwards.
   return exclusive(async () => {
-    updateConfig({ username: "", password: "", utoken: null, registeredAbsence: null });
+    updateConfig({ username: "", password: "", utoken: null, loginProblem: null, registeredAbsence: null });
     for (const entry of Paths.document.list())
       if (entry instanceof File && /^(schedule_.*|assignments|invitations)\.json$/.test(entry.name)) entry.delete();
     await clearLoginCookies();

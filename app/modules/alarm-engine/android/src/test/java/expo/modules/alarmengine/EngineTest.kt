@@ -1,8 +1,10 @@
 package expo.modules.alarmengine
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.Application
+import android.app.DownloadManager
 import android.app.NotificationManager
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -10,12 +12,14 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentSender
+import android.content.pm.PackageInstaller
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -25,10 +29,12 @@ import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.core.app.NotificationCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -635,5 +641,77 @@ class EngineTest {
     draw("alarm", activity.findViewById<ViewGroup>(android.R.id.content), 400, 800)
     activity.findViewById<View>(R.id.alarm_stop).performClick()
     assertTrue(generateSequence { startedService() }.any { it.action == "stop" })
+  }
+
+  @Test
+  fun `an important problem makes a sound although problems are silent`() {
+    fun isSilent() = NotificationCompat.getGroup(notification("morning")) == "silent"
+    Notifications.show(app, store.plan, "morning", "title", "text")
+    assertTrue(isSilent())
+    Notifications.show(app, store.plan, "morning", "title", "text", loud = true)
+    assertFalse(isSilent())
+    // One that is turned off stays off.
+    Notifications.show(app, store.plan, "problems", "title", "text", loud = true)
+    assertNull(notification("problems"))
+  }
+
+  // ───────────────────────── updates of the app ─────────────────────────
+
+  private val apk = "https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases/download/v2.0/studieplus-alarm.apk"
+  private val downloads get() = shadowOf(app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager)
+
+  private fun installed(status: Int, question: Intent? = null) = Updater.installed(
+    app, Intent().putExtra(PackageInstaller.EXTRA_STATUS, status).putExtra(Intent.EXTRA_INTENT, question)
+  )
+
+  @Test
+  fun `only downloads versions of this app`() {
+    assertThrows(IllegalArgumentException::class.java) { Updater.start(app, "https://example.com/studieplus-alarm.apk", "2.0", false, false) }
+    assertThrows(IllegalArgumentException::class.java) { Updater.start(app, apk, "../2.0", false, false) }
+    assertNull(Updater.progress(app))
+  }
+
+  @Test
+  fun `a download that waits for wifi is started again when the user asks for it`() {
+    Updater.start(app, apk, "2.0", automatic = true, wifiOnly = true)
+    val first = store.update!!
+    shadowOf(downloads.getRequest(first.download)).setStatus(DownloadManager.STATUS_PAUSED)
+    Updater.start(app, apk, "2.0", automatic = true, wifiOnly = true)
+    assertEquals(first, store.update)
+    Updater.start(app, apk, "2.0", automatic = false, wifiOnly = false)
+    assertFalse(store.update!!.automatic)
+    assertEquals(1, downloads.requestCount)
+    assertEquals("2.0", Updater.progress(app)!!["version"])
+  }
+
+  @Test
+  fun `an automatic update stays away from the alarm`() {
+    val inBackground = ActivityManager.RunningAppProcessInfo().apply {
+      pid = Process.myPid()
+      importance = ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE
+    }
+    shadowOf(app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).setProcesses(listOf(inBackground))
+    assertTrue(Updater.isGoodMoment(app, Clock.now()))
+    assertFalse(Updater.isGoodMoment(app, time(9, 6, 15)))
+    assertFalse(Updater.isGoodMoment(app, time(9, 7, 30)))
+    store.snoozeUntil = time(9, 20)
+    assertFalse(Updater.isGoodMoment(app, Clock.now()))
+  }
+
+  @Test
+  fun `says why an update failed, and asks in a notification when nobody is waiting`() {
+    store.update = Update("2.0", 1, false, null)
+    installed(PackageInstaller.STATUS_FAILURE_CONFLICT)
+    assertEquals("OTHER_KEY", Updater.progress(app)!!["failure"])
+
+    store.update = Update("2.0", 1, false, null)
+    installed(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("question"))
+    assertEquals("question", shadowOf(app).nextStartedActivity.action)
+
+    store.update = Update("2.0", 1, true, null)
+    installed(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("question"))
+    assertNull(shadowOf(app).nextStartedActivity)
+    val shown = shadowOf(app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).getNotification(null, 4)
+    assertEquals("Version 2.0 is ready. Tap to install it.", shown.extras.getString("android.title"))
   }
 }

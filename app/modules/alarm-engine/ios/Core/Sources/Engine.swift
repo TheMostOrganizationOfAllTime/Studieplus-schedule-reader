@@ -233,8 +233,13 @@ public enum Engine {
     }
   }
 
-  public static func notifyProblem(_ title: String, _ text: String) async {
-    await notify("problems", id: "problems", at: nil, title, text)
+  /// `loud`: also with sound if these notifications are set to silent.
+  public static func notifyProblem(_ title: String, _ text: String, loud: Bool = false) async {
+    await notify("problems", id: "problems", at: nil, title, text) {
+      guard loud else { return }
+      $0.sound = .default
+      $0.interruptionLevel = .active
+    }
   }
 
   private static func notify(

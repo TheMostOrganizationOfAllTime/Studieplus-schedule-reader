@@ -4,10 +4,9 @@ import { File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 import { onFormatReport, type FormatReport } from "../../../lib/formatReport";
 import { setProgramStore } from "../../../lib/program";
-import appJson from "../../app.json";
+import { APP_VERSION as VERSION } from "./appUpdate";
 
 const REPOSITORY = "https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader";
-export const RELEASES_URL = `${REPOSITORY}/releases/latest`;
 
 const formatsFile = () => new File(Paths.document, "studie-formats.json");
 const statusFile = () => new File(Paths.document, "studie-format-status.json");
@@ -35,7 +34,6 @@ export interface FormatStatus extends FormatReport {
   told: boolean;
 }
 
-const VERSION = appJson.expo.version;
 const FINE: FormatStatus = { state: "expected", types: [], problem: "", since: "", version: VERSION, told: true };
 let status: FormatStatus | null = null;
 const listeners = new Set<() => void>();

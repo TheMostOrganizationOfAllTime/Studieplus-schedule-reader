@@ -106,9 +106,17 @@ class AlarmEngineModule : Module() {
       manager.requestPinAppWidget(ComponentName(context, provider), null, null)
     }
 
-    Function("notifyProblem") { title: String, text: String ->
-      Notifications.show(context, Store(context).plan, "problems", title, text)
+    Function("notifyProblem") { title: String, text: String, loud: Boolean ->
+      Notifications.show(context, Store(context).plan, "problems", title, text, loud)
     }
+
+    Function("canUpdate") { Updater.isAllowed(context) }
+
+    AsyncFunction("startUpdate") { url: String, version: String, automatic: Boolean, wifiOnly: Boolean ->
+      Updater.start(context, url, version, automatic, wifiOnly)
+    }
+
+    Function("getUpdate") { Updater.progress(context) }
 
     Function("notify") { json: String -> Notifications.show(context, Store(context).plan, json) }
 
@@ -143,6 +151,7 @@ class AlarmEngineModule : Module() {
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app)
       page == "fullScreen" && Build.VERSION.SDK_INT >= 34 ->
         Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app)
+      page == "updates" && Build.VERSION.SDK_INT >= 26 -> Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, app)
       page == "background" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)
       page == "notifications" && Build.VERSION.SDK_INT >= 26 ->
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

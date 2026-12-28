@@ -6,14 +6,14 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AlarmEngine } from "./modules/alarm-engine";
 import { ConfigProvider, useConfig } from "./src/config/ConfigContext";
 import { AssignmentsScreen, type AssignmentLink } from "./src/screens/AssignmentsScreen";
-import { ConfigScreen } from "./src/screens/ConfigScreen";
+import { ConfigScreen, type ConfigPage } from "./src/screens/ConfigScreen";
 import type { SkipLink } from "./src/components/AlarmCard";
 import { ScheduleScreen, type LessonLink } from "./src/screens/ScheduleScreen";
 import { Tabs, type Tab } from "./src/components/Tabs";
 import { UniloginHost } from "./src/components/UniloginHost";
 import { useColors } from "./src/components/colors";
 import { replan, sync } from "./src/lib/sync";
-import { isSetUp } from "./src/types";
+import { isSetUp, isUsable } from "./src/types";
 
 type Screen = "config" | Tab;
 
@@ -30,9 +30,10 @@ export default function App() {
 function Main() {
   const colors = useColors();
   const { config } = useConfig();
-  const ready = isSetUp(config);
+  const ready = isUsable(config);
   // The settings are only the first thing you see while something necessary is missing.
   const [screen, setScreen] = useState<Screen>(ready ? "schedule" : "config");
+  const [page, setPage] = useState<ConfigPage>("main");
   // Where the settings were opened from.
   const [tab, setTab] = useState<Tab>("schedule");
   const [link, setLink] = useState<LessonLink | null>(null);
@@ -83,6 +84,10 @@ function Main() {
     setTab(next);
     setScreen(next);
   };
+  const openSettings = (at: ConfigPage = "main") => {
+    setPage(at);
+    setScreen("config");
+  };
   // The schedule is the main screen, so that is what the back button goes to.
   useEffect(() => {
     if (screen !== "assignments") return;
@@ -102,16 +107,16 @@ function Main() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.header }} edges={["top", "left", "right"]}>
         <SafeAreaView style={{ flex: 1, backgroundColor: tabs ? colors.card : colors.bg }} edges={["bottom"]}>
           {screen === "config" ? (
-            <ConfigScreen onClose={() => setScreen(config.useLogin ? tab : "schedule")} />
+            <ConfigScreen start={page} onClose={() => setScreen(config.useLogin ? tab : "schedule")} />
           ) : screen === "assignments" ? (
-            <AssignmentsScreen link={assignment} onOpenSettings={() => setScreen("config")} tabs={tabs} />
+            <AssignmentsScreen link={assignment} onOpenSettings={openSettings} tabs={tabs} />
           ) : (
             <>
               <ScheduleScreen
                 link={link}
                 skipLink={skipLink}
                 onSkipLinkUsed={() => setSkipLink(null)}
-                onOpenSettings={() => setScreen("config")}
+                onOpenSettings={openSettings}
               />
               {tabs}
             </>
