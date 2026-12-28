@@ -146,7 +146,7 @@ git push origin v1.0.0
 Android only installs an update if it is signed with the same key as the app that is already there. Make the key once, on your own computer (`keytool` comes with the JDK, and it asks you to choose a password):
 
 ```
-keytool -genkeypair -keystore studieplus-alarm.jks -alias studieplus -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Studie+ Alarm"
+keytool -genkeypair -keystore studieplus-alarm.jks -alias studieplus -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Studieplus Alarm"
 base64 -w0 studieplus-alarm.jks
 ```
 
