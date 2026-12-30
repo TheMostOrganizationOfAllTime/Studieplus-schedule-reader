@@ -1,6 +1,6 @@
 // Tells whoever uses this code how well Studie+'s answers could be read.
 
-import { isLearned } from "./formats.ts";
+import { hasChanged } from "./formats.ts";
 import { GwtReader } from "./gwt.ts";
 
 /**
@@ -20,7 +20,7 @@ export interface FormatReport {
 }
 
 /** Whether the answer has types that changed since this version was made. */
-export const hasLearnedTypes = (answer: string): boolean => new GwtReader(answer.slice(4)).types.some(isLearned);
+export const hasChangedTypes = (answer: string): boolean => new GwtReader(answer.slice(4)).types.some(hasChanged);
 
 let listener: (report: FormatReport) => void = () => {};
 
@@ -33,7 +33,7 @@ export function reportFormat(state: FormatState, answer: string, problem = ""): 
   let types: string[] = [];
   try {
     const reader = new GwtReader(answer.slice(4));
-    types = [...reader.types.filter(isLearned), ...reader.unknownTypes];
+    types = [...reader.types.filter(hasChanged), ...reader.unknownTypes];
   } catch {
     // Then the problem says it.
   }

@@ -117,9 +117,11 @@ export function learn(type: string, current: Format): void {
   if (!known.has(type)) learned.set(type, adapt(knownByName.get(withoutChecksum(type)), current));
 }
 
-export const isLearned = (type: string): boolean => learned.has(type);
-/** Whether this version knew the type, perhaps with other fields. */
-export const isKnownName = (type: string): boolean => knownByName.has(withoutChecksum(type));
+/**
+ * Whether Studie+ has changed the type since this version was made. One that wasn't known before isn't a change:
+ * Studie+ only sends the types an answer needs, and some are rare. A new field changes the type that holds it.
+ */
+export const hasChanged = (type: string): boolean => learned.has(type) && knownByName.has(withoutChecksum(type));
 
 /** The full name, with its checksum, of a type in knownFormats.ts. */
 export const knownType = (short: string): string | undefined => [...known.keys()].find((t) => shortName(t) === short);

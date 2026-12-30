@@ -141,6 +141,16 @@ test("changes to a lesson are followed, and only looked up once", async () => {
   }
 });
 
+test("a type that is sent for the first time isn't a change", async () => {
+  const rare = "dk.uddata.model.skema.SkemaTools$Rare/1";
+  const format = textToFormat("=ONE,TWO");
+  learn(rare, format);
+  const calls = studie(answer({}, { "#15": o(rare, { ordinal: 1 }) }), pageProgram({ ...pageFormats({}), [rare]: format }));
+  assert.deepEqual(await week(), WEEK);
+  assert.equal(calls.length, 3, "its format is still looked up");
+  assert.deepEqual(reports[0], { state: "expected", types: [], problem: "" });
+});
+
 test("a new date next to the start and end is told apart by its value", async () => {
   // Both are in the wrong place for a lesson: one is always midnight, the other the day before.
   for (const [extra, hour] of [["changed", 0], ["booked", 3]] as const) {
