@@ -88,8 +88,18 @@ export const KNOWN_FORMATS: Record<string, string> = {
     "i name:s i",
   "dk.uddata.model.skema.SkemaBegivenhed$MedarbejderISkema/527938099":
     "i name:s i o.Integer",
+  "dk.uddata.model.skema.SkemaBegivenhed$Status/3512799574":
+    "=CENTRAL,SENDT,FLYT,FEJL_MEDA_SPECIALSKEMALAGT,FEJL_HJPAKT_MANGLER,FEJL_ANFO_MANGLER,FEJL_ANFO_PERIODE,FEJL_AKTI_MANGLER,FEJL_SKOLEDAG_MANGLER,FEJL_IKKE_FRA_UDDATAPLUS,FEJL_OPRET,FEJL_RET,FEJL_SLET,FLYT_FEJL_PERIODE,FLYT_FEJL_PLANLEGGER,FLYT_FEJL_IKKE_LAERER,FLYT_FEJL_IKKE_ET_HOLD_I_SKEMA,BYT_FEJL_IKKE_SAMME_HOLD_I_SKEMA,FLYT_FEJL_MEDARBERJDER_SKEMALAGT,FLYT_FEJL_LOKALE_SKEMALAGT,AFLYS_FEJL_IKKE_TILLADT,AFLYS_FEJL,OK_OPRETTET,OK_RETTET,OK_SLETTET,OK_AFLYST",
   "dk.uddata.model.skema.SkemaBegivenhed/531356383":
     "o.Integer s o.UDate o.SkemaNote2 groups:o remark:s bookingType:s b i o.Integer o i o.Integer b o o.SkemaTools$FravaStatus i o.Fraver i subject:s b index:i rooms:o b teachers:o b level:s o.Integer s b s b o.SkemaTools$RegModel o.SkemaTools$RegStatus eventId:o.Integer o.Integer s end:o.UDate start:o.UDate o.SkemaBegivenhed$Status i b",
+  "dk.uddata.model.skema.SkemaTools$FravaStatus/3966334960":
+    "=FRI_MINUS_AUB,FRITAGET,SYGDOM,ANDEN_AARSAG,IKKE_GODKENDT,INGEN_AARSAG",
+  "dk.uddata.model.skema.SkemaTools$RegModel/3858839897":
+    "=EFTERU,UDDATA,UKENDT",
+  "dk.uddata.model.skema.SkemaTools$RegStatus/2451966260":
+    "=KORT,IVAK,INTET_H,INGEN_L,OVRIG_AKTIVITET,UGEBAS,KUN_STJERNE_MEDA,IKKE_HER,REG_OK,DEL_REG,REG_MLG,EJ_REG,MULTI_SKEMA,BOOKING_UDEN_MODEPLIGT,BOOKING_UDEN_ELEVER,SENERE,INTET_IKON",
+  "dk.uddata.model.skema.SkemaUvfo/294221304":
+    "i o.UDate o.UDate s i o.UDate s i i i i o.UDate o.UDate",
   "dk.uddata.model.skemanoter.SkemaNote2/3654740673":
     "o.Integer i s i b homeworkHtml:s homework:s noteHtml:s note:s o.Integer s o.Integer o.UDate o.Integer i i s",
   "dk.uddata.model.undervisningsplan.UndervisningsforloebResume/2641461256":

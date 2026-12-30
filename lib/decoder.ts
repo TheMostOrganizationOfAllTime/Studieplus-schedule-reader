@@ -9,7 +9,7 @@
 // Everything in a lesson below is described in "file order" (the writer's order is the reverse).
 
 import { readExactly, readRecord } from "./exactSchedule.ts";
-import { hasLearnedTypes, reportFormat } from "./formatReport.ts";
+import { hasChangedTypes, reportFormat } from "./formatReport.ts";
 import { addDays, dateKey } from "./times.ts";
 import {
   FormatError,
@@ -190,7 +190,7 @@ export function decodeLessons(text: string): { lessons: Lesson[]; guessed: boole
       reportFormat("guessed", text, "The times were found by their values");
       return { lessons, guessed };
     }
-    return hasLearnedTypes(text) ? accept(lessons, text) : compare(lessons, text);
+    return hasChangedTypes(text) ? accept(lessons, text) : compare(lessons, text);
   } catch (e) {
     problem = e instanceof FormatError ? e.message : `${(e as Error).name} while reading`;
   }
