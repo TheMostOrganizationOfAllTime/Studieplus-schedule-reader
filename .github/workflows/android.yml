@@ -55,6 +55,22 @@ jobs:
           npx tsc --noEmit
           npx expo prebuild --platform android --no-install
 
+      # The tests would download a copy of each Android version from Maven Central, which often refuses GitHub's servers
+      # (429). Google has a copy of it that doesn't.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.16
+      - name: Get the Android versions for the tests
+        run: |
+          for version in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7 15-robolectric-13954326-i7; do
+            path=org/robolectric/android-all-instrumented/$version
+            for file in "$path/android-all-instrumented-$version".{pom,pom.sha512,jar,jar.sha512}; do
+              [ -f ~/.m2/repository/"$file" ] ||
+                curl -fsSL --retry 8 --retry-all-errors --create-dirs -o ~/.m2/repository/"$file" "https://maven-central.storage-download.googleapis.com/maven2/$file"
+            done
+          done
+
       - name: Test the native part
         working-directory: app/android
         run: ./gradlew :alarm-engine:testDebugUnitTest --no-daemon
