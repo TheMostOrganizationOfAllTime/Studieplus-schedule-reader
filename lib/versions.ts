@@ -5,7 +5,7 @@ import { timeoutSignal } from "./http.ts";
 const REPOSITORY = "TheMostOrganizationOfAllTime/Studieplus-schedule-reader";
 const NEWEST = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 export const RELEASES_URL = `https://github.com/${REPOSITORY}/releases/latest`;
-const APK = "studieplus-alarm.apk";
+const APK = "studieassistent.apk";
 
 export interface Release {
   /** "1.11.0" */

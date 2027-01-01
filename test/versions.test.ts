@@ -17,7 +17,7 @@ test("versions are compared by number", () => {
 });
 
 test("reads the newest release", async () => {
-  const apk = { name: "studieplus-alarm.apk", size: 5, browser_download_url: "https://github.com/x.apk" };
+  const apk = { name: "studieassistent.apk", size: 5, browser_download_url: "https://github.com/x.apk" };
   answer({ tag_name: "v1.11.0", html_url: "https://github.com/x", assets: [{ name: "docker-compose.yml" }, apk] });
   assert.deepEqual(await newestRelease(), {
     version: "1.11.0", page: "https://github.com/x", apk: { url: "https://github.com/x.apk", bytes: 5 },

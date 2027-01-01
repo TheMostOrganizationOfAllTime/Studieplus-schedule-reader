@@ -1,4 +1,6 @@
-# Studie+ Schedule Reader
+# Studieassistent
+
+> **Unofficial.** This project is not made by, approved by or associated with Studie+ or IST, the company behind it. "Studie+" is only used to say what the app works with.
 
 An alarm clock that reads your schedule from Studie+ and sets itself, so you never again have to do it yourself and are never woken too late or too early.
 
@@ -49,9 +51,9 @@ Both run the same app, with the same screens and the same settings. A few things
 
 You need a phone with Android 7 or newer.
 
-1. Open the [releases page](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases) on your phone and download `studieplus-alarm.apk` from the newest release. If there is no release yet, [build the app yourself](#building-the-app-yourself).
+1. Open the [releases page](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases) on your phone and download `studieassistent.apk` from the newest release. If there is no release yet, [build the app yourself](#building-the-app-yourself).
 2. Open the downloaded file. Android asks if your browser may install apps. Allow it, go back, and press **Install**. If Play Protect warns that it doesn't know the app, choose to install it anyway. The warning is there because the app isn't from the Play Store.
-3. Open **Studie+ Alarm** and choose where your schedule comes from:
+3. Open **Studieassistent** and choose where your schedule comes from:
    - **My Unilogin**: type your username and password, and press **Log in**. It can take up to a minute.
    - **Class server**: type the address you got from whoever hosts it, for example `http://192.168.1.5:3000`, and add every class you are in.
 4. Set how long you need for getting ready and for getting to school.
@@ -73,8 +75,8 @@ Apple only lets apps from the App Store be installed directly. Everything else h
 3. Connect the iPhone with a cable, press **Trust** on it, log in to iloader with the Apple ID, and install **SideStore**.
 4. On the iPhone, open **Settings > General > VPN & Device Management** and trust the Apple ID. Then turn on **Settings > Privacy & Security > Developer Mode** and let the phone restart.
 5. Open SideStore and log in with the same Apple ID.
-6. Download `studieplus-alarm.ipa` from the [releases page](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases) on the iPhone. In SideStore, open **My Apps**, press **+** and choose the file. If it asks about app extensions, **keep** them. They are the widgets.
-7. Open **Studie+ Alarm** and follow steps 3 to 6 [for Android](#installing-on-android). The box called **Make sure the alarm works** asks for alarms and notifications.
+6. Download `studieassistent.ipa` from the [releases page](https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases) on the iPhone. In SideStore, open **My Apps**, press **+** and choose the file. If it asks about app extensions, **keep** them. They are the widgets.
+7. Open **Studieassistent** and follow steps 3 to 6 [for Android](#installing-on-android). The box called **Make sure the alarm works** asks for alarms and notifications.
 
 SideStore renews the app in the background when it can. Open it now and then, with LocalDevVPN connected, and press **Refresh All** if there are few days left.
 
@@ -84,9 +86,9 @@ With a paid Apple Developer account the signature lasts a year, and the app can 
 
 ### Adding the widgets
 
-On Android, open the settings in the app and press one of the lines under **Home screen widgets**. You can also hold an empty spot on the home screen, choose **Widgets** and find **Studie+ Alarm**.
+On Android, open the settings in the app and press one of the lines under **Home screen widgets**. You can also hold an empty spot on the home screen, choose **Widgets** and find **Studieassistent**.
 
-On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget**, and search for **Studie+ Alarm**.
+On iPhone, hold an empty spot on the home screen, tap **Edit** and **Add Widget**, and search for **Studieassistent**.
 
 - **Schedule**: scroll up and down in the day (Android), use the arrows to change day, press the date to get back, and tap a lesson to open it in the app.
 - **Not coming tomorrow**: blue means you're coming and shows when the alarm rings. Orange means the alarm is off. Tap to switch. If the app is set to register absence in Studie+, a tap opens the app, where you choose the reason.
@@ -128,10 +130,10 @@ You need a Mac with Xcode 26 and [CocoaPods](https://cocoapods.org).
 ```
 npm install
 npx expo prebuild --platform ios
-open ios/StudieAlarm.xcworkspace
+open ios/Studieassistent.xcworkspace
 ```
 
-In Xcode, choose your own team under **Signing & Capabilities** for both `StudieAlarm` and `AlarmWidgets`. Xcode may ask you to change the bundle identifiers and the app group to something of your own. Then press **Run** with your iPhone connected.
+In Xcode, choose your own team under **Signing & Capabilities** for both `Studieassistent` and `AlarmWidgets`. Xcode may ask you to change the bundle identifiers and the app group to something of your own. Then press **Run** with your iPhone connected.
 
 Without a Mac, let GitHub build it: every run of the **iOS app** workflow has an IPA attached.
 
@@ -153,8 +155,8 @@ The app gets the version of the tag, and compares it with the newest release to 
 Android only installs an update if it is signed with the same key as the app that is already there. Make the key once, on your own computer (`keytool` comes with the JDK, and it asks you to choose a password, which can only have the letters a-z, A-Z and digits):
 
 ```
-keytool -genkeypair -keystore studieplus-alarm.jks -alias studieplus -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Studieplus Alarm"
-base64 -w0 studieplus-alarm.jks
+keytool -genkeypair -keystore studieassistent.jks -alias studieplus -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Studieassistent"
+base64 -w0 studieassistent.jks
 ```
 
 Then add two secrets to the repository on GitHub, under **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE` with the long text that the last command printed, and `ANDROID_KEYSTORE_PASSWORD` with the password.

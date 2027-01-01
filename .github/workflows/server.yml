@@ -36,7 +36,7 @@ jobs:
           docker build -t "$IMAGE:latest" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.licenses=GPL-3.0" \
-            --label "org.opencontainers.image.description=The class server for Studie+ Alarm" .
+            --label "org.opencontainers.image.description=The class server for Studieassistent, an unofficial app for Studie+" .
           docker images "$IMAGE"
 
       - name: The browser for the login starts
