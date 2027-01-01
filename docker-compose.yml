@@ -1,4 +1,5 @@
-# The class server for Studie+ Alarm. Download this file to an empty folder and run in it:
+# The class server for Studieassistent, an unofficial app for Studie+. Not associated with Studie+ or IST.
+# Download this file to an empty folder and run in it:
 #
 #   docker compose run --rm server npm run setup     (asks for your Unilogin, only needed once)
 #   docker compose up -d                             (starts the server, also after a reboot)

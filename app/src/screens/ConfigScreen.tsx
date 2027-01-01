@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { AlarmEngine } from "../../modules/alarm-engine";
+import { AboutSection } from "../components/AboutSection";
 import { AccountSections } from "../components/AccountSections";
 import { AppUpdateSection, UpdateNotice } from "../components/AppUpdate";
 import { AssignmentUpdateSection } from "../components/AssignmentUpdateSection";
@@ -62,6 +63,7 @@ export function ConfigScreen({ start = "main", onClose }: { start?: Page; onClos
         {!ready || page === "account" ? (
           <View>
             {firstTime && <LanguageSection />}
+            <AboutSection />
             <AccountSections />
             {firstTime && ready && <Button title={t.settings.continue} onPress={() => setPage("main")} />}
           </View>
@@ -179,6 +181,7 @@ function MainPage(props: { firstTime: boolean; onOpen: (p: Page) => void; onDone
       </Section>
 
       <LanguageSection />
+      <AboutSection />
     </View>
   );
 }

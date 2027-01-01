@@ -336,6 +336,9 @@ export const da: Texts = {
     openStudie: "Åbn i Studie+",
   },
 
+  unofficial:
+    "En uofficiel app til Studie+. Den er ikke lavet af, godkendt af eller tilknyttet Studie+ eller firmaet bag, IST.",
+
   settings: {
     welcome: "Velkommen",
     title: "Indstillinger",
@@ -367,7 +370,7 @@ export const da: Texts = {
     addSkipHint: "Slår den næste alarm fra med ét tryk",
     addTitle: "Tilføj den fra startskærmen",
     addText:
-      "Hold fingeren på et tomt sted på startskærmen, tryk på Rediger og Tilføj widget, og søg efter Studie+ Alarm.",
+      "Hold fingeren på et tomt sted på startskærmen, tryk på Rediger og Tilføj widget, og søg efter Studieassistent.",
     addScheduleName: "Den hedder “Skema” og findes i to størrelser.",
     addSkipName: "Den hedder “Kommer ikke i morgen”.",
     more: "Mere",

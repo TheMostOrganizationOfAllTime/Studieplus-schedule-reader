@@ -373,6 +373,10 @@ export const en = {
 
   // ───────────────────────── settings ─────────────────────────
 
+  /** Shown with the name of the app, on the first screen and in the settings. */
+  unofficial:
+    "An unofficial app for Studie+. It isn't made by, approved by or associated with Studie+ or IST, the company behind it.",
+
   settings: {
     welcome: "Welcome",
     title: "Settings",
@@ -404,7 +408,7 @@ export const en = {
     addSkipHint: "Turns off the next alarm with one tap",
     addTitle: "Add it from the home screen",
     addText:
-      "Hold an empty spot on the home screen, tap Edit and Add Widget, and search for Studie+ Alarm.",
+      "Hold an empty spot on the home screen, tap Edit and Add Widget, and search for Studieassistent.",
     addScheduleName: "It is called “Schedule” and comes in two sizes.",
     addSkipName: "It is called “Not coming tomorrow”.",
     more: "More",

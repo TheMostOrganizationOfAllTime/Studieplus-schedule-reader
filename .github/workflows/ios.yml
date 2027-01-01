@@ -49,7 +49,7 @@ jobs:
         working-directory: app/ios
         run: |
           set -o pipefail
-          xcodebuild -workspace StudieAlarm.xcworkspace -scheme StudieAlarm -configuration Release \
+          xcodebuild -workspace Studieassistent.xcworkspace -scheme Studieassistent -configuration Release \
             -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: .*(AlarmEngine|AlarmWidgets)|\*\* BUILD|^The following|^\s\(" || { tail -60 build.log; exit 1; }
 
@@ -57,21 +57,21 @@ jobs:
         working-directory: app/ios
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/StudieAlarm.app Payload/
-          app=Payload/StudieAlarm.app
+          cp -R build/Build/Products/Release-iphoneos/Studieassistent.app Payload/
+          app=Payload/Studieassistent.app
           # Only a placeholder signature, but it tells the tools that sign the app which permissions it needs.
           find "$app/Frameworks" -maxdepth 1 -mindepth 1 -exec codesign --force --sign - {} \; 2>/dev/null || true
           codesign --force --sign - --entitlements .targets/AlarmWidgets/generated.entitlements "$app/PlugIns/AlarmWidgets.appex"
-          codesign --force --sign - --entitlements StudieAlarm/StudieAlarm.entitlements "$app"
+          codesign --force --sign - --entitlements Studieassistent/Studieassistent.entitlements "$app"
           codesign --verify --deep "$app"
           codesign --display --entitlements - "$app/PlugIns/AlarmWidgets.appex"
-          zip -qry "$GITHUB_WORKSPACE/studieplus-alarm.ipa" Payload
-          ls -lh "$GITHUB_WORKSPACE/studieplus-alarm.ipa"; ls "$app"
+          zip -qry "$GITHUB_WORKSPACE/studieassistent.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/studieassistent.ipa"; ls "$app"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: studieplus-alarm-ios
-          path: studieplus-alarm.ipa
+          name: studieassistent-ios
+          path: studieassistent.ipa
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -83,10 +83,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: studieplus-alarm-ios
+          name: studieassistent-ios
       - name: Add the IPA to the release that android.yml makes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           until gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; do sleep 30; done
-          gh release upload "$GITHUB_REF_NAME" studieplus-alarm.ipa --repo "$GITHUB_REPOSITORY"
+          gh release upload "$GITHUB_REF_NAME" studieassistent.ipa --repo "$GITHUB_REPOSITORY"

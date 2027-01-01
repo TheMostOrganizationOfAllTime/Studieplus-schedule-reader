@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Studie+ Alarm",
-    "slug": "studieplus-alarm",
-    "version": "1.10.1",
+    "name": "Studieassistent",
+    "slug": "studieassistent",
+    "version": "1.11.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.themostorganizationofalltime.studiealarm",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.themostorganizationofalltime.studiealarm"
@@ -46,7 +46,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.themostorganizationofalltime.studiealarm",
-      "versionCode": 12
+      "versionCode": 13
     },
     "web": {
       "favicon": "./assets/favicon.png"

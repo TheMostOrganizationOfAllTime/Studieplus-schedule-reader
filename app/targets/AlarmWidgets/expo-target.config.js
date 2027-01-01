@@ -2,7 +2,7 @@
 module.exports = (config) => ({
   type: "widget",
   name: "AlarmWidgets",
-  displayName: "Studie+ Alarm",
+  displayName: "Studieassistent",
   bundleIdentifier: ".widgets",
   deploymentTarget: "26.0",
   frameworks: ["AlarmKit", "AppIntents"],

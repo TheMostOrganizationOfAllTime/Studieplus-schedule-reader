@@ -657,7 +657,7 @@ class EngineTest {
 
   // ───────────────────────── updates of the app ─────────────────────────
 
-  private val apk = "https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases/download/v2.0/studieplus-alarm.apk"
+  private val apk = "https://github.com/TheMostOrganizationOfAllTime/Studieplus-schedule-reader/releases/download/v2.0/studieassistent.apk"
   private val downloads get() = shadowOf(app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager)
 
   private fun installed(status: Int, question: Intent? = null) = Updater.installed(
@@ -666,7 +666,7 @@ class EngineTest {
 
   @Test
   fun `only downloads versions of this app`() {
-    assertThrows(IllegalArgumentException::class.java) { Updater.start(app, "https://example.com/studieplus-alarm.apk", "2.0", false, false) }
+    assertThrows(IllegalArgumentException::class.java) { Updater.start(app, "https://example.com/studieassistent.apk", "2.0", false, false) }
     assertThrows(IllegalArgumentException::class.java) { Updater.start(app, apk, "../2.0", false, false) }
     assertNull(Updater.progress(app))
   }

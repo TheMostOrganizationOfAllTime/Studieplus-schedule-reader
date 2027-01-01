@@ -76,6 +76,7 @@ const count = (file: string) =>
 async function main(): Promise<void> {
   if (!process.stdin.isTTY)
     throw new ScheduleError("The setup asks questions, so run it in a terminal.");
+  console.log("This is an unofficial project, not associated with Studie+ or IST.\n");
 
   const path = dataPath("config.json");
   const settings: Settings = existsSync(path)
