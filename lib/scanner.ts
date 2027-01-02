@@ -98,7 +98,7 @@ export async function scanTeachers(
 
       const id = ids[index];
       const text = await fetchTeacherWeekText(cfg, id, monday);
-      const teacher = decodeTeacher(text);
+      const teacher = decodeTeacher(text, id);
 
       initials[index] = teacher?.initials;
     }
@@ -110,7 +110,7 @@ export async function scanTeachers(
 
   for (let i = 0; i < initials.length; i++) {
     const initial = initials[i];
-    if (initial !== undefined) teachers[initial] = ids[i];
+    if (initial) teachers[initial] = ids[i];
   }
 
   writeFileSync(dataPath("teachers.json"), JSON.stringify(teachers));

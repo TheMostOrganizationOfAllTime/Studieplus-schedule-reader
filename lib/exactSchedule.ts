@@ -128,8 +128,12 @@ function timeFields(lessons: GwtObject[]): [start: string, end: string] {
   return fits[0];
 }
 
-/** What a room or teacher is listed under its own id with. Null if there is none, or it can't be read for sure. */
-export function readRecord(text: string, type: string): Record<string, string | number> | null {
+/**
+ * What a room or teacher is listed under its id with. Null if there is none, or it can't be read for sure.
+ * `asked` is the id that was asked for. It counts also if the record has another id of its own, as Studie+ numbers
+ * the same person differently in different places.
+ */
+export function readRecord(text: string, type: string, asked?: number): Record<string, string | number> | null {
   const reader = new GwtReader(text.slice(4));
   try {
     reader.object();
@@ -140,10 +144,11 @@ export function readRecord(text: string, type: string): Record<string, string | 
   for (const { items } of [...reader.seen].reverse())
     for (let i = 0; i + 1 < items.length; i += 2) {
       const record = obj(items[i + 1]);
-      const id = record?.name === type ? num(record.fields.id) : null;
-      if (id === null || id !== num(items[i])) continue;
+      if (record?.name !== type) continue;
+      const id = num(items[i]);
+      if (id === null || id !== (asked ?? num(record.fields.id))) continue;
       return Object.fromEntries(
-        Object.entries(record!.fields).flatMap(([name, v]) => (typeof v === "string" ? [[name, v.trim()]] : [])).concat([["id", id as never]]),
+        Object.entries(record.fields).flatMap(([name, v]) => (typeof v === "string" ? [[name, v.trim()]] : [])).concat([["id", id as never]]),
       );
     }
   return null;
