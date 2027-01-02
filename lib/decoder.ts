@@ -470,8 +470,8 @@ export function parseSchedule(text: string, monday?: Date): Day[] {
   });
 }
 
-/** Reads the teacher info from a teacher schedule response (hentMedaSkemaData). Null if there is none. */
-export function decodeTeacher(text: string): Teacher | null {
+/** Reads the teacher info from a teacher schedule response (hentMedaSkemaData) for `id`. Null if there is none. */
+export function decodeTeacher(text: string, id?: number): Teacher | null {
   if (!text.startsWith("//OK")) return null;
   const table = readStringTable(text);
   const med = indexOfClass(table, "dk.uddata.model.bruger.Medarbejder/");
@@ -482,7 +482,7 @@ export function decodeTeacher(text: string): Teacher | null {
   );
   const m = re.exec(text);
   if (!m) {
-    const teacher = readRecord(text, "Medarbejder");
+    const teacher = readRecord(text, "Medarbejder", id);
     return teacher && new Teacher(
       Number(teacher.id), String(teacher.initials ?? ""), [teacher.firstName, teacher.lastName].filter(Boolean).join(" "),
     );

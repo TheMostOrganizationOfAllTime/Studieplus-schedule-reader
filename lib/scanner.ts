@@ -98,7 +98,7 @@ export async function scanTeachers(
 
       const id = ids[index];
       const text = await fetchTeacherWeekText(cfg, id, monday);
-      const teacher = decodeTeacher(text);
+      const teacher = decodeTeacher(text, id);
 
       initials[index] = teacher?.initials;
     }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { getWeek } from "../lib/apiCore.ts";
 import { getAssignments } from "../lib/assignments.ts";
+import { decodeTeacher } from "../lib/decoder.ts";
 import { adapt, forgetLearned, formatToText, learn, shortName, textToFormat } from "../lib/formats.ts";
 import { onFormatReport, type FormatReport } from "../lib/formatReport.ts";
 import { GwtObject, GwtReader, GwtWriter, typeName, type GwtValue } from "../lib/gwt.ts";
@@ -233,4 +234,11 @@ test("an assignment without its deadline isn't shown as one that has none", asyn
   forgetLearned();
   studie(text, pageProgram(pageFormats(change)));
   await assert.rejects(getAssignments(cfg), /no longer has: deadline/);
+});
+
+test("a teacher is found under the id that was asked for, also if the record has another", () => {
+  const teacher = own("Medarbejder", { id: integer(110000), firstName: "Tea", lastName: "Teacher", initials: "tt", "#12": "", "#13": integer(0) });
+  const text = new GwtWriter().object(own("MedaSkemaData", { "#4": map(integer(1900), teacher) })).toResponse();
+  assert.deepEqual({ ...decodeTeacher(text, 1900) }, { id: 1900, initials: "tt", name: "Tea Teacher" });
+  assert.equal(decodeTeacher(text, 1901), null);
 });

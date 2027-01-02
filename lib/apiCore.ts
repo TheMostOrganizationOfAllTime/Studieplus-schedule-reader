@@ -136,7 +136,7 @@ export async function getTeacherWeek(
 ): Promise<{ days: Day[]; teacher: Teacher }> {
   const text = await fetchTeacherWeekText(cfg, teacherId, monday);
   onRaw?.(text);
-  const teacher = decodeTeacher(text);
+  const teacher = decodeTeacher(text, teacherId);
   if (teacher === null) throw new ScheduleError("Invalid teacher ID");
   return { days: parseSchedule(text, monday), teacher };
 }
@@ -147,5 +147,5 @@ export async function getTeacher(
   teacherId: number,
   monday: Date = mondayOf(startOfDayOf(new Date())),
 ): Promise<Teacher | null> {
-  return decodeTeacher(await fetchTeacherWeekText(cfg, teacherId, monday));
+  return decodeTeacher(await fetchTeacherWeekText(cfg, teacherId, monday), teacherId);
 }
