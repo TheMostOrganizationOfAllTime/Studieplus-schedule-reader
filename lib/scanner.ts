@@ -110,7 +110,7 @@ export async function scanTeachers(
 
   for (let i = 0; i < initials.length; i++) {
     const initial = initials[i];
-    if (initial !== undefined) teachers[initial] = ids[i];
+    if (initial) teachers[initial] = ids[i];
   }
 
   writeFileSync(dataPath("teachers.json"), JSON.stringify(teachers));
